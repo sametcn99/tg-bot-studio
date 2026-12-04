@@ -1,3 +1,4 @@
+import { UploadsService } from '../uploads/uploads.service';
 import { describe, expect, test } from 'bun:test';
 import { Bot, InputFile } from 'grammy';
 import { WelcomeRuntime } from '../modules/welcome/welcome.runtime';
@@ -88,10 +89,18 @@ describe('Welcome and Farewell per-chat targeting and runtime behavior', () => {
     },
   };
 
-  const chatSettings = new ChatSettingsService(prismaStub as never);
+  const chatSettings = new ChatSettingsService(
+    prismaStub as never,
+    new UploadsService(prismaStub as never),
+  );
   const adminGate = new AdminGateService();
   const registry = new ModuleHandlerRegistry();
-  const runtime = new WelcomeRuntime(adminGate, chatSettings, registry);
+  const runtime = new WelcomeRuntime(
+    adminGate,
+    chatSettings,
+    registry,
+    new UploadsService(prismaStub as never),
+  );
 
   test('welcome module is NOT targeted in chats without an explicit per-chat configuration', async () => {
     // Untargeted chat has no row in chatModuleSetting

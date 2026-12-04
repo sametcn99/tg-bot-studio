@@ -19,29 +19,25 @@ import type { Attachment } from '../utils/mediaAttachment';
 import { AttachmentPreview, AttachmentPreviewList } from './AttachmentPreview';
 import MediaPicker from './MediaPicker';
 
-/** Uploaded-media side fields used by CRUD forms that store bytes apart. */
+import { apiFetch } from '../services/api';
+import {
+  UPLOAD_LIMIT,
+  transferFiles,
+  uploadFileUrl,
+  uploadReferenceId,
+  type UploadedFile,
+  type UploadProgress,
+} from '../services/upload';
+import UploadStatus from './UploadStatus';
+
 export interface MediaUploadMeta {
   data: string | null;
   mime: string | null;
   fileName: string | null;
+  uploadId?: string;
+  size?: number;
 }
 
-/**
- * Shared media field with byte upload: a drag-and-drop drop zone, inline
- * preview, clear action, optional URL / file_id input, and — when a botId is
- * given — the shared media library picker. Uploaded files travel inline as
- * data: URLs (sent by the server as raw Telegram InputFile bytes).
- * @param {object} props - Component props.
- * @param {string} props.label - Field label.
- * @param {string} [props.help] - Helper text under the label.
- * @param {string} props.value - Current value: data: URL, http(s) URL, or file_id.
- * @param {(value: string) => void} props.onChange - Value change callback.
- * @param {string} [props.botId] - Active bot id; enables the media library picker.
- * @param {boolean} [props.allowDocuments] - Enables arbitrary file uploads and a document preview.
- * @param {MediaUploadMeta} [props.meta] - CRUD-form side fields (data/mime/fileName).
- * @param {(meta: MediaUploadMeta) => void} [props.onMetaChange] - Side-field updates.
- * @returns {React.ReactElement} The media field.
- */
 export default function MediaUploadField({
   label,
   help,
@@ -74,55 +70,81 @@ export default function MediaUploadField({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [urlMode, setUrlMode] = useState(false);
   const [dragOver, setDragOver] = useState(false);
-  const [reading, setReading] = useState(false);
+  const uploadRequest = React.useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
   const [uploadError, setUploadError] = useState('');
+  const [telegramLimited, setTelegramLimited] = useState(false);
+  const [stored, setStored] = useState<UploadedFile | null>(null);
+  const storedId =
+    meta?.uploadId ??
+    uploadReferenceId(value) ??
+    /^\/api\/uploads\/([a-f0-9-]{36})\/file$/.exec(savedPreviewSrc ?? '')?.[1];
+  const reading = Boolean(progress);
+  React.useEffect(() => () => uploadRequest.current?.abort(), []);
+  React.useEffect(() => {
+    if (!storedId) return;
+    const request = new AbortController();
+    void apiFetch<UploadedFile>(`/api/uploads/${storedId}`, { signal: request.signal })
+      .then(setStored)
+      .catch(() => {});
+    return () => request.abort();
+  }, [storedId]);
 
   const uploadedData = meta?.data ?? (value.startsWith('data:') ? value : null);
-  const urlValue = uploadedData ? '' : value.trim();
-  const displaySrc = uploadedData || urlValue || savedPreviewSrc;
+  const urlValue = uploadedData || storedId ? '' : value.trim();
+  const displaySrc = storedId
+    ? uploadFileUrl(storedId)
+    : uploadedData || urlValue || savedPreviewSrc;
   const hasAttachment = Boolean(displaySrc || albumFiles.length);
+  const storedMeta = stored?.id === storedId ? stored : null;
 
   async function acceptFiles(selection: FileList | null): Promise<void> {
-    if (!selection?.length || reading) return;
+    if (!selection?.length || uploadRequest.current) return;
     const files = onAlbumChange ? Array.from(selection) : [selection[0]];
     if (files.length > 10) {
       setUploadError(t('mediaLibrary.albumLimit'));
       return;
     }
+    const total = files.reduce((sum, file) => sum + file.size, 0);
+    if (total > UPLOAD_LIMIT) {
+      setUploadError(t('mediaLibrary.uploadSizeLimit'));
+      return;
+    }
+    if (files.some((file) => !file.size)) {
+      setUploadError(t('mediaLibrary.emptyUpload'));
+      return;
+    }
     setUploadError('');
-    setReading(true);
+    const request = new AbortController();
+    uploadRequest.current = request;
+    setProgress({ fileName: files[0].name, sent: 0, total });
     onUploadBusyChange?.(true);
     try {
-      const uploads = await Promise.all(
-        files.map(
-          (file) =>
-            new Promise<MediaUploadMeta>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () =>
-                resolve({
-                  data: String(reader.result),
-                  mime: file.type || (allowDocuments ? 'application/octet-stream' : 'image/jpeg'),
-                  fileName: file.name,
-                });
-              reader.onerror = () => reject(reader.error);
-              reader.readAsDataURL(file);
-            }),
-        ),
-      );
-      if (uploads.length > 1) {
+      const uploaded = await transferFiles(files, request.signal, setProgress);
+      setTelegramLimited(uploaded.some((file) => file.size > file.telegramLimit));
+      const attachments = uploaded.map((file) => ({
+        data: null,
+        mime: file.mime,
+        fileName: file.fileName,
+        uploadId: file.id,
+        size: file.size,
+      }));
+      const [single] = attachments;
+      if (attachments.length > 1) {
         onMetaChange?.({ data: null, mime: null, fileName: null });
         onChange('');
-        onAlbumChange?.(uploads);
+        onAlbumChange?.(attachments);
       } else {
         onAlbumChange?.([]);
-        if (onMetaChange) onMetaChange(uploads[0]);
-        else onChange(uploads[0].data ?? '');
+        if (onMetaChange) onMetaChange(single);
+        else onChange(`upload:${single.uploadId}`);
       }
       setUrlMode(false);
     } catch {
-      setUploadError(t('mediaLibrary.readError'));
+      if (!request.signal.aborted) setUploadError(t('mediaLibrary.readError'));
     } finally {
-      setReading(false);
+      uploadRequest.current = null;
+      setProgress(null);
       onUploadBusyChange?.(false);
     }
   }
@@ -133,6 +155,7 @@ export default function MediaUploadField({
    */
   function clear(): void {
     setUploadError('');
+    setTelegramLimited(false);
     onAlbumChange?.([]);
     onMetaChange?.({ data: null, mime: null, fileName: null });
     onChange('');
@@ -170,11 +193,22 @@ export default function MediaUploadField({
           </Typography>
         )}
 
+        {progress && (
+          <UploadStatus progress={progress} onCancel={() => uploadRequest.current?.abort()} />
+        )}
+        {hasAttachment && telegramLimited && (
+          <Alert severity="warning">{t('mediaLibrary.telegramLimit')}</Alert>
+        )}
         {uploadError && <Alert severity="error">{uploadError}</Alert>}
         {albumFiles.length > 0 && <AttachmentPreviewList files={albumFiles} />}
         {displaySrc && (
           <AttachmentPreview
-            attachment={{ src: displaySrc, fileName: meta?.fileName, mime: meta?.mime }}
+            attachment={{
+              src: displaySrc,
+              fileName: meta?.fileName ?? storedMeta?.fileName,
+              mime: meta?.mime ?? storedMeta?.mime,
+              size: meta?.size ?? storedMeta?.size,
+            }}
           />
         )}
 
@@ -192,7 +226,18 @@ export default function MediaUploadField({
         />
 
         <Box
-          onClick={() => fileInputRef.current?.click()}
+          role="button"
+          tabIndex={reading ? -1 : 0}
+          aria-disabled={reading}
+          onKeyDown={(event) => {
+            if (!reading && (event.key === 'Enter' || event.key === ' ')) {
+              event.preventDefault();
+              fileInputRef.current?.click();
+            }
+          }}
+          onClick={() => {
+            if (!reading) fileInputRef.current?.click();
+          }}
           onDragOver={(event) => {
             event.preventDefault();
             setDragOver(true);
@@ -224,6 +269,9 @@ export default function MediaUploadField({
             {hasAttachment
               ? t('mediaLibrary.dragReplace')
               : t(onAlbumChange ? 'mediaLibrary.dropAlbum' : 'mediaLibrary.dropHere')}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {t('mediaLibrary.maxUploadSize')}
           </Typography>
         </Box>
 
@@ -265,6 +313,7 @@ export default function MediaUploadField({
               const url = event.target.value;
               onAlbumChange?.([]);
               onMetaChange?.({ data: null, mime: null, fileName: null });
+              setTelegramLimited(false);
               onChange(url);
             }}
             placeholder="https://example.com/image.jpg"
@@ -279,6 +328,7 @@ export default function MediaUploadField({
             onSelect={(picked) => {
               onAlbumChange?.([]);
               onMetaChange?.({ data: null, mime: null, fileName: null });
+              setTelegramLimited(false);
               onChange(picked);
               setUrlMode(false);
             }}

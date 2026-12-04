@@ -1,3 +1,4 @@
+import { UploadsService, UPLOAD_CHUNK_SIZE } from '../uploads/uploads.service';
 import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { execSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -53,6 +54,7 @@ describe('bot export/import round-trip', () => {
     bots = new BotsService(
       botModel,
       prisma,
+      new UploadsService(prisma),
       stubs.pool as never,
       {} as never,
       {} as never,
@@ -159,9 +161,71 @@ describe('bot export/import round-trip', () => {
     );
   });
 
+  it('validates staged uploads and reads byte ranges across chunk boundaries', async () => {
+    const uploads = new UploadsService(prisma);
+    const file = await uploads.create({ fileName: 'Örnek.pdf', size: UPLOAD_CHUNK_SIZE + 2 });
+    async function* bytes(data: Buffer) {
+      yield data;
+    }
+    await expect(uploads.requireComplete(file.id)).rejects.toThrow('still in progress');
+    await expect(uploads.acceptChunk(file.id, 0, bytes(Buffer.from('short')))).rejects.toThrow(
+      'incomplete',
+    );
+    await uploads.acceptChunk(file.id, 0, bytes(Buffer.alloc(UPLOAD_CHUNK_SIZE, 1)));
+    await expect(uploads.acceptChunk(file.id, 0, bytes(Buffer.from('old')))).rejects.toThrow(
+      'offset',
+    );
+    await uploads.acceptChunk(file.id, UPLOAD_CHUNK_SIZE, bytes(Buffer.from([2, 3])));
+    const claimed = await uploads.claimAttachment(file.id);
+    const pieces = [];
+    for await (const piece of uploads.read(claimed, UPLOAD_CHUNK_SIZE - 2, UPLOAD_CHUNK_SIZE + 1)) {
+      pieces.push(piece);
+    }
+    expect([...Buffer.concat(pieces)]).toEqual([1, 1, 2, 3]);
+    await uploads.cancel(file.id);
+    expect((await uploads.get(file.id)).retained).toBe(true);
+  });
+
+  it('streams bot config imports and rolls back a bundle with malformed trailing JSON', async () => {
+    const uploads = new UploadsService(prisma);
+    const target = await prisma.bot.create({
+      data: { name: 'Upload target', token: '444444:import-upload', isActive: 0 },
+    });
+    const stage = async (json: string) => {
+      const data = Buffer.from(json);
+      const file = await uploads.create({
+        fileName: 'bot.json',
+        size: data.length,
+        purpose: 'import',
+      });
+      async function* body(offset: number) {
+        yield data.subarray(offset, offset + UPLOAD_CHUNK_SIZE);
+      }
+      for (let offset = 0; offset < data.length; offset += UPLOAD_CHUNK_SIZE) {
+        await uploads.acceptChunk(file.id, offset, body(offset));
+      }
+      return file;
+    };
+    const valid = await stage(
+      `{"autoresponders":[{"command":"/uploaded","responseText":"İyi günler"}],${' '.repeat(UPLOAD_CHUNK_SIZE)}"version":"1.2"}`,
+    );
+    const result = await bots.importConfig(target.id, { importUploadId: valid.id });
+    expect(result.importedAutoresponders).toBe(1);
+    await expect(uploads.get(valid.id)).rejects.toThrow('Upload not found');
+
+    const invalid = await stage('{"version":"1.2","autoresponders":[{"command":"/incomplete"}]');
+    await expect(bots.importConfig(target.id, { importUploadId: invalid.id })).rejects.toThrow(
+      'Malformed bot configuration JSON',
+    );
+    const rules = await prisma.autoresponder.findMany({ where: { botId: target.id } });
+    expect(rules.map(({ command, responseText }) => [command, responseText])).toEqual([
+      ['/uploaded', 'İyi günler'],
+    ]);
+  });
+
   it('persists album files, replaces whole albums, and preserves them on re-import', async () => {
     const model = new AutoresponderModel(prisma);
-    const service = new AutoresponderService(model);
+    const service = new AutoresponderService(model, new UploadsService(prisma));
     const source = await prisma.bot.create({
       data: { name: 'Album source', token: '555555:album-source', isActive: 0 },
     });
@@ -203,7 +267,10 @@ describe('bot export/import round-trip', () => {
   });
 
   it('serves saved album images inline and scopes the preview to the owning bot', async () => {
-    const service = new AutoresponderService(new AutoresponderModel(prisma));
+    const service = new AutoresponderService(
+      new AutoresponderModel(prisma),
+      new UploadsService(prisma),
+    );
     const controller = new AutoresponderController(service);
     const rule = await service.create(sourceBotId, {
       command: '/preview',

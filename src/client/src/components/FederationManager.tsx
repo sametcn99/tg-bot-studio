@@ -23,6 +23,9 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { useTranslation } from 'react-i18next';
+import { useFileImport } from '../hooks/useFileImport';
+import { localizedErrorMessage } from '../utils/errors';
+import UploadStatus from './UploadStatus';
 import { apiFetch } from '../services/api';
 
 /** Federation summary row from GET /bots/:id/federation. */
@@ -52,6 +55,7 @@ interface FedBanRow {
  */
 export default function FederationManager({ botId }: { botId: string }): React.ReactElement {
   const { t } = useTranslation();
+  const banImport = useFileImport();
   const [feds, setFeds] = useState<FedSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [banDialogFed, setBanDialogFed] = useState<FedSummary | null>(null);
@@ -106,25 +110,25 @@ export default function FederationManager({ botId }: { botId: string }): React.R
    * Imports a ban list file (CSV or NDJSON) into a federation.
    */
   function importList(fed: FedSummary, file: File): void {
-    const reader = new FileReader();
-    reader.onload = () => {
-      apiFetch<{ imported: number }>(`/api/bots/${botId}/federation/${fed.id}/import`, {
-        method: 'POST',
-        body: JSON.stringify({ content: String(reader.result ?? '') }),
+    setError(null);
+    void banImport
+      .importFile<{ imported: number }>(file, `/api/bots/${botId}/federation/${fed.id}/import`)
+      .then((result) => {
+        if (result) refresh();
       })
-        .then((result) => {
-          setError(null);
-          refresh();
-          void result.imported;
-        })
-        .catch((err: Error) => setError(err.message));
-    };
-    reader.readAsText(file);
+      .catch((err: Error) => setError(localizedErrorMessage(err)));
   }
 
   return (
     <Card variant="outlined" sx={{ mt: 3 }}>
       <CardContent>
+        {banImport.progress && (
+          <UploadStatus
+            progress={banImport.progress}
+            processing={banImport.processing}
+            onCancel={banImport.processing ? undefined : banImport.cancel}
+          />
+        )}
         <Stack
           direction="row"
           sx={{
@@ -207,11 +211,17 @@ export default function FederationManager({ botId }: { botId: string }): React.R
                   <Button size="small" onClick={() => openBans(fed)}>
                     {t('federation.viewBans')}
                   </Button>
-                  <Button size="small" component="label" startIcon={<UploadFileIcon />}>
+                  <Button
+                    size="small"
+                    component="label"
+                    startIcon={<UploadFileIcon />}
+                    disabled={Boolean(banImport.progress)}
+                  >
                     {t('federation.import')}
                     <input
                       type="file"
-                      accept=".csv,.json,.txt"
+                      accept=".csv,.json,.ndjson,.jsonl,.txt"
+                      disabled={Boolean(banImport.progress)}
                       hidden
                       onChange={(event) => {
                         const file = event.target.files?.[0];

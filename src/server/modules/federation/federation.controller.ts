@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { UploadsService } from '../../uploads/uploads.service';
 import { PrismaService } from '../../database/prisma.service';
 import { FederationService } from './federation.service';
 
@@ -15,6 +16,7 @@ export class FederationController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly federation: FederationService,
+    private readonly uploads: UploadsService,
   ) {}
 
   /**
@@ -112,6 +114,12 @@ export class FederationController {
     @Param('fedId') fedId: string,
     @Body() body: Record<string, unknown>,
   ) {
+    if (typeof body.importUploadId === 'string') {
+      const file = await this.uploads.requireImport(body.importUploadId);
+      const imported = await this.federation.importBanLines(fedId, this.uploads.textLines(file), 0);
+      await this.uploads.cancel(file.id);
+      return { imported };
+    }
     const content = String(body.content ?? '');
     const imported = await this.federation.importBans(fedId, content, 0);
     return { imported };

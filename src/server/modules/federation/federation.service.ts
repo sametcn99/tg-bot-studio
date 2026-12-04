@@ -157,34 +157,49 @@ export class FederationService {
    * (`{"user_id":1234,...}` per line), reference-compatible formats.
    */
   async importBans(fedId: string, content: string, bannedBy: number): Promise<number> {
+    return this.importBanLines(fedId, content.split(/\r?\n/), bannedBy);
+  }
+
+  async importBanLines(
+    fedId: string,
+    lines: AsyncIterable<string> | Iterable<string>,
+    bannedBy: number,
+  ): Promise<number> {
     let imported = 0;
-    const trimmed = content.trim();
-    if (trimmed.startsWith('{') || trimmed.includes('"user_id"')) {
-      for (const line of trimmed.split(/\r?\n/)) {
-        if (!line.trim().startsWith('{')) continue;
-        try {
-          const parsed = JSON.parse(line) as { user_id?: number; reason?: string };
-          if (!parsed.user_id) continue;
-          await this.fban(fedId, Number(parsed.user_id), parsed.reason ?? 'Imported ban', bannedBy);
-          imported++;
-        } catch {
-          // Skip malformed lines.
+    let kind: 'csv' | 'ndjson' | undefined;
+    let idIndex = 0;
+    let reasonIndex = -1;
+    for await (const line of lines) {
+      const text = line.trim();
+      if (!text) continue;
+      if (!kind) {
+        kind = text.startsWith('{') ? 'ndjson' : 'csv';
+        if (kind === 'csv') {
+          const columns = this.parseCsvLine(text.toLowerCase()).map((cell) => cell.trim());
+          idIndex = Math.max(0, columns.indexOf('id'));
+          reasonIndex = columns.indexOf('reason');
+          continue;
         }
       }
-    } else {
-      const lines = trimmed.split(/\r?\n/);
-      const header = lines[0]?.toLowerCase() ?? '';
-      const idIndex = header.split(',').findIndex((cell) => cell.trim() === 'id');
-      const reasonIndex = header.split(',').findIndex((cell) => cell.trim() === 'reason');
-      for (const line of lines.slice(1)) {
-        if (!line.trim()) continue;
+
+      let telegramId: number;
+      let reason = 'Imported ban';
+      if (kind === 'ndjson') {
+        try {
+          const parsed = JSON.parse(text) as { user_id?: number; reason?: string } | null;
+          telegramId = Number(parsed?.user_id);
+          if (typeof parsed?.reason === 'string') reason = parsed.reason;
+        } catch {
+          continue;
+        }
+      } else {
         const cells = this.parseCsvLine(line);
-        const id = Number(cells[idIndex >= 0 ? idIndex : 0]);
-        if (!Number.isFinite(id) || id <= 0) continue;
-        const reason = reasonIndex >= 0 ? (cells[reasonIndex] ?? 'Imported ban') : 'Imported ban';
-        await this.fban(fedId, id, reason, bannedBy);
-        imported++;
+        telegramId = Number(cells[idIndex]);
+        reason = cells[reasonIndex] ?? reason;
       }
+      if (!Number.isSafeInteger(telegramId) || telegramId <= 0) continue;
+      await this.fban(fedId, telegramId, reason, bannedBy);
+      imported++;
     }
     return imported;
   }

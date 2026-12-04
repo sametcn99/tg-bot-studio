@@ -16,7 +16,8 @@ import { SchedulerModel } from './scheduler.model';
 import { toScheduledPostRow } from './scheduler.mapper';
 import { type ScheduledPostRow } from './scheduler.entity';
 import { BotModel } from '../../bots/bot.model';
-import { parseAlbumFiles, parseAttachmentUpload } from '../../common/utils/attachment-upload.util';
+import { parseAttachmentUpload } from '../../common/utils/attachment-upload.util';
+import { UploadsService } from '../../uploads/uploads.service';
 import { attachmentPreviewMime } from '../../common/utils/attachment-preview.util';
 
 export { ScheduledPostRow };
@@ -24,9 +25,25 @@ export { ScheduledPostRow };
 /** Dispatch interval for the due-post ticker (30 seconds). */
 const TICK_INTERVAL_MS = 30_000;
 
-function attachmentChanges(data: Record<string, unknown>) {
-  const album = parseAlbumFiles(data.albumFiles);
+async function attachmentChanges(data: Record<string, unknown>, uploads: UploadsService) {
+  const album = await uploads.resolveAlbum(data.albumFiles);
   if (album?.length) return { mediaUrl: null, files: album };
+
+  if (typeof data.mediaUploadId === 'string') {
+    const file = await uploads.claimAttachment(data.mediaUploadId);
+    return {
+      mediaUrl: null,
+      files: [
+        {
+          uploadId: file.id,
+          fileName: file.fileName,
+          mime: file.mime,
+          position: 0,
+          data: Buffer.alloc(0),
+        },
+      ],
+    };
+  }
 
   if (typeof data.mediaData === 'string' && data.mediaData) {
     const file = parseAttachmentUpload({ fileName: data.mediaFileName, data: data.mediaData });
@@ -56,6 +73,7 @@ export class SchedulerService implements OnApplicationShutdown {
     private readonly botModel: BotModel,
     private readonly pool: BotPoolService,
     private readonly settings: SystemSettingsService,
+    private readonly uploads: UploadsService,
   ) {
     this.ticker = setInterval(() => {
       void this.dispatchDue().catch((error: Error) =>
@@ -143,7 +161,7 @@ export class SchedulerService implements OnApplicationShutdown {
       messageText: String(data.messageText ?? ''),
       buttonsJson: data.buttons ? JSON.stringify(data.buttons) : null,
       scheduledAt,
-      ...attachmentChanges(data),
+      ...(await attachmentChanges(data, this.uploads)),
     });
     return created.map(toScheduledPostRow);
   }
@@ -175,7 +193,7 @@ export class SchedulerService implements OnApplicationShutdown {
           data.messageText !== undefined ? String(data.messageText) : existing.message_text,
         buttonsJson: data.buttons ? JSON.stringify(data.buttons) : existing.buttons_json,
         scheduledAt,
-        ...attachmentChanges(data),
+        ...(await attachmentChanges(data, this.uploads)),
       },
     );
     return toScheduledPostRow(updated);
@@ -206,7 +224,12 @@ export class SchedulerService implements OnApplicationShutdown {
     api: Api,
     chatId: number | string,
     postId: string,
-    files: Array<{ data: Uint8Array; fileName: string; mime: string | null }>,
+    files: Array<{
+      data: Uint8Array;
+      fileName: string;
+      mime: string | null;
+      uploadId: string | null;
+    }>,
     text: string,
     keyboard: InlineKeyboard,
     firstButtonText?: string,
@@ -220,12 +243,21 @@ export class SchedulerService implements OnApplicationShutdown {
       reply_markup: firstButtonText && !sendTextSeparately ? keyboard : undefined,
     };
 
+    const attachments = await Promise.all(
+      files.map(async (file) => {
+        const stored = file.uploadId ? await this.uploads.requireComplete(file.uploadId) : null;
+        return {
+          input: stored ? this.uploads.inputFile(stored) : new InputFile(file.data, file.fileName),
+          size: stored?.size ?? file.data.length,
+        };
+      }),
+    );
     if (hasAlbum) {
       await api.sendMediaGroup(
         chatId,
-        files.map((file, index) => ({
+        attachments.map(({ input }, index) => ({
           type: 'document',
-          media: new InputFile(file.data, file.fileName),
+          media: input,
           caption: index === 0 ? caption : undefined,
           parse_mode: 'HTML',
         })),
@@ -233,10 +265,11 @@ export class SchedulerService implements OnApplicationShutdown {
     } else {
       const [file] = files;
       if (!file) throw new Error('Scheduled attachments are unavailable');
-      const input = new InputFile(file.data, file.fileName);
+      const { input, size } = attachments[0];
       const mime = attachmentPreviewMime(file.fileName, file.mime);
       if (mime === 'image/gif') await api.sendAnimation(chatId, input, options);
-      else if (mime?.startsWith('image/')) await api.sendPhoto(chatId, input, options);
+      else if (mime?.startsWith('image/') && (!file.uploadId || size <= 10_000_000))
+        await api.sendPhoto(chatId, input, options);
       else if (mime?.startsWith('video/')) await api.sendVideo(chatId, input, options);
       else await api.sendDocument(chatId, input, options);
     }

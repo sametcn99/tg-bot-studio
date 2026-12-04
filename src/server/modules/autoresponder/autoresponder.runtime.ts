@@ -12,6 +12,8 @@ import { AdminGateService } from '../../bot-engine/admin-gate.service';
 import { BotI18nService } from '../../bot-engine/bot-i18n.service';
 import { renderTemplate, type TemplateContext } from '../../common/utils/template.util';
 import { normalizeText } from '../../common/utils/telegram-text.util';
+import { getUploadId } from '../../uploads/uploads.service';
+import { attachmentPreviewMime } from '../../common/utils/attachment-preview.util';
 import { safeJsonParse } from '../../common/utils/json.util';
 
 /**
@@ -341,20 +343,22 @@ export class AutoresponderRuntime extends BotModuleHandler {
       reply_markup: buttons.length ? keyboard : undefined,
       reply_parameters: replyParameters,
     };
+    const replyWithText = () => (body.trim() ? update.reply(body, options) : undefined);
 
     if (rule.albumFileNames?.length) {
       const files = await this.service.getAlbumFiles(rule.bot_id, rule.id);
       if (files.length >= 2) {
-        const messages = await update
-          .replyWithMediaGroup(
-            files.map((file, index) => ({
-              type: 'document',
-              media: new InputFile(file.data, file.fileName),
-              caption: index === 0 && !buttons.length ? body || undefined : undefined,
-              parse_mode: 'HTML',
-            })),
-            { reply_parameters: replyParameters },
-          )
+        const messages = await Promise.all(
+          files.map(async (file, index) => ({
+            type: 'document' as const,
+            media: file.uploadId
+              ? this.service.uploadedInput(await this.service.getUpload(file.uploadId))
+              : new InputFile(file.data, file.fileName),
+            caption: index === 0 && !buttons.length ? body || undefined : undefined,
+            parse_mode: 'HTML' as const,
+          })),
+        )
+          .then((media) => update.replyWithMediaGroup(media, { reply_parameters: replyParameters }))
           .catch((err) => {
             this.logger.warn(`Failed to send autoresponder album: ${err}`);
             return undefined;
@@ -374,9 +378,28 @@ export class AutoresponderRuntime extends BotModuleHandler {
             });
           return followUp ? [...messages, followUp] : messages;
         }
-        return body.trim() ? update.reply(body, options) : undefined;
+        return replyWithText();
       }
-      return body.trim() ? update.reply(body, options) : undefined;
+      return replyWithText();
+    }
+
+    const storedId = getUploadId(rule.media_url);
+    if (storedId) {
+      try {
+        const file = await this.service.getUpload(storedId);
+        const input = this.service.uploadedInput(file);
+        const mime = attachmentPreviewMime(file.fileName, file.mime);
+        const mediaOptions = { ...options, caption: body || undefined };
+        if (mime === 'image/gif') return await update.replyWithAnimation(input, mediaOptions);
+        if (mime?.startsWith('video/')) return await update.replyWithVideo(input, mediaOptions);
+        if (mime?.startsWith('image/') && file.size <= 10_000_000) {
+          return await update.replyWithPhoto(input, mediaOptions);
+        }
+        return await update.replyWithDocument(input, mediaOptions);
+      } catch (error) {
+        this.logger.warn(`Failed to send uploaded autoresponder media: ${error}`);
+        return replyWithText();
+      }
     }
 
     let rawData =
@@ -403,7 +426,7 @@ export class AutoresponderRuntime extends BotModuleHandler {
         .replyWithDocument(document, { caption: body || undefined, ...options })
         .catch((err) => {
           this.logger.warn(`Failed to send document autoresponder reply: ${err}`);
-          return body.trim() ? update.reply(body, options) : undefined;
+          return replyWithText();
         });
 
     if (
@@ -427,7 +450,7 @@ export class AutoresponderRuntime extends BotModuleHandler {
           })
           .catch((err) => {
             this.logger.warn(`Failed to send video autoresponder reply: ${err}`);
-            return update.reply(body, options);
+            return replyWithText();
           });
       }
       if (isAnimation) {
@@ -438,7 +461,7 @@ export class AutoresponderRuntime extends BotModuleHandler {
           })
           .catch((err) => {
             this.logger.warn(`Failed to send animation autoresponder reply: ${err}`);
-            return update.reply(body, options);
+            return replyWithText();
           });
       }
       if (!isPhoto) {
@@ -452,7 +475,7 @@ export class AutoresponderRuntime extends BotModuleHandler {
       const inputFile = new InputFile(buffer, fileName || `image.${photoMime?.[1] ?? 'jpg'}`);
       return await update.replyWithPhoto(inputFile, { caption: body, ...options }).catch((err) => {
         this.logger.warn(`Failed to send photo autoresponder reply: ${err}`);
-        return update.reply(body, options);
+        return replyWithText();
       });
     }
 
@@ -467,19 +490,17 @@ export class AutoresponderRuntime extends BotModuleHandler {
         if (isVideo) {
           return await update
             .replyWithVideo(url, { caption: body, ...options })
-            .catch(() => update.reply(body, options));
+            .catch(replyWithText);
         }
         if (isAnimation) {
           return await update
             .replyWithAnimation(url, { caption: body, ...options })
-            .catch(() => update.reply(body, options));
+            .catch(replyWithText);
         }
-        return await update
-          .replyWithPhoto(url, { caption: body, ...options })
-          .catch(() => update.reply(body, options));
+        return await update.replyWithPhoto(url, { caption: body, ...options }).catch(replyWithText);
       }
     }
-    return await update.reply(body, options);
+    return replyWithText();
   }
 
   /**

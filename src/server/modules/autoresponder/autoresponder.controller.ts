@@ -9,10 +9,13 @@ import {
   Patch,
   Post,
   Res,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { sendAttachmentPreview } from '../../common/utils/attachment-preview.util';
+import { AttachmentJsonInterceptor } from '../../common/interceptors/attachment-json.interceptor';
 import { AutoresponderService, type AutoresponderRow } from './autoresponder.service';
+import { getUploadId } from '../../uploads/uploads.service';
 
 function sanitizeRuleForApi(
   row: AutoresponderRow,
@@ -63,7 +66,8 @@ export class AutoresponderController {
       return res.end(media.data);
     }
     if (media.url) {
-      return res.redirect(media.url);
+      const uploadId = getUploadId(media.url);
+      return res.redirect(uploadId ? `/api/uploads/${uploadId}/file` : media.url);
     }
     throw new NotFoundException('Media not found');
   }
@@ -76,6 +80,7 @@ export class AutoresponderController {
     @Res() res: Response,
   ) {
     const file = await this.service.getAlbumFile(botId, id, position);
+    if (file?.uploadId) return res.redirect(`/api/uploads/${file.uploadId}/file`);
     return sendAttachmentPreview(res, file);
   }
 
@@ -86,6 +91,7 @@ export class AutoresponderController {
    * @returns {Promise<object>} Created rule.
    */
   @Post()
+  @UseInterceptors(AttachmentJsonInterceptor)
   async create(@Param('botId') botId: string, @Body() body: Record<string, unknown>) {
     const item = await this.service.create(botId, body);
     return sanitizeRuleForApi(item);
@@ -99,6 +105,7 @@ export class AutoresponderController {
    * @returns {Promise<object>} Updated rule.
    */
   @Patch(':id')
+  @UseInterceptors(AttachmentJsonInterceptor)
   async update(
     @Param('botId') botId: string,
     @Param('id') id: string,

@@ -64,6 +64,12 @@ Unit and integration tests (bun test, 160+ cases) cover the critical pure logic:
 - **Metrics scraping**: `GET /api/metrics` requires either `Authorization: Bearer $METRICS_BEARER_TOKEN` or an authenticated dashboard session — bot usernames and audience sizes are no longer public.
 - **Secrets never echo**: module configs mask credential-shaped fields (`apiKey`, tokens) in GET responses; the sentinel `__MASKED__` preserves stored values when saving a form back.
 
+## File uploads
+
+The dashboard supports uploads up to 512 MiB per file or attachment album. The browser shows progress and sends authenticated 4 MiB chunks, so any reverse proxy in front of Studio must accept requests of that size. Uploads are stored in SQLite and included in database backups. A bot configuration export keeps references to newly uploaded media. To transfer that media to a different installation, restore a Studio database backup.
+
+The hosted Telegram Bot API accepts uploads up to 50 MB. To send larger files, run Telegram's Bot API server with `--local` and set `TELEGRAM_BOT_API_ROOT` to its base URL in Studio. If that server returns absolute paths for downloaded files, mount its data directory read-only at the same path in Studio and set `TELEGRAM_BOT_API_FILES_DIR` to that directory. Follow [Telegram's migration instructions](https://core.telegram.org/bots/api#logout) when switching an active bot to a local API server.
+
 ## Backup & Restore
 
 Backups are atomic (`VACUUM INTO`) and run **automatically once per UTC day** (disable with `DISABLE_NIGHTLY_BACKUP=1`); the studio keeps the newest 10 in `data/backups/` and writes a `<file>.manifest.json` next to each containing the schema version (latest applied migration) and a fingerprint of the JWT secret. Restore procedure: stop the container, replace `data/studio.sqlite` with the backup file (remove any `-wal`/`-shm` siblings), start again — `prisma migrate deploy` brings the restored file up to date if it was older. If the manifest's `jwtSecretFingerprint` differs from your current secret, all dashboard sessions will need re-login (expected). The studio must run as a **single instance**: SQLite allows one writer and Telegram answers concurrent `getUpdates` for the same token with 409 conflicts — do not scale the compose service.

@@ -23,6 +23,7 @@ export interface AutoresponderRow {
   mediaMime?: string | null;
   mediaFileName?: string | null;
   albumFileNames?: string[];
+  albumUploadIds?: (string | null)[];
   buttonsJson: string | null;
   isActive: number;
   chatId: string | null;

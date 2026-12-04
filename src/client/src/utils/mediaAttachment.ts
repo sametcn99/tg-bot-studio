@@ -32,6 +32,7 @@ export interface Attachment {
   fileName?: string | null;
   mime?: string | null;
   src?: string | null;
+  size?: number | null;
 }
 
 function nameFromUrl(src: string): string {
@@ -67,4 +68,12 @@ export function attachmentSize(src: string | null | undefined): number | undefin
   if (separator === -1 || !src.slice(0, separator).endsWith(';base64')) return undefined;
   const padding = src.endsWith('==') ? 2 : src.endsWith('=') ? 1 : 0;
   return Math.floor(((src.length - separator - 1) * 3) / 4) - padding;
+}
+
+export function formatFileSize(bytes: number, locale?: string): string {
+  const unit = bytes >= 1024 ** 2 ? 'megabyte' : bytes >= 1024 ? 'kilobyte' : 'byte';
+  const divisor = unit === 'megabyte' ? 1024 ** 2 : unit === 'kilobyte' ? 1024 : 1;
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, maximumFractionDigits: 1 }).format(
+    bytes / divisor,
+  );
 }

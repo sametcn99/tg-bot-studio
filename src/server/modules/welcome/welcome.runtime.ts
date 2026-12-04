@@ -6,6 +6,8 @@ import { AdminGateService } from '../../bot-engine/admin-gate.service';
 import { ChatSettingsService } from '../../bot-engine/chat-settings.service';
 import { renderTemplate } from '../../common/utils/template.util';
 import { escapeHtml } from '../../common/utils/telegram-text.util';
+import { UploadsService, getUploadId } from '../../uploads/uploads.service';
+import { attachmentPreviewMime } from '../../common/utils/attachment-preview.util';
 import { isChatTargeted } from '../../common/utils/chat-targets.util';
 
 /**
@@ -79,6 +81,7 @@ export class WelcomeRuntime extends BotModuleHandler {
     private readonly adminGate: AdminGateService,
     private readonly chatSettings: ChatSettingsService,
     registry: ModuleHandlerRegistry,
+    private readonly uploads: UploadsService,
   ) {
     super();
     registry.register(this);
@@ -420,6 +423,27 @@ export class WelcomeRuntime extends BotModuleHandler {
     media: string,
     caption: Record<string, unknown>,
   ): Promise<{ message_id: number } | null> {
+    const uploadId = getUploadId(media);
+    if (uploadId) {
+      try {
+        const stored = await this.uploads.requireComplete(uploadId);
+        const file = this.uploads.inputFile(stored);
+        const mime = attachmentPreviewMime(stored.fileName, stored.mime);
+        if (
+          mime === 'image/gif' ||
+          mime?.startsWith('video/') ||
+          (mime?.startsWith('image/') && stored.size <= 10_000_000)
+        ) {
+          return await this.sendFileMedia(api, chatId, file, mime, caption);
+        }
+        return await api.sendDocument(chatId, file, caption);
+      } catch (error) {
+        this.logger.warn(
+          `Welcome uploaded media unavailable in chat ${chatId}: ${this.describeError(error)}`,
+        );
+        return null;
+      }
+    }
     if (media.startsWith('data:')) {
       const uploaded = this.parseDataUrl(media);
       if (!uploaded) {

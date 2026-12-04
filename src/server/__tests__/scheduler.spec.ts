@@ -1,3 +1,4 @@
+import { UploadsService } from '../uploads/uploads.service';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -56,6 +57,7 @@ async function setup(name: string, watermarkText = '') {
     { getModule: async () => ({ configJson: JSON.stringify({ watermarkText }) }) } as never,
     { getBot: (id: string) => (id === owner.id ? bot : undefined) } as never,
     { getBotSetting: () => 'UTC' } as never,
+    new UploadsService(prisma as PrismaService),
   );
   scheduler.onApplicationShutdown();
   return { botId: owner.id, scheduler, calls };

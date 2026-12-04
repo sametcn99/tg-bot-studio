@@ -393,10 +393,17 @@ export default function ModulesManagerPage(): React.ReactElement {
       ) : (
         <>
           <Paper sx={{ p: 1.5, mb: 3 }}>
-            <Stack
-              direction={{ xs: 'column', md: 'row' }}
-              spacing={1.25}
-              sx={{ alignItems: { xs: 'stretch', md: 'center' } }}
+            <Box
+              sx={{
+                display: 'grid',
+                gap: 1.25,
+                alignItems: 'center',
+                gridTemplateColumns: {
+                  xs: 'minmax(0, 1fr) auto',
+                  sm: 'minmax(0, 1fr) auto auto',
+                  lg: 'minmax(170px, 1fr) auto minmax(140px, 210px) auto',
+                },
+              }}
             >
               <TextField
                 size="small"
@@ -407,7 +414,7 @@ export default function ModulesManagerPage(): React.ReactElement {
                   if (event.key === 'Escape') setSearch('');
                 }}
                 placeholder={t('modules.searchPlaceholder')}
-                sx={{ maxWidth: { md: 340 } }}
+                sx={{ minWidth: 0, gridColumn: { xs: '1 / -1', sm: '1 / 3', lg: 'auto' } }}
                 slotProps={{
                   input: {
                     startAdornment: (
@@ -457,6 +464,16 @@ export default function ModulesManagerPage(): React.ReactElement {
                   if (value !== null) setStatusFilter(value);
                 }}
                 aria-label={t('modules.statusFilter')}
+                sx={{
+                  justifySelf: 'start',
+                  gridColumn: { sm: '1 / 2', lg: 'auto' },
+                  '& .MuiToggleButton-root': {
+                    whiteSpace: 'nowrap',
+                    minHeight: 40,
+                    px: { xs: 0.75, sm: 1.25 },
+                  },
+                  '& .Mui-selected': { bgcolor: 'action.selected', color: 'text.primary' },
+                }}
               >
                 <ToggleButton value="all">{t('modules.filterAll')}</ToggleButton>
                 <ToggleButton value="enabled">{t('status.enabled')}</ToggleButton>
@@ -467,13 +484,16 @@ export default function ModulesManagerPage(): React.ReactElement {
                 size="small"
                 value={sortOrder}
                 onChange={(event) => setSortOrder(event.target.value as SortOrder)}
-                sx={{ minWidth: 168 }}
+                sx={{
+                  minWidth: 0,
+                  gridColumn: { xs: '1 / -1', sm: '2 / 3', lg: 'auto' },
+                  gridRow: { xs: 3, sm: 2, lg: 'auto' },
+                }}
                 slotProps={{ select: { 'aria-label': t('modules.sortLabel') } }}
               >
                 <MenuItem value="registry">{t('modules.sortDefault')}</MenuItem>
                 <MenuItem value="name">{t('modules.sortName')}</MenuItem>
               </TextField>
-              <Box sx={{ flexGrow: 1 }} />
               <ToggleButtonGroup
                 exclusive
                 size="small"
@@ -482,6 +502,12 @@ export default function ModulesManagerPage(): React.ReactElement {
                   if (value !== null) setView(value);
                 }}
                 aria-label={t('modules.viewLabel')}
+                sx={{
+                  justifySelf: 'end',
+                  gridColumn: { xs: 2, sm: 3, lg: 'auto' },
+                  gridRow: { xs: 2, sm: '1 / 3', lg: 'auto' },
+                  '& .MuiToggleButton-root': { minHeight: 40 },
+                }}
               >
                 <ToggleButton value="grid" aria-label={t('modules.viewGrid')}>
                   <GridViewIcon fontSize="small" />
@@ -490,7 +516,7 @@ export default function ModulesManagerPage(): React.ReactElement {
                   <ViewListIcon fontSize="small" />
                 </ToggleButton>
               </ToggleButtonGroup>
-            </Stack>
+            </Box>
 
             <Stack
               direction="row"

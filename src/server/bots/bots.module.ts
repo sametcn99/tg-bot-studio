@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { BotsController } from './bots.controller';
 import { BotsService } from './bots.service';
+import { BotAvatarService } from './bot-avatar.service';
 import { AnalyticsController } from './analytics.controller';
 import { AnalyticsService } from './analytics.service';
 import { ChatSettingsController } from './chat-settings.controller';
@@ -13,7 +14,7 @@ import { AiAssistantModule } from '../modules/ai-assistant/ai-assistant.module';
 @Module({
   imports: [AiAssistantModule],
   controllers: [BotsController, AnalyticsController, ChatSettingsController],
-  providers: [BotsService, AnalyticsService, DiagnosticsService],
+  providers: [BotsService, AnalyticsService, DiagnosticsService, BotAvatarService],
   exports: [BotsService],
 })
 export class BotsModule {}

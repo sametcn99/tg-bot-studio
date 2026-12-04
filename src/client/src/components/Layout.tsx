@@ -18,6 +18,7 @@ import { useBots } from '../context/BotContext';
 import BotSimulatorDrawer from './BotSimulatorDrawer';
 import Sidebar, { BrandMark, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from './Sidebar';
 import { openSimulator } from '../utils/simulatorBus';
+import { BotPortrait } from './BotPortrait';
 
 /** localStorage key for the persisted desktop rail state. */
 const SIDEBAR_COLLAPSED_KEY = 'studio-sidebar-collapsed';
@@ -195,16 +196,17 @@ export default function Layout(): React.ReactElement {
                 size="small"
                 label={activeBot.name}
                 avatar={
-                  <Box
-                    component="span"
-                    sx={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: '50%',
-                      bgcolor: activeBot.is_active ? 'success.main' : 'text.disabled',
-                      ml: '8px !important',
-                    }}
-                  />
+                  <BotPortrait botId={activeBot.id} sx={{ bgcolor: 'transparent' }}>
+                    <Box
+                      component="span"
+                      sx={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        bgcolor: activeBot.is_active ? 'success.main' : 'text.disabled',
+                      }}
+                    />
+                  </BotPortrait>
                 }
                 sx={{
                   display: { xs: 'none', sm: 'inline-flex' },

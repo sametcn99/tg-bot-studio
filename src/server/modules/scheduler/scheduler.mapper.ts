@@ -14,8 +14,13 @@ export function toScheduledPostRow(p: ScheduledPostWithFileNames): ScheduledPost
     media_url: p.mediaUrl,
     media_file_name: single?.fileName ?? null,
     media_mime: single?.mime ?? null,
-    mediaPreviewUrl: single ? `/api/bots/${p.botId}/scheduler/posts/${p.id}/album/0/preview` : null,
+    mediaPreviewUrl: single?.uploadId
+      ? `/api/uploads/${single.uploadId}/file`
+      : single
+        ? `/api/bots/${p.botId}/scheduler/posts/${p.id}/album/0/preview`
+        : null,
     albumFileNames: p.files.length > 1 ? p.files.map((file) => file.fileName) : [],
+    albumUploadIds: p.files.length > 1 ? p.files.map((file) => file.uploadId) : [],
     buttons_json: p.buttonsJson,
     scheduled_at: p.scheduledAt,
     status: p.status,

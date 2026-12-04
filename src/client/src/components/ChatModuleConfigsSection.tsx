@@ -445,6 +445,7 @@ function ChatConfigEditor({
   const [draft, setDraft] = useState<Record<string, unknown> | null>(
     isNew ? null : { ...existing },
   );
+  const [pendingUploads, setPendingUploads] = useState(0);
   const [savedFlash, setSavedFlash] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -496,6 +497,7 @@ function ChatConfigEditor({
    * creating it targets the module at this chat.
    */
   function save(): void {
+    if (pendingUploads) return;
     setError(null);
     const payload = { ...draft };
     delete payload.targetChats;
@@ -593,6 +595,7 @@ function ChatConfigEditor({
                 field={field}
                 value={draft[field.key]}
                 onChange={(value) => setField(field.key, value)}
+                onUploadBusyChange={(busy) => setPendingUploads((count) => count + (busy ? 1 : -1))}
               />
             ))}
           </Stack>
@@ -615,7 +618,7 @@ function ChatConfigEditor({
             gap: 1,
           }}
         >
-          <Button variant="contained" onClick={save} disabled={savedFlash}>
+          <Button variant="contained" onClick={save} disabled={savedFlash || pendingUploads > 0}>
             {savedFlash ? t('chatConfigs.saved') : t('chatConfigs.save')}
           </Button>
           {dirty && (

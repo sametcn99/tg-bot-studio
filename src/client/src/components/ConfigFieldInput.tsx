@@ -40,6 +40,7 @@ export function ConfigFieldInput({
   field,
   value,
   onChange,
+  onUploadBusyChange,
   action,
 }: {
   botId: string;
@@ -47,6 +48,7 @@ export function ConfigFieldInput({
   value: unknown;
   onChange: (value: unknown) => void;
   action?: React.ReactElement;
+  onUploadBusyChange?: (busy: boolean) => void;
 }): React.ReactElement {
   const { t } = useTranslation();
   // Chat picks stay numeric when the id is numeric so numeric config keys
@@ -151,6 +153,7 @@ export function ConfigFieldInput({
             botId={botId}
             label={field.label}
             help={field.help}
+            onUploadBusyChange={onUploadBusyChange}
             value={String(value ?? '')}
             onChange={(next) => onChange(next)}
           />

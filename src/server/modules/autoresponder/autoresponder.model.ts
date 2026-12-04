@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import type { Autoresponder, Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 
-const albumNames = {
-  albumFiles: { orderBy: { position: 'asc' }, select: { fileName: true } },
-} satisfies Prisma.AutoresponderInclude;
-type RuleWithAlbumNames = Autoresponder & { albumFiles: { fileName: string }[] };
+const ruleMetadata = {
+  omit: { mediaData: true },
+  include: {
+    albumFiles: { orderBy: { position: 'asc' }, select: { fileName: true, uploadId: true } },
+  },
+} satisfies Prisma.AutoresponderDefaultArgs;
+type RuleWithAlbumNames = Prisma.AutoresponderGetPayload<typeof ruleMetadata>;
 type AlbumFileInput = Prisma.AutoresponderAlbumFileCreateWithoutAutoresponderInput;
 
 /**
@@ -19,60 +22,36 @@ export class AutoresponderModel {
    * Lists rules for a bot ordered by id, excluding mediaData BLOBs for performance.
    */
   async list(botId: string): Promise<RuleWithAlbumNames[]> {
-    const rows = await this.prisma.autoresponder.findMany({
+    return this.prisma.autoresponder.findMany({
       where: { botId },
       orderBy: { id: 'asc' },
-      select: {
-        id: true,
-        botId: true,
-        command: true,
-        responseText: true,
-        mediaUrl: true,
-        buttonsJson: true,
-        isActive: true,
-        chatId: true,
-        scope: true,
-        matchMode: true,
-        adminOnly: true,
-        repeatSeconds: true,
-        lastRepeatAt: true,
-        deletePreviousResponse: true,
-        replyToMessage: true,
-        mediaMime: true,
-        mediaFileName: true,
-        ...albumNames,
-      },
+      ...ruleMetadata,
     });
-    return rows.map((r) => ({
-      ...r,
-      mediaData: null,
-    }));
   }
 
   async getAlbumFiles(botId: string, id: string) {
     return this.prisma.autoresponderAlbumFile.findMany({
       where: { autoresponderId: id, autoresponder: { botId } },
       orderBy: { position: 'asc' },
-      select: { fileName: true, data: true },
+      select: { fileName: true, data: true, uploadId: true },
     });
   }
 
   async getAlbumFile(botId: string, id: string, position: number) {
     return this.prisma.autoresponderAlbumFile.findFirst({
       where: { autoresponderId: id, position, autoresponder: { botId } },
-      select: { fileName: true, data: true },
+      select: { fileName: true, data: true, uploadId: true },
     });
   }
 
   /**
    * Fetches binary media data for an autoresponder on demand.
    */
-  async getMediaData(id: string): Promise<Uint8Array | null> {
-    const row = await this.prisma.autoresponder.findUnique({
-      where: { id },
-      select: { mediaData: true },
+  async findMediaById(botId: string, id: string) {
+    return this.prisma.autoresponder.findFirst({
+      where: { botId, id },
+      select: { mediaData: true, mediaMime: true, mediaUrl: true },
     });
-    return (row?.mediaData as unknown as Uint8Array | null) ?? null;
   }
 
   /**
@@ -81,7 +60,7 @@ export class AutoresponderModel {
   async findById(botId: string, id: string): Promise<RuleWithAlbumNames | null> {
     return this.prisma.autoresponder.findFirst({
       where: { botId, id },
-      include: albumNames,
+      ...ruleMetadata,
     });
   }
 
@@ -127,7 +106,7 @@ export class AutoresponderModel {
         mediaFileName: data.mediaFileName ?? null,
         albumFiles: data.albumFiles?.length ? { create: data.albumFiles } : undefined,
       },
-      include: albumNames,
+      ...ruleMetadata,
     });
   }
 
@@ -165,7 +144,7 @@ export class AutoresponderModel {
           : {}),
         albumFiles: albumFiles === undefined ? undefined : { deleteMany: {}, create: albumFiles },
       },
-      include: albumNames,
+      ...ruleMetadata,
     });
   }
 
@@ -175,6 +154,7 @@ export class AutoresponderModel {
   async delete(id: string): Promise<void> {
     await this.prisma.autoresponder.delete({
       where: { id },
+      select: { id: true },
     });
   }
 }

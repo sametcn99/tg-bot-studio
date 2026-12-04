@@ -1,3 +1,4 @@
+import { UploadsService } from '../uploads/uploads.service';
 import { describe, expect, test } from 'bun:test';
 import { SimulatorService } from '../bot-engine/simulator.service';
 import { ChatSettingsService } from '../bot-engine/chat-settings.service';
@@ -94,7 +95,10 @@ describe('ChatSettingsService & SimulatorService module execution', () => {
       },
     };
 
-    const chatSettings = new ChatSettingsService(prismaStub as never);
+    const chatSettings = new ChatSettingsService(
+      prismaStub as never,
+      new UploadsService(prismaStub as never),
+    );
 
     // Without any per-chat row, a chat-scoped module (e.g. locks) is NOT targeted by default:
     expect(await chatSettings.isTargeted('bot-1', -100555666, 'locks')).toBe(false);
@@ -205,7 +209,10 @@ describe('ChatSettingsService & SimulatorService module execution', () => {
     };
 
     const registry = new ModuleHandlerRegistry();
-    const chatSettings = new ChatSettingsService(prismaStub as never);
+    const chatSettings = new ChatSettingsService(
+      prismaStub as never,
+      new UploadsService(prismaStub as never),
+    );
     const i18n = new BotI18nService(prismaStub as never);
     const adminGate = new AdminGateService();
     const restrictions = new RestrictionsService();

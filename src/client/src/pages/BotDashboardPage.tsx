@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Alert,
-  Avatar,
   Box,
   Button,
   Card,
@@ -54,7 +53,10 @@ import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 import TuneIcon from '@mui/icons-material/Tune';
 import SecurityIcon from '@mui/icons-material/Security';
 import { useTranslation } from 'react-i18next';
+import { BotPortrait } from '../components/BotPortrait';
 import { apiFetch } from '../services/api';
+import UploadStatus from '../components/UploadStatus';
+import { useFileImport } from '../hooks/useFileImport';
 import { useApi } from '../hooks/useApi';
 import { useBots } from '../context/BotContext';
 import { useSnackbar } from '../context/SnackbarContext';
@@ -127,6 +129,7 @@ export default function BotDashboardPage(): React.ReactElement {
   const [timezone, setTimezone] = useState<string>('UTC');
 
   // File import ref
+  const configImport = useFileImport();
   const importFileRef = useRef<HTMLInputElement | null>(null);
 
   const bot = bots.find((entry) => entry.id === botId) ?? activeBot;
@@ -298,24 +301,14 @@ export default function BotDashboardPage(): React.ReactElement {
   function handleImportFile(event: React.ChangeEvent<HTMLInputElement>): void {
     const file = event.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const bundle = JSON.parse(String(e.target?.result));
-        apiFetch(`/api/bots/${currentBot.id}/import`, {
-          method: 'POST',
-          body: JSON.stringify(bundle),
-        })
-          .then((res: any) => {
-            showSuccess(t('bots.imported', { count: res.importedModules ?? 0 }));
-            refresh();
-          })
-          .catch((err: Error) => showError(localizedErrorMessage(err)));
-      } catch {
-        showError(t('bots.invalidImportFile'));
-      }
-    };
-    reader.readAsText(file);
+    void configImport
+      .importFile<{ importedModules: number }>(file, `/api/bots/${currentBot.id}/import`)
+      .then((result) => {
+        if (!result) return;
+        showSuccess(t('bots.imported', { count: result.importedModules }));
+        refresh();
+      })
+      .catch((error: Error) => showError(localizedErrorMessage(error)));
     event.target.value = '';
   }
 
@@ -487,7 +480,8 @@ export default function BotDashboardPage(): React.ReactElement {
           {/* Bot Profile */}
           <Stack direction="row" spacing={2.5} sx={{ alignItems: 'center', minWidth: 0 }}>
             <Box sx={{ position: 'relative', flexShrink: 0 }}>
-              <Avatar
+              <BotPortrait
+                botId={currentBot.id}
                 sx={{
                   width: { xs: 56, sm: 64 },
                   height: { xs: 56, sm: 64 },
@@ -497,7 +491,7 @@ export default function BotDashboardPage(): React.ReactElement {
                 }}
               >
                 <SmartToyIcon sx={{ fontSize: { xs: 32, sm: 38 } }} />
-              </Avatar>
+              </BotPortrait>
               <Box
                 sx={{
                   position: 'absolute',
@@ -784,12 +778,23 @@ export default function BotDashboardPage(): React.ReactElement {
               type="file"
               ref={importFileRef}
               onChange={handleImportFile}
+              disabled={Boolean(configImport.progress)}
               accept=".json"
               style={{ display: 'none' }}
             />
           </Stack>
         </Stack>
       </Card>
+
+      {configImport.progress && (
+        <Card variant="outlined" sx={{ mb: 2, p: 2 }}>
+          <UploadStatus
+            progress={configImport.progress}
+            processing={configImport.processing}
+            onCancel={configImport.processing ? undefined : configImport.cancel}
+          />
+        </Card>
+      )}
 
       {/* Top-Level KPI Metric Cards */}
       <Grid container spacing={2.5} sx={{ mb: 3 }}>

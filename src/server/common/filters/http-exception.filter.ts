@@ -1,10 +1,12 @@
 import {
   ArgumentsHost,
+  BadRequestException,
   Catch,
   ExceptionFilter,
   HttpException,
   HttpStatus,
   Logger,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 
 /**
@@ -17,9 +19,18 @@ const STATUS_CODES: Record<number, string> = {
   [HttpStatus.FORBIDDEN]: 'FORBIDDEN',
   [HttpStatus.NOT_FOUND]: 'NOT_FOUND',
   [HttpStatus.CONFLICT]: 'CONFLICT',
+  [HttpStatus.PAYLOAD_TOO_LARGE]: 'PAYLOAD_TOO_LARGE',
   [HttpStatus.TOO_MANY_REQUESTS]: 'RATE_LIMITED',
   [HttpStatus.INTERNAL_SERVER_ERROR]: 'INTERNAL',
 };
+
+function bodyParserException(error: unknown): HttpException | undefined {
+  if (!(error instanceof Error) || !('type' in error)) return undefined;
+  if (error.type === 'entity.too.large') return new PayloadTooLargeException();
+  if (error.type === 'entity.parse.failed')
+    return new BadRequestException('Malformed request body');
+  return undefined;
+}
 
 /**
  * Global exception filter translating every unhandled error into a uniform
@@ -38,13 +49,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
    */
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse();
-    const status =
-      exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+    const httpException =
+      exception instanceof HttpException ? exception : bodyParserException(exception);
+    const status = httpException?.getStatus() ?? HttpStatus.INTERNAL_SERVER_ERROR;
 
-    const payload =
-      exception instanceof HttpException
-        ? exception.getResponse()
-        : { message: 'Internal server error', error: 'Internal Server Error' };
+    const payload = httpException?.getResponse() ?? {
+      message: 'Internal server error',
+      error: 'Internal Server Error',
+    };
 
     // Class-validator rejections arrive as message arrays; give them a
     // dedicated code so the client can show a localized summary.

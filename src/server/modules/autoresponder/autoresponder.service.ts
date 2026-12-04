@@ -2,7 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { AutoresponderModel } from './autoresponder.model';
 import { toAutoresponderRow } from './autoresponder.mapper';
 import { type AutoresponderRow } from './autoresponder.entity';
-import { parseAlbumFiles } from '../../common/utils/attachment-upload.util';
+import { assertAttachmentSize } from '../../common/utils/attachment-upload.util';
+import { getUploadId, UploadsService } from '../../uploads/uploads.service';
 
 export { AutoresponderRow };
 
@@ -49,18 +50,20 @@ function parseMediaPayload(data: Record<string, unknown>): {
   } else if (typeof rawData === 'string' && rawData.trim()) {
     const trimmed = rawData.trim();
     const match = trimmed.match(/^data:([^;]+);base64,(.+)$/);
-    if (match) {
-      if (!mediaMime) mediaMime = match[1];
-      mediaBuffer = Buffer.from(match[2], 'base64');
-    } else {
-      mediaBuffer = Buffer.from(trimmed, 'base64');
-    }
+    if (match && !mediaMime) mediaMime = match[1];
+    const base64 = match?.[2] ?? trimmed;
+    assertAttachmentSize(Buffer.byteLength(base64, 'base64'));
+    mediaBuffer = Buffer.from(base64, 'base64');
   } else if (Buffer.isBuffer(rawData)) {
     mediaBuffer = rawData;
   } else if (rawData instanceof Uint8Array) {
     mediaBuffer = Buffer.from(rawData);
   }
 
+  if (mediaBuffer?.length) {
+    assertAttachmentSize(mediaBuffer.length);
+    mediaMime ??= 'application/octet-stream';
+  }
   return { mediaBuffer, mediaMime, mediaFileName };
 }
 
@@ -69,7 +72,18 @@ function parseMediaPayload(data: Record<string, unknown>): {
  */
 @Injectable()
 export class AutoresponderService {
-  constructor(private readonly autoresponderModel: AutoresponderModel) {}
+  constructor(
+    private readonly autoresponderModel: AutoresponderModel,
+    private readonly uploads: UploadsService,
+  ) {}
+
+  getUpload(id: string) {
+    return this.uploads.requireComplete(id);
+  }
+
+  uploadedInput(file: Awaited<ReturnType<UploadsService['requireComplete']>>) {
+    return this.uploads.inputFile(file);
+  }
 
   /**
    * Lists autoresponder rules for a bot.
@@ -85,13 +99,23 @@ export class AutoresponderService {
   async create(botId: string, data: Record<string, unknown>): Promise<AutoresponderRow> {
     const rawChatId = data.chatId !== undefined ? data.chatId : data.chat_id;
     const { mediaBuffer, mediaMime, mediaFileName } = parseMediaPayload(data);
-    const albumFiles = parseAlbumFiles(data.albumFiles);
+    const albumFiles = await this.uploads.resolveAlbum(data.albumFiles);
     const hasAlbum = Boolean(albumFiles?.length);
+    const mediaUrl = data.mediaUrl ?? data.media_url;
+    const uploadId =
+      typeof data.mediaUploadId === 'string'
+        ? data.mediaUploadId
+        : getUploadId(typeof mediaUrl === 'string' ? mediaUrl : null);
+    const upload = !hasAlbum && uploadId ? await this.uploads.claimAttachment(uploadId) : undefined;
     const item = await this.autoresponderModel.create({
       botId,
       command: normalizeTriggerList(data.command),
       responseText: String(data.responseText ?? data.response_text ?? ''),
-      mediaUrl: hasAlbum ? null : ((data.mediaUrl as string) ?? (data.media_url as string) ?? null),
+      mediaUrl: hasAlbum
+        ? null
+        : upload
+          ? `upload:${upload.id}`
+          : ((data.mediaUrl as string) ?? (data.media_url as string) ?? null),
       buttonsJson: data.buttons
         ? JSON.stringify(data.buttons)
         : ((data.buttonsJson as string) ?? (data.buttons_json as string) ?? null),
@@ -118,9 +142,9 @@ export class AutoresponderService {
         data.reply_to_message === true
           ? 1
           : 0,
-      mediaData: hasAlbum ? null : (mediaBuffer ?? null),
-      mediaMime: hasAlbum ? null : (mediaMime ?? null),
-      mediaFileName: hasAlbum ? null : (mediaFileName ?? null),
+      mediaData: hasAlbum || upload ? null : (mediaBuffer ?? null),
+      mediaMime: hasAlbum ? null : (upload?.mime ?? mediaMime ?? null),
+      mediaFileName: hasAlbum ? null : (upload?.fileName ?? mediaFileName ?? null),
       albumFiles,
     });
     return toAutoresponderRow(item);
@@ -137,8 +161,14 @@ export class AutoresponderService {
     const existing = await this.findOne(botId, id);
     const rawChatId = data.chatId !== undefined ? data.chatId : data.chat_id;
     const { mediaBuffer, mediaMime, mediaFileName } = parseMediaPayload(data);
-    const albumFiles = parseAlbumFiles(data.albumFiles);
+    const albumFiles = await this.uploads.resolveAlbum(data.albumFiles);
     const hasAlbum = Boolean(albumFiles?.length);
+    const mediaUrl = data.mediaUrl ?? data.media_url;
+    const uploadId =
+      typeof data.mediaUploadId === 'string'
+        ? data.mediaUploadId
+        : getUploadId(typeof mediaUrl === 'string' ? mediaUrl : null);
+    const upload = !hasAlbum && uploadId ? await this.uploads.claimAttachment(uploadId) : undefined;
     const updated = await this.autoresponderModel.update(id, {
       command: data.command !== undefined ? normalizeTriggerList(data.command) : existing.command,
       responseText:
@@ -149,11 +179,13 @@ export class AutoresponderService {
             : existing.response_text,
       mediaUrl: hasAlbum
         ? null
-        : data.mediaUrl !== undefined
-          ? (data.mediaUrl as string) || null
-          : data.media_url !== undefined
-            ? (data.media_url as string) || null
-            : existing.media_url,
+        : upload
+          ? `upload:${upload.id}`
+          : data.mediaUrl !== undefined
+            ? (data.mediaUrl as string) || null
+            : data.media_url !== undefined
+              ? (data.media_url as string) || null
+              : existing.media_url,
       buttonsJson:
         data.buttons !== undefined
           ? JSON.stringify(data.buttons)
@@ -223,14 +255,16 @@ export class AutoresponderService {
             : existing.reply_to_message,
       ...(hasAlbum
         ? { mediaData: null, mediaMime: null, mediaFileName: null }
-        : mediaBuffer !== undefined
-          ? {
-              mediaData: mediaBuffer,
-              mediaMime,
-              mediaFileName,
-            }
-          : {}),
-      albumFiles: albumFiles ?? (mediaBuffer !== undefined ? [] : undefined),
+        : upload
+          ? { mediaData: null, mediaMime: upload.mime, mediaFileName: upload.fileName }
+          : mediaBuffer !== undefined
+            ? {
+                mediaData: mediaBuffer,
+                mediaMime,
+                mediaFileName,
+              }
+            : {}),
+      albumFiles: albumFiles ?? (mediaBuffer !== undefined || upload ? [] : undefined),
     });
     return toAutoresponderRow(updated);
   }
@@ -250,11 +284,12 @@ export class AutoresponderService {
     botId: string,
     id: string,
   ): Promise<{ data: Buffer | null; mime: string | null; url: string | null } | null> {
-    const item = await this.autoresponderModel.findById(botId, id);
+    const item = await this.autoresponderModel.findMediaById(botId, id);
     if (!item) return null;
-    if (item.mediaData && (item.mediaData as Buffer).length > 0) {
+    const bytes = item.mediaData;
+    if (bytes?.length) {
       return {
-        data: Buffer.from(item.mediaData),
+        data: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
         mime: item.mediaMime || 'image/jpeg',
         url: null,
       };

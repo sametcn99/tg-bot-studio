@@ -8,9 +8,11 @@ import {
   Patch,
   Post,
   Res,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { sendAttachmentPreview } from '../../common/utils/attachment-preview.util';
+import { AttachmentJsonInterceptor } from '../../common/interceptors/attachment-json.interceptor';
 import { SchedulerService } from './scheduler.service';
 
 /**
@@ -40,7 +42,9 @@ export class SchedulerController {
     @Param('position', ParseIntPipe) position: number,
     @Res() res: Response,
   ) {
-    return sendAttachmentPreview(res, await this.service.getFile(botId, id, position));
+    const file = await this.service.getFile(botId, id, position);
+    if (file?.uploadId) return res.redirect(`/api/uploads/${file.uploadId}/file`);
+    return sendAttachmentPreview(res, file);
   }
 
   /**
@@ -51,6 +55,7 @@ export class SchedulerController {
    * @returns {object[]} Created post rows.
    */
   @Post()
+  @UseInterceptors(AttachmentJsonInterceptor)
   create(@Param('botId') botId: string, @Body() body: Record<string, unknown>) {
     return this.service.create(botId, body);
   }
@@ -63,6 +68,7 @@ export class SchedulerController {
    * @returns {object} Updated post row.
    */
   @Patch(':id')
+  @UseInterceptors(AttachmentJsonInterceptor)
   update(
     @Param('botId') botId: string,
     @Param('id') id: string,

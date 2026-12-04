@@ -235,6 +235,7 @@
     "testInSimulator": "Test in simulator"
   },
   "errors": {
+    "PAYLOAD_TOO_LARGE": "The request is too large. Reduce the total size and try again.",
     "VALIDATION_ERROR": "Please review the highlighted fields and try again.",
     "BAD_REQUEST": "The request could not be processed.",
     "UNAUTHORIZED": "Please sign in again.",
@@ -868,12 +869,19 @@
     "check": "Check for updates"
   },
   "mediaLibrary": {
+    "maxUploadSize": "Up to 512 MB",
+    "uploadSizeLimit": "Attachments can total up to 512 MB.",
     "attachmentFile": "Attachment",
     "moreFiles": "Show {{count}} more",
     "fewerFiles": "Show fewer",
     "dropAlbum": "Upload or drop up to 10 files",
     "albumLimit": "Choose up to 10 files for a single album.",
-    "readError": "The files could not be read.",
+    "uploading": "Uploading file",
+    "uploadProgress": "{{percent}}% · {{sent}} of {{total}}",
+    "processingImport": "Processing the imported file…",
+    "emptyUpload": "Empty files cannot be uploaded.",
+    "telegramLimit": "Sending files over 50 MB requires a local Telegram Bot API server.",
+    "readError": "The upload failed. Please try again.",
     "albumFiles": "Album ({{count}})",
     "pickerTitle": "Media library",
     "addAsset": "Add asset",

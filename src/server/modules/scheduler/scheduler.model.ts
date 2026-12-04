@@ -5,7 +5,7 @@ import { PrismaService } from '../../database/prisma.service';
 const withFileNames = {
   files: {
     orderBy: { position: 'asc' },
-    select: { fileName: true, mime: true },
+    select: { fileName: true, mime: true, uploadId: true },
   },
 } satisfies Prisma.ScheduledPostInclude;
 
@@ -97,7 +97,7 @@ export class SchedulerModel {
 
       const copies = await tx.scheduledPostFile.findMany({
         where: { postId: id },
-        select: { data: true, fileName: true, mime: true, position: true },
+        select: { data: true, fileName: true, mime: true, uploadId: true, position: true },
       });
       for (const targetChatId of additionalTargets) {
         await tx.scheduledPost.create({
@@ -120,7 +120,7 @@ export class SchedulerModel {
   async getFile(botId: string, postId: string, position: number) {
     return this.prisma.scheduledPostFile.findFirst({
       where: { postId, position, post: { botId } },
-      select: { data: true, fileName: true, mime: true },
+      select: { data: true, fileName: true, mime: true, uploadId: true },
     });
   }
 
@@ -152,7 +152,7 @@ export class SchedulerModel {
       include: {
         files: {
           orderBy: { position: 'asc' },
-          select: { data: true, fileName: true, mime: true },
+          select: { data: true, fileName: true, mime: true, uploadId: true },
         },
       },
     });

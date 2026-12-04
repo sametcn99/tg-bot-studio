@@ -5,12 +5,13 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { Bot } from 'grammy';
+import type { Bot } from 'grammy';
 import { BotPoolService } from '../../bot-engine/bot-pool.service';
 import { HealthModel } from './health.model';
 import { BotModel } from '../../bots/bot.model';
 import { SystemSettingsService } from '../../database/system-settings.service';
 import { LiveEventsService } from '../../common/live/live-events.service';
+import { createTelegramBot } from '../../common/utils/telegram-api.util';
 
 /** Alert settings for one bot. */
 export interface HealthAlertSettings {
@@ -331,7 +332,7 @@ export class HealthMonitorService implements OnModuleInit, OnModuleDestroy {
     if (!target) return false;
     try {
       if (!this.operatorBot || this.operatorBot.token !== botToken) {
-        this.operatorBot = { token: botToken, bot: new Bot(botToken) };
+        this.operatorBot = { token: botToken, bot: createTelegramBot(botToken) };
         await this.operatorBot.bot.init();
       }
       await this.operatorBot.bot.api.sendMessage(target, text);

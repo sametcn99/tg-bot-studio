@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { telegramApiRoot } from './telegram-api.util';
 
 /**
  * Telegram API integration helpers shared across services.
@@ -45,7 +46,10 @@ export interface GetMeResult {
  */
 export async function callGetMe(token: string): Promise<GetMeResult> {
   try {
-    const response = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+    const response = await fetch(`${telegramApiRoot()}/bot${token}/getMe`, {
+      signal: AbortSignal.timeout(10_000),
+      redirect: 'error',
+    });
     const payload = (await response.json()) as {
       ok: boolean;
       result?: TelegramMeInfo;

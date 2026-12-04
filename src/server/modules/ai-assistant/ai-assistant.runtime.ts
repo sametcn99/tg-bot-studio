@@ -7,6 +7,7 @@ import { BotModel } from '../../bots/bot.model';
 import { AutoresponderModel } from '../autoresponder/autoresponder.model';
 import { SupportModel } from '../support/support.model';
 import { SystemSettingsService } from '../../database/system-settings.service';
+import { telegramFileBytes } from '../../common/utils/telegram-api.util';
 import { escapeHtml } from '../../common/utils/telegram-text.util';
 
 /**
@@ -73,15 +74,20 @@ export class AiAssistantRuntime extends BotModuleHandler {
         const file = await update.getFile();
         if (!file.file_path || !this.service.isConfigured(config)) return;
 
-        const token = bot.token;
-        const fileUrl = `https://api.telegram.org/file/bot${token}/${file.file_path}`;
-        const res = await fetch(fileUrl);
-        if (!res.ok) return;
-
-        const arrayBuf = await res.arrayBuffer();
+        const chunks: Uint8Array[] = [];
+        let size = 0;
+        for await (const chunk of telegramFileBytes(
+          bot.token,
+          file.file_path,
+          AbortSignal.timeout(30_000),
+        )) {
+          size += chunk.byteLength;
+          if (size > 20 * 1024 ** 2) return;
+          chunks.push(chunk);
+        }
         const transcribed = await this.service.transcribeAudio(
           config,
-          Buffer.from(arrayBuf),
+          Buffer.concat(chunks, size),
           'voice.oga',
         );
 

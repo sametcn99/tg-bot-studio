@@ -1,8 +1,9 @@
 import React from 'react';
-import { Avatar, Box, Tooltip } from '@mui/material';
+import { Box, Tooltip } from '@mui/material';
 import { alpha, type Theme } from '@mui/material/styles';
 import { keyframes } from '@emotion/react';
 import { useTranslation } from 'react-i18next';
+import { BotPortrait } from '../BotPortrait';
 import TelegramIcon from '@mui/icons-material/Telegram';
 import type { BotSummary } from '../../context/BotContext';
 import { colorFor as statusColor } from '../StatusDot';
@@ -188,7 +189,8 @@ export function BotAvatar({ bot, size }: { bot: BotSummary; size: number }): Rea
   });
   return (
     <Box sx={{ position: 'relative', flexShrink: 0, lineHeight: 0 }}>
-      <Avatar
+      <BotPortrait
+        botId={bot.id}
         variant="rounded"
         sx={{
           width: size,
@@ -201,7 +203,7 @@ export function BotAvatar({ bot, size }: { bot: BotSummary; size: number }): Rea
         }}
       >
         {initials(bot.name)}
-      </Avatar>
+      </BotPortrait>
       <Box
         role="img"
         aria-label={statusLabel}

@@ -111,6 +111,7 @@ export default function ModuleConfigPage({
   const { openDocs } = useModuleDocs();
   const [state, setState] = useState<ModuleState | null>(null);
   const [baseline, setBaseline] = useState<Record<string, unknown>>({});
+  const [pendingUploads, setPendingUploads] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -184,6 +185,7 @@ export default function ModuleConfigPage({
    * @returns {void}
    */
   function save(): void {
+    if (pendingUploads) return;
     const snapshot = state;
     if (!snapshot) return;
     setStatus(null);
@@ -224,7 +226,7 @@ export default function ModuleConfigPage({
       }}
     >
       {dirty && <Chip size="small" color="warning" label={t('modules.unsavedChanges')} />}
-      <Button variant="contained" onClick={save} disabled={!dirty}>
+      <Button variant="contained" onClick={save} disabled={!dirty || pendingUploads > 0}>
         {t('actions.save')}
       </Button>
       {dirty && (
@@ -317,6 +319,9 @@ export default function ModuleConfigPage({
                       field={field}
                       value={state.config[field.key]}
                       onChange={(value) => setConfig(field.key, value)}
+                      onUploadBusyChange={(busy) =>
+                        setPendingUploads((count) => count + (busy ? 1 : -1))
+                      }
                     />
                   ))}
                 </Stack>

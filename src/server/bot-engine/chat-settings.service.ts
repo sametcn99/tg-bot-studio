@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { UploadsService } from '../uploads/uploads.service';
 import { PrismaService } from '../database/prisma.service';
 import { findModule } from './module-registry';
 import {
@@ -32,7 +33,10 @@ export class ChatSettingsService {
   /**
    * @param {PrismaService} prisma - Prisma ORM access service.
    */
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly uploads: UploadsService,
+  ) {}
 
   /**
    * Reads the effective module config for one chat: registry defaults
@@ -188,6 +192,7 @@ export class ChatSettingsService {
     moduleKey: string,
     config: Record<string, unknown>,
   ): Promise<void> {
+    if (moduleKey === 'welcome') await this.uploads.claimConfigUploads(config);
     await this.prisma.chatModuleSetting.upsert({
       where: {
         botId_chatId_moduleKey: { botId, chatId: String(chatId), moduleKey },

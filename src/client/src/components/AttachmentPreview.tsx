@@ -13,7 +13,12 @@ import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdfOutlined';
 import SlideshowIcon from '@mui/icons-material/SlideshowOutlined';
 import TableChartIcon from '@mui/icons-material/TableChartOutlined';
 import { useTranslation } from 'react-i18next';
-import { attachmentSize, describeAttachment, type Attachment } from '../utils/mediaAttachment';
+import {
+  attachmentSize,
+  describeAttachment,
+  formatFileSize,
+  type Attachment,
+} from '../utils/mediaAttachment';
 
 const artwork = {
   pdf: { Icon: PictureAsPdfIcon, color: 'error' },
@@ -29,17 +34,6 @@ const artwork = {
   file: { Icon: InsertDriveFileIcon, color: 'neutral' },
 } as const;
 
-function formatSize(bytes: number, locale: string) {
-  const unit = bytes >= 1_000_000 ? 'megabyte' : bytes >= 1_000 ? 'kilobyte' : 'byte';
-  const divisor = unit === 'megabyte' ? 1_000_000 : unit === 'kilobyte' ? 1_000 : 1;
-  return new Intl.NumberFormat(locale, {
-    style: 'unit',
-    unit,
-    unitDisplay: 'short',
-    maximumFractionDigits: 1,
-  }).format(bytes / divisor);
-}
-
 export function AttachmentPreview({
   attachment,
   compact = false,
@@ -53,12 +47,14 @@ export function AttachmentPreview({
   const { name, extension, kind, canUseSource } = describeAttachment(attachment);
   const { Icon, color } = artwork[kind];
   const title = name || t('mediaLibrary.attachmentFile');
-  const bytes = attachmentSize(src);
-  const size = bytes === undefined ? undefined : formatSize(bytes, i18n.resolvedLanguage ?? 'en');
+  const bytes = attachment.size ?? attachmentSize(src);
+  const size =
+    bytes === undefined ? undefined : formatFileSize(bytes, i18n.resolvedLanguage ?? 'en');
   const showMedia = Boolean(
     src &&
     src !== failedSource &&
     canUseSource &&
+    (kind !== 'image' || bytes === undefined || bytes <= 10_000_000) &&
     (kind === 'image' || kind === 'link' || (kind === 'video' && !compact)),
   );
   const showLargeMedia = showMedia && !compact;

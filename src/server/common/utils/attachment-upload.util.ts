@@ -1,4 +1,13 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
+
+export const MAX_ATTACHMENT_BYTES = 50_000_000;
+
+export function assertAttachmentSize(bytes: number): void {
+  if (bytes > MAX_ATTACHMENT_BYTES) {
+    throw new PayloadTooLargeException('Attachments can total up to 50 MB');
+  }
+}
+
 export function parseAttachmentUpload(value: unknown) {
   const { fileName, data } = (value ?? {}) as Record<string, unknown>;
   if (
@@ -12,6 +21,7 @@ export function parseAttachmentUpload(value: unknown) {
 
   const prefix = data.match(/^data:[^,]*;base64,/)?.[0] ?? '';
   const base64 = data.slice(prefix.length);
+  assertAttachmentSize(Buffer.byteLength(base64, 'base64'));
   const bytes = Buffer.from(base64, 'base64');
   if (!bytes.length || bytes.toString('base64') !== base64) {
     throw new BadRequestException('Each attachment must contain valid, nonempty data');
@@ -25,5 +35,11 @@ export function parseAlbumFiles(value: unknown) {
     throw new BadRequestException('An album must contain 2 to 10 files');
   }
 
-  return value.map((file, position) => ({ position, ...parseAttachmentUpload(file) }));
+  let size = 0;
+  return value.map((file, position) => {
+    const attachment = parseAttachmentUpload(file);
+    size += attachment.data.length;
+    assertAttachmentSize(size);
+    return { position, ...attachment };
+  });
 }

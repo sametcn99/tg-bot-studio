@@ -1,3 +1,4 @@
+import { UploadsService } from '../uploads/uploads.service';
 import { describe, expect, test } from 'bun:test';
 import { Bot, InputFile } from 'grammy';
 import { AutoresponderRuntime } from '../modules/autoresponder/autoresponder.runtime';
@@ -805,7 +806,7 @@ describe('AutoresponderRuntime admin and member message execution', () => {
         return storedData;
       },
     };
-    const svc = new AutoresponderService(mockModel as never);
+    const svc = new AutoresponderService(mockModel as never, new UploadsService({} as never));
 
     const created = await svc.create('bot-1', {
       command: '/testreply',
@@ -853,9 +854,12 @@ describe('AutoresponderRuntime admin and member message execution', () => {
   ])('sends uploaded %s as an original document on a keyword match', async (name, mime, text) => {
     const bytes = Buffer.from('uploaded document bytes');
     const command = `ornek belge ${name}`;
-    const service = new AutoresponderService({
-      create: async (data: Record<string, unknown>) => ({ id: command, ...data }),
-    } as never);
+    const service = new AutoresponderService(
+      {
+        create: async (data: Record<string, unknown>) => ({ id: command, ...data }),
+      } as never,
+      new UploadsService({} as never),
+    );
     rules.push(
       await service.create(botId, {
         command,
@@ -915,6 +919,24 @@ describe('AutoresponderRuntime admin and member message execution', () => {
     expect(replies).toHaveLength(1);
     expect(replies[0]?.method).toBe('sendDocument');
     expect(replies[0]?.payload?.document).toBe(url);
+  });
+
+  test('does not send an empty text message when a rule has no reply content', async () => {
+    rules.push(
+      makeRule({ id: 'rule-empty-response', command: '/empty-reply', response_text: '  ' }),
+    );
+    const { bot, replies } = createTestBot();
+    await bot.handleUpdate({
+      update_id: 10006,
+      message: {
+        message_id: 996,
+        from: { id: 12345, is_bot: false, first_name: 'Alice' },
+        chat: { id: 12345, type: 'private' },
+        date: 1000,
+        text: '/empty-reply',
+      },
+    } as never);
+    expect(replies).toEqual([]);
   });
 
   test('sends all documents in one album and deletes every message of the previous album', async () => {
@@ -1006,13 +1028,13 @@ describe('AutoresponderRuntime admin and member message execution', () => {
         storedData = { id: 'created-media-1', ...data };
         return storedData;
       },
-      findById: async () => storedData,
+      findMediaById: async () => storedData,
       update: async (id: string, data: Record<string, unknown>) => {
         storedData = { ...storedData, ...data };
         return storedData;
       },
     };
-    const svc = new AutoresponderService(mockModel as never);
+    const svc = new AutoresponderService(mockModel as never, new UploadsService({} as never));
 
     const b64DataUrl =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -1139,7 +1161,7 @@ describe('AutoresponderRuntime admin and member message execution', () => {
         return storedData;
       },
     };
-    const svc = new AutoresponderService(mockModel as never);
+    const svc = new AutoresponderService(mockModel as never, new UploadsService({} as never));
 
     const created = await svc.create('bot-1', {
       command: ' /fiyat ,  /pricing ; price ',

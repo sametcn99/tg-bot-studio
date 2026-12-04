@@ -1,3 +1,4 @@
+import { UploadsService } from '../uploads/uploads.service';
 import { describe, expect, test } from 'bun:test';
 import { ChatSettingsService } from '../bot-engine/chat-settings.service';
 import { MODULE_REGISTRY } from '../bot-engine/module-registry';
@@ -55,7 +56,10 @@ describe('Chat-scoped vs global modules targeting behavior', () => {
     },
   };
 
-  const chatSettings = new ChatSettingsService(prismaStub as never);
+  const chatSettings = new ChatSettingsService(
+    prismaStub as never,
+    new UploadsService(prismaStub as never),
+  );
 
   const chatScopedModules = MODULE_REGISTRY.filter((m) => m.chatScoped === true);
   const nonChatScopedModules = MODULE_REGISTRY.filter((m) => !m.chatScoped);

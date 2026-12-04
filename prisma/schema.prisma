@@ -589,6 +589,7 @@ model ScheduledPostFile {
   fileName String  @map("file_name")
   mime     String?
   data     Bytes
+  uploadId String? @map("upload_id")
 
   post ScheduledPost @relation(fields: [postId], references: [id], onDelete: Cascade)
 
@@ -674,11 +675,38 @@ model AutoresponderAlbumFile {
   position        Int
   fileName        String @map("file_name")
   data            Bytes
+  uploadId        String? @map("upload_id")
 
   autoresponder Autoresponder @relation(fields: [autoresponderId], references: [id], onDelete: Cascade)
 
   @@id([autoresponderId, position])
   @@map("autoresponder_album_files")
+}
+
+model StoredUpload {
+  id        String              @id @default(uuid())
+  fileName  String              @map("file_name")
+  mime      String
+  size      Int
+  received  Int                 @default(0)
+  updatedAt DateTime            @updatedAt @map("updated_at")
+  complete  Boolean             @default(false)
+  purpose   String              @default("attachment")
+  retained  Boolean             @default(false)
+  chunks    StoredUploadChunk[]
+
+  @@index([retained, updatedAt])
+  @@map("stored_uploads")
+}
+
+model StoredUploadChunk {
+  uploadId String       @map("upload_id")
+  offset   Int
+  data     Bytes
+  upload   StoredUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  @@id([uploadId, offset])
+  @@map("stored_upload_chunks")
 }
 
 model VipSubscription {

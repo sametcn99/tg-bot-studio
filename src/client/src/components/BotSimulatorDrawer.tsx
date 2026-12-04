@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Avatar,
   Box,
   Button,
   Chip,
@@ -24,6 +23,7 @@ import SendIcon from '@mui/icons-material/Send';
 import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { useTranslation } from 'react-i18next';
+import { BotPortrait } from './BotPortrait';
 import { apiFetch } from '../services/api';
 import { useBots } from '../context/BotContext';
 import { onSimulatorRequest } from '../utils/simulatorBus';
@@ -269,11 +269,12 @@ export default function BotSimulatorDrawer(): React.ReactElement {
               alignItems: 'center',
             }}
           >
-            <Avatar
+            <BotPortrait
+              botId={activeBot.id}
               sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', width: 36, height: 36 }}
             >
               <SmartToyIcon fontSize="small" />
-            </Avatar>
+            </BotPortrait>
             <Box>
               <Typography
                 variant="subtitle2"

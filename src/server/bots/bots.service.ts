@@ -15,7 +15,8 @@ import { AuditService } from '../database/audit.service';
 import { isValidTimeZone, safeTimeZone } from '../common/utils/tz.util';
 import { safeJsonObjectParse } from '../common/utils/json.util';
 import { listModuleStates } from './module-states';
-import { parseAlbumFiles } from '../common/utils/attachment-upload.util';
+import { configBundleEntries, readConfigBundle } from './config-bundle-reader';
+import { getUploadId, UploadsService } from '../uploads/uploads.service';
 
 /**
  * Bot row with runtime enrichment for the dashboard.
@@ -83,6 +84,7 @@ export class BotsService {
   constructor(
     private readonly botModel: BotModel,
     private readonly prisma: PrismaService,
+    private readonly uploads: UploadsService,
     private readonly pool: BotPoolService,
     private readonly aiService: AiAssistantService,
     private readonly settings: SystemSettingsService,
@@ -326,6 +328,8 @@ export class BotsService {
       merged[key] = value;
     }
 
+    if (moduleKey === 'welcome') await this.uploads.claimConfigUploads(merged);
+
     await this.botModel.upsertModule(
       botId,
       moduleKey,
@@ -515,7 +519,8 @@ export class BotsService {
             mediaMime: a.mediaMime,
             mediaFileName: a.mediaFileName,
             albumFiles: {
-              create: a.albumFiles.map(({ fileName, data, position }) => ({
+              create: a.albumFiles.map(({ fileName, data, position, uploadId }) => ({
+                uploadId,
                 fileName,
                 data,
                 position,
@@ -638,10 +643,11 @@ export class BotsService {
         mediaBase64: a.mediaData ? Buffer.from(a.mediaData).toString('base64') : null,
         mediaMime: a.mediaMime,
         mediaFileName: a.mediaFileName,
-        albumFiles: a.albumFiles.map(({ fileName, data }) => ({
-          fileName,
-          data: Buffer.from(data).toString('base64'),
-        })),
+        albumFiles: a.albumFiles.map(({ fileName, data, uploadId }) =>
+          uploadId
+            ? { fileName, uploadId }
+            : { fileName, data: Buffer.from(data).toString('base64') },
+        ),
       })),
       dripCampaigns: drips.map((d) => ({
         name: d.name,
@@ -685,184 +691,201 @@ export class BotsService {
     const bot = await this.botModel.findById(botId);
     if (!bot) this.throwNotFound(botId);
 
-    // Bundle contract: refuse unknown/absent versions instead of applying a
-    // shape the importer does not understand (a partial import is worse than
-    // a loud failure).
-    const version = String(bundle.version ?? '');
-    if (!['1.0', '1.1', '1.2'].includes(version)) {
-      throw new StudioException(
-        'IMPORT_UNSUPPORTED_VERSION',
-        `Unsupported export bundle version: ${version || '(missing)'} — re-export the bot with the current studio version`,
-      );
+    function requireVersion(value: unknown): void {
+      const version = String(value ?? '');
+      if (!['1.0', '1.1', '1.2'].includes(version)) {
+        throw new StudioException(
+          'IMPORT_UNSUPPORTED_VERSION',
+          `Unsupported export bundle version: ${version || '(missing)'} — re-export the bot with the current studio version`,
+        );
+      }
     }
+
+    const uploaded =
+      typeof bundle.importUploadId === 'string'
+        ? await this.uploads.requireImport(bundle.importUploadId)
+        : null;
+    if (!uploaded) requireVersion(bundle.version);
 
     let moduleCount = 0;
     let autoresponderCount = 0;
     let dripCount = 0;
     let miniAppCount = 0;
 
-    await this.prisma.$transaction(async (tx) => {
-      if (Array.isArray(bundle.modules)) {
-        for (const m of bundle.modules) {
-          if (!m || typeof m !== 'object' || !('moduleKey' in m)) continue;
-          const moduleKey = String((m as Record<string, unknown>).moduleKey);
-          // Unknown keys would create dead rows the runtime can never attach.
-          if (!findModule(moduleKey)) continue;
-          const config = (m as Record<string, unknown>).config;
-          const configJson = config ? JSON.stringify(config) : null;
-          await tx.botModule.upsert({
-            where: { botId_moduleKey: { botId, moduleKey } },
-            create: {
-              botId,
-              moduleKey,
-              isEnabled: Number((m as Record<string, unknown>).isEnabled) || 0,
-              configJson,
-            },
-            update: {
-              isEnabled: Number((m as Record<string, unknown>).isEnabled) || 0,
-              configJson,
-            },
-          });
-          moduleCount++;
-        }
-      }
-
-      if (Array.isArray(bundle.autoresponders)) {
-        for (const a of bundle.autoresponders) {
-          if (!a || typeof a !== 'object' || !('command' in a)) continue;
-          const row = a as Record<string, unknown>;
-          const command = String(row.command);
-          const albumFiles = parseAlbumFiles(row.albumFiles) ?? [];
-          const hasAlbum = albumFiles.length > 0;
-          const data = {
-            responseText: String(row.responseText ?? ''),
-            mediaUrl: !hasAlbum && row.mediaUrl ? String(row.mediaUrl) : null,
-            buttonsJson: row.buttonsJson ? String(row.buttonsJson) : null,
-            isActive: Number(row.isActive ?? 1),
-            chatId: row.chatId ? String(row.chatId) : null,
-            scope: String(row.scope ?? 'all'),
-            matchMode: String(row.matchMode ?? 'keyword'),
-            adminOnly: Number(row.adminOnly ?? 0),
-            repeatSeconds: Number(row.repeatSeconds ?? 0),
-            deletePreviousResponse: Number(
-              row.deletePreviousResponse ?? row.delete_previous_response ?? 0,
-            ),
-            replyToMessage: Number(
-              row.replyToMessage === true ||
-                row.replyToMessage === 1 ||
-                row.reply_to_message === true ||
-                row.reply_to_message === 1
-                ? 1
-                : 0,
-            ),
-            ...(hasAlbum
-              ? { mediaData: null, mediaMime: null, mediaFileName: null }
-              : row.mediaBase64
-                ? {
-                    mediaData: Buffer.from(String(row.mediaBase64), 'base64'),
-                    mediaMime: row.mediaMime ? String(row.mediaMime) : null,
-                    mediaFileName: row.mediaFileName ? String(row.mediaFileName) : null,
-                  }
-                : {}),
-          };
-          const existing = await tx.autoresponder.findFirst({
-            where: { botId, command },
-            orderBy: { id: 'asc' },
-          });
-          if (existing) {
-            await tx.autoresponder.update({
-              where: { id: existing.id },
-              data: { ...data, albumFiles: { deleteMany: {}, create: albumFiles } },
+    await this.prisma.$transaction(
+      async (tx) => {
+        const entries = uploaded
+          ? readConfigBundle(this.uploads.read(uploaded, 0, uploaded.size - 1, tx))
+          : configBundleEntries(bundle);
+        let versionFound = false;
+        for await (const { section, value } of entries) {
+          if (section === 'version') {
+            requireVersion(value);
+            versionFound = true;
+            continue;
+          }
+          if (!value || typeof value !== 'object') continue;
+          const row = value as Record<string, unknown>;
+          if (section === 'modules') {
+            if (!('moduleKey' in row)) continue;
+            const moduleKey = String(row.moduleKey);
+            // Unknown keys would create dead rows the runtime can never attach.
+            if (!findModule(moduleKey)) continue;
+            const config = row.config;
+            if (moduleKey === 'welcome' && config && typeof config === 'object') {
+              await this.uploads.claimConfigUploads(config as Record<string, unknown>, tx);
+            }
+            const configJson = config ? JSON.stringify(config) : null;
+            await tx.botModule.upsert({
+              where: { botId_moduleKey: { botId, moduleKey } },
+              create: {
+                botId,
+                moduleKey,
+                isEnabled: Number(row.isEnabled) || 0,
+                configJson,
+              },
+              update: {
+                isEnabled: Number(row.isEnabled) || 0,
+                configJson,
+              },
             });
-          } else {
-            await tx.autoresponder.create({
-              data: { botId, command, ...data, albumFiles: { create: albumFiles } },
+            moduleCount++;
+          }
+          if (section === 'autoresponders') {
+            if (!('command' in row)) continue;
+            const command = String(row.command);
+            const albumFiles = (await this.uploads.resolveAlbum(row.albumFiles, tx)) ?? [];
+            const storedId = getUploadId(typeof row.mediaUrl === 'string' ? row.mediaUrl : null);
+            const upload = storedId ? await this.uploads.claimAttachment(storedId, tx) : null;
+            const hasAlbum = albumFiles.length > 0;
+            const data = {
+              responseText: String(row.responseText ?? ''),
+              mediaUrl: !hasAlbum && row.mediaUrl ? String(row.mediaUrl) : null,
+              buttonsJson: row.buttonsJson ? String(row.buttonsJson) : null,
+              isActive: Number(row.isActive ?? 1),
+              chatId: row.chatId ? String(row.chatId) : null,
+              scope: String(row.scope ?? 'all'),
+              matchMode: String(row.matchMode ?? 'keyword'),
+              adminOnly: Number(row.adminOnly ?? 0),
+              repeatSeconds: Number(row.repeatSeconds ?? 0),
+              deletePreviousResponse: Number(
+                row.deletePreviousResponse ?? row.delete_previous_response ?? 0,
+              ),
+              replyToMessage: Number(
+                row.replyToMessage === true ||
+                  row.replyToMessage === 1 ||
+                  row.reply_to_message === true ||
+                  row.reply_to_message === 1
+                  ? 1
+                  : 0,
+              ),
+              ...(hasAlbum
+                ? { mediaData: null, mediaMime: null, mediaFileName: null }
+                : upload
+                  ? { mediaData: null, mediaMime: upload.mime, mediaFileName: upload.fileName }
+                  : row.mediaBase64
+                    ? {
+                        mediaData: Buffer.from(String(row.mediaBase64), 'base64'),
+                        mediaMime: row.mediaMime ? String(row.mediaMime) : null,
+                        mediaFileName: row.mediaFileName ? String(row.mediaFileName) : null,
+                      }
+                    : {}),
+            };
+            const existing = await tx.autoresponder.findFirst({
+              where: { botId, command },
+              orderBy: { id: 'asc' },
+            });
+            if (existing) {
+              await tx.autoresponder.update({
+                where: { id: existing.id },
+                data: { ...data, albumFiles: { deleteMany: {}, create: albumFiles } },
+              });
+            } else {
+              await tx.autoresponder.create({
+                data: { botId, command, ...data, albumFiles: { create: albumFiles } },
+              });
+            }
+            autoresponderCount++;
+          }
+          if (section === 'dripCampaigns') {
+            const name = String(row.name ?? 'Imported Drip');
+            const data = {
+              stepsJson: String(row.stepsJson ?? '[]'),
+              isActive: Number(row.isActive ?? 1),
+            };
+            const existing = await tx.dripCampaign.findFirst({
+              where: { botId, name },
+              orderBy: { id: 'asc' },
+            });
+            if (existing) {
+              await tx.dripCampaign.update({ where: { id: existing.id }, data });
+            } else {
+              await tx.dripCampaign.create({ data: { botId, name, ...data } });
+            }
+            dripCount++;
+          }
+          if (section === 'miniApps') {
+            if (!('name' in row)) continue;
+            const name = String(row.name);
+            const data = {
+              templateType: String(row.templateType ?? 'webview'),
+              title: String(row.title ?? name),
+              description: row.description ? String(row.description) : null,
+              configJson: row.configJson ? String(row.configJson) : null,
+              themeJson: row.themeJson ? String(row.themeJson) : null,
+              isActive: Number(row.isActive ?? 1),
+            };
+            const existing = await tx.miniApp.findFirst({
+              where: { botId, name },
+              orderBy: { id: 'asc' },
+            });
+            if (existing) {
+              await tx.miniApp.update({ where: { id: existing.id }, data });
+            } else {
+              // Slugs are globally unique — derive a fresh one per import.
+              const base =
+                name
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, '-')
+                  .replace(/^-+|-+$/g, '')
+                  .slice(0, 32) || 'app';
+              const slug = `bot${botId}-${base}-${Date.now().toString(36)}-${Math.random()
+                .toString(36)
+                .slice(2, 6)}`;
+              await tx.miniApp.create({ data: { botId, name, slug, ...data } });
+            }
+            miniAppCount++;
+          }
+          if (section === 'chatModuleSettings') {
+            if (!('chatId' in row)) continue;
+            const chatId = String(row.chatId);
+            const moduleKey = String(row.moduleKey ?? '');
+            if (!findModule(moduleKey)) continue;
+            const configJson = String(row.configJson ?? '{}');
+            if (moduleKey === 'welcome')
+              await this.uploads.claimConfigUploads(
+                safeJsonObjectParse(configJson, {}, 'config-import'),
+                tx,
+              );
+            await tx.chatModuleSetting.upsert({
+              where: {
+                botId_chatId_moduleKey: { botId, chatId, moduleKey },
+              },
+              create: {
+                botId,
+                chatId,
+                moduleKey,
+                configJson,
+              },
+              update: { configJson },
             });
           }
-          autoresponderCount++;
         }
-      }
-
-      if (Array.isArray(bundle.dripCampaigns)) {
-        for (const d of bundle.dripCampaigns) {
-          if (!d || typeof d !== 'object') continue;
-          const row = d as Record<string, unknown>;
-          const name = String(row.name ?? 'Imported Drip');
-          const data = {
-            stepsJson: String(row.stepsJson ?? '[]'),
-            isActive: Number(row.isActive ?? 1),
-          };
-          const existing = await tx.dripCampaign.findFirst({
-            where: { botId, name },
-            orderBy: { id: 'asc' },
-          });
-          if (existing) {
-            await tx.dripCampaign.update({ where: { id: existing.id }, data });
-          } else {
-            await tx.dripCampaign.create({ data: { botId, name, ...data } });
-          }
-          dripCount++;
-        }
-      }
-
-      if (Array.isArray(bundle.miniApps)) {
-        for (const a of bundle.miniApps) {
-          if (!a || typeof a !== 'object' || !('name' in a)) continue;
-          const row = a as Record<string, unknown>;
-          const name = String(row.name);
-          const data = {
-            templateType: String(row.templateType ?? 'webview'),
-            title: String(row.title ?? name),
-            description: row.description ? String(row.description) : null,
-            configJson: row.configJson ? String(row.configJson) : null,
-            themeJson: row.themeJson ? String(row.themeJson) : null,
-            isActive: Number(row.isActive ?? 1),
-          };
-          const existing = await tx.miniApp.findFirst({
-            where: { botId, name },
-            orderBy: { id: 'asc' },
-          });
-          if (existing) {
-            await tx.miniApp.update({ where: { id: existing.id }, data });
-          } else {
-            // Slugs are globally unique — derive a fresh one per import.
-            const base =
-              name
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')
-                .replace(/^-+|-+$/g, '')
-                .slice(0, 32) || 'app';
-            const slug = `bot${botId}-${base}-${Date.now().toString(36)}-${Math.random()
-              .toString(36)
-              .slice(2, 6)}`;
-            await tx.miniApp.create({ data: { botId, name, slug, ...data } });
-          }
-          miniAppCount++;
-        }
-      }
-
-      if (Array.isArray(bundle.chatModuleSettings)) {
-        for (const c of bundle.chatModuleSettings) {
-          if (!c || typeof c !== 'object' || !('chatId' in c)) continue;
-          const row = c as Record<string, unknown>;
-          const chatId = String(row.chatId);
-          const moduleKey = String(row.moduleKey ?? '');
-          if (!findModule(moduleKey)) continue;
-          await tx.chatModuleSetting.upsert({
-            where: {
-              botId_chatId_moduleKey: { botId, chatId, moduleKey },
-            },
-            create: {
-              botId,
-              chatId,
-              moduleKey,
-              configJson: String(row.configJson ?? '{}'),
-            },
-            update: { configJson: String(row.configJson ?? '{}') },
-          });
-        }
-      }
-    });
+        if (!versionFound) requireVersion(undefined);
+        if (uploaded) await tx.storedUpload.delete({ where: { id: uploaded.id } });
+      },
+      uploaded ? { timeout: 300_000 } : undefined,
+    );
 
     this.chatSettings.invalidate(botId);
     await this.pool.restartBot(botId);

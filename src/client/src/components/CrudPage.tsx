@@ -48,13 +48,23 @@ import TemplatePicker from './TemplatePicker';
 import type { CrudField, ModuleEntry } from '../registry/modules';
 import type { ContentTemplateKind } from '../registry/templates';
 import { localizedErrorMessage } from '../utils/errors';
+import { uploadFileUrl, uploadReferenceId } from '../services/upload';
 import type { Attachment } from '../utils/mediaAttachment';
 
-function albumAttachments(fileNames: unknown, previewBase?: string): Attachment[] {
+function albumAttachments(
+  fileNames: unknown,
+  uploadIds: unknown,
+  previewBase?: string,
+): Attachment[] {
   return Array.isArray(fileNames)
     ? fileNames.map((fileName, index) => ({
         fileName: String(fileName),
-        src: previewBase ? `${previewBase}/${index}/preview` : undefined,
+        src:
+          Array.isArray(uploadIds) && typeof uploadIds[index] === 'string'
+            ? uploadFileUrl(uploadIds[index])
+            : previewBase
+              ? `${previewBase}/${index}/preview`
+              : undefined,
       }))
     : [];
 }
@@ -186,6 +196,7 @@ export default function CrudPage({
     setEditingId(String(row.id));
     const seeded: Record<string, unknown> = { ...resource.initialForm };
     if (Array.isArray(row.albumFileNames)) seeded.albumFileNames = row.albumFileNames;
+    if (Array.isArray(row.albumUploadIds)) seeded.albumUploadIds = row.albumUploadIds;
     if (typeof row.mediaPreviewUrl === 'string') seeded.mediaPreviewUrl = row.mediaPreviewUrl;
     if (row.media_mime !== undefined || row.mediaMime !== undefined) {
       seeded.mediaMime = row.media_mime ?? row.mediaMime;
@@ -267,6 +278,8 @@ export default function CrudPage({
     if (!form || submitBusy || uploadBusy) return;
     const payload: Record<string, unknown> = { ...form };
     delete payload.albumFileNames;
+    delete payload.albumUploadIds;
+    delete payload.mediaSize;
     delete payload.mediaPreviewUrl;
     for (const field of resource.formFields) {
       if (field.type === 'json' && typeof payload[field.key] === 'string') {
@@ -392,7 +405,11 @@ export default function CrudPage({
             type={column.type}
             mediaMime={String(row.media_mime ?? '')}
             mediaFileName={String(row.media_file_name ?? '')}
-            albumFiles={albumAttachments(row.albumFileNames, `/api${endpoint}/${row.id}/album`)}
+            albumFiles={albumAttachments(
+              row.albumFileNames,
+              row.albumUploadIds,
+              `/api${endpoint}/${row.id}/album`,
+            )}
           />
         ),
       })),
@@ -750,10 +767,16 @@ function CellValue({
         </Typography>
       );
     }
+    const reference = String(value);
+    const id = uploadReferenceId(reference);
     return (
       <Box sx={{ minWidth: 144, maxWidth: 256 }}>
         <AttachmentPreview
-          attachment={{ src: String(value), fileName: mediaFileName, mime: mediaMime }}
+          attachment={{
+            src: id ? uploadFileUrl(id) : reference,
+            fileName: mediaFileName,
+            mime: mediaMime,
+          }}
           compact
         />
       </Box>
@@ -969,17 +992,30 @@ function CrudFormField({
           savedPreviewSrc={typeof form?.mediaPreviewUrl === 'string' ? form.mediaPreviewUrl : null}
           albumFiles={
             Array.isArray(form?.albumFiles)
-              ? (form.albumFiles as Array<{ fileName: string; data: string }>).map((file) => ({
+              ? (
+                  form.albumFiles as Array<{
+                    fileName: string;
+                    data?: string;
+                    uploadId?: string;
+                    size?: number;
+                  }>
+                ).map((file) => ({
                   fileName: file.fileName,
-                  src: file.data,
+                  src: file.uploadId ? uploadFileUrl(file.uploadId) : file.data,
+                  size: file.size,
                 }))
-              : albumAttachments(form?.albumFileNames, albumPreviewBase)
+              : albumAttachments(form?.albumFileNames, form?.albumUploadIds, albumPreviewBase)
           }
           onAlbumChange={
             field.allowDocuments
               ? (files) =>
                   onFormChange?.({
-                    albumFiles: files.map(({ data, fileName }) => ({ data, fileName })),
+                    albumFiles: files.map(({ data, fileName, uploadId, size }) => ({
+                      data,
+                      fileName,
+                      uploadId,
+                      size,
+                    })),
                     albumFileNames: files.map(({ fileName }) => fileName),
                   })
               : undefined
@@ -989,16 +1025,20 @@ function CrudFormField({
           onChange={(next) => onChange(next)}
           meta={{
             data: (form?.mediaData as string | null) ?? null,
+            uploadId: typeof form?.mediaUploadId === 'string' ? form.mediaUploadId : undefined,
+            size: typeof form?.mediaSize === 'number' ? form.mediaSize : undefined,
             mime: (form?.mediaMime as string | null) ?? null,
             fileName: (form?.mediaFileName as string | null) ?? null,
           }}
           onMetaChange={(meta) =>
             onFormChange?.({
               mediaData: meta.data,
+              mediaUploadId: meta.uploadId,
+              mediaSize: meta.size,
               mediaMime: meta.mime,
               mediaFileName: meta.fileName,
               mediaPreviewUrl: undefined,
-              ...(meta.data ? { mediaUrl: '' } : {}),
+              ...(meta.data || meta.uploadId ? { mediaUrl: '' } : {}),
             })
           }
         />

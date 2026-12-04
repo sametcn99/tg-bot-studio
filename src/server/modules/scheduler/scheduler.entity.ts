@@ -8,6 +8,7 @@ export interface ScheduledPostRow {
   media_mime: string | null;
   mediaPreviewUrl: string | null;
   albumFileNames: string[];
+  albumUploadIds: Array<string | null>;
   buttons_json: string | null;
   scheduled_at: string;
   status: string;

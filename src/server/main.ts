@@ -1,6 +1,5 @@
 import 'reflect-metadata';
 import helmet from 'helmet';
-import { json, urlencoded } from 'express';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -9,6 +8,7 @@ import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { MetricsInterceptor } from './common/interceptors/metrics.interceptor';
+import { isAttachmentSaveRequest } from './common/interceptors/attachment-json.interceptor';
 import { isDefaultJwtSecretEnv, isDefaultMasterKeyEnv } from './auth/auth-defaults';
 
 /**
@@ -40,13 +40,18 @@ async function bootstrap(): Promise<void> {
   assertProductionCredentials();
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    // Raw body is required to verify webhook HMAC signatures over the exact
-    // bytes the sender signed (JSON re-serialization is not byte-stable).
+    // Register the standard parsers below. Attachment JSON is parsed after authentication.
+    bodyParser: false,
     rawBody: true,
   });
 
-  app.use(json({ limit: '25mb' }));
-  app.use(urlencoded({ limit: '25mb', extended: true }));
+  app.useBodyParser('json', {
+    limit: '25mb',
+    type: (req) =>
+      req.headers['content-type']?.split(';', 1)[0].trim().toLowerCase() === 'application/json' &&
+      !isAttachmentSaveRequest(req.method, req.url),
+  });
+  app.useBodyParser('urlencoded', { limit: '25mb', extended: true });
 
   const expressApp = app.getHttpAdapter().getInstance();
   // Trust reverse-proxy hop (default 1 for Coolify / Traefik / Nginx; set TRUST_PROXY=2 if behind Cloudflare).

@@ -1,7 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { BotsService } from './bots.service';
 import { CreateBotDto, UpdateBotDto, UpdateModuleStateDto, ValidateTokenDto } from './dto/bots.dto';
 import { callGetMe } from '../common/utils/telegram.util';
+import { BotAvatarService } from './bot-avatar.service';
 
 /**
  * Bot registration and per-bot module toggle endpoints. Every route is
@@ -12,7 +14,18 @@ export class BotsController {
   /**
    * @param {BotsService} botsService - Bot CRUD service.
    */
-  constructor(private readonly botsService: BotsService) {}
+  constructor(
+    private readonly botsService: BotsService,
+    private readonly avatars: BotAvatarService,
+  ) {}
+
+  @Get(':id/avatar')
+  async avatar(@Param('id') id: string, @Res() response: Response) {
+    const image = await this.avatars.get(id);
+    response.setHeader('Cache-Control', 'private, max-age=120');
+    if (!image) return response.status(404).end();
+    return response.type('image/jpeg').send(image);
+  }
 
   /**
    * Lists all bots with runtime status and audience metrics.

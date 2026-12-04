@@ -93,7 +93,8 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     const message = Array.isArray(payload.message)
       ? payload.message.join(', ')
       : (payload.message ?? `Request failed (${response.status})`);
-    throw new ApiError(message, response.status, payload.code);
+    const code = payload.code ?? (response.status === 413 ? 'PAYLOAD_TOO_LARGE' : undefined);
+    throw new ApiError(message, response.status, code);
   }
   return (payload.data ?? (payload as T)) as T;
 }

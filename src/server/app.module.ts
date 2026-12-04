@@ -50,6 +50,7 @@ import { MetricsModule } from './metrics/metrics.module';
 import { TemplatesModule } from './templates/templates.module';
 import { UpdatesController } from './updates/updates.controller';
 import { UpdatesService } from './updates/updates.service';
+import { UploadsModule } from './uploads/uploads.module';
 
 /**
  * Root application module composing the unified single-port deployment:
@@ -61,6 +62,7 @@ import { UpdatesService } from './updates/updates.service';
     ConfigModule.forRoot({ isGlobal: true }),
     DatabaseModule,
     AuthModule,
+    UploadsModule,
 
     // Static serving is registered only when compiled client artifacts
     // exist, keeping `bun run dev` usable before the first frontend build.

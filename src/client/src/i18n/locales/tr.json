@@ -235,6 +235,7 @@
     "testInSimulator": "Simülatörde test et"
   },
   "errors": {
+    "PAYLOAD_TOO_LARGE": "İstek boyutu sınırı aşıldı. Toplam boyutu küçültüp tekrar deneyin.",
     "VALIDATION_ERROR": "Lütfen işaretli alanları gözden geçirip tekrar deneyin.",
     "BAD_REQUEST": "İstek işlenemedi.",
     "UNAUTHORIZED": "Lütfen yeniden giriş yapın.",
@@ -868,12 +869,19 @@
     "check": "Güncellemeleri kontrol et"
   },
   "mediaLibrary": {
+    "maxUploadSize": "En fazla 512 MB",
+    "uploadSizeLimit": "Ek dosyaların toplam boyutu en fazla 512 MB olabilir.",
     "attachmentFile": "Ek dosya",
     "moreFiles": "{{count}} dosya daha",
     "fewerFiles": "Daha az göster",
     "dropAlbum": "En fazla 10 dosya seçin veya buraya sürükleyin",
     "albumLimit": "Tek albüm için en fazla 10 dosya seçin.",
-    "readError": "Dosyalar okunamadı.",
+    "uploading": "Dosya yükleniyor",
+    "uploadProgress": "%{{percent}} · {{sent}} / {{total}}",
+    "processingImport": "İçe aktarılan dosya işleniyor…",
+    "emptyUpload": "Boş dosyalar yüklenemez.",
+    "telegramLimit": "50 MB üzerindeki dosyaları göndermek için yerel Telegram Bot API sunucusu gerekir.",
+    "readError": "Yükleme başarısız oldu. Tekrar deneyin.",
     "albumFiles": "Albüm ({{count}})",
     "pickerTitle": "Medya kütüphanesi",
     "addAsset": "Varlık ekle",

@@ -1,9 +1,10 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { Bot } from 'grammy';
+import type { Bot } from 'grammy';
 import { autoRetry } from '@grammyjs/auto-retry';
 import { PrismaService } from '../database/prisma.service';
 import { withDbRetry } from '../database/db-retry';
 import { safeJsonObjectParse } from '../common/utils/json.util';
+import { createTelegramBot } from '../common/utils/telegram-api.util';
 import { ChatConnectionModel } from '../modules/connections/chat-connection.model';
 import { EngineHelpersService } from './engine-helpers.service';
 import { ModuleHandlerRegistry } from './module-handler-registry';
@@ -161,7 +162,7 @@ export class BotPoolService implements OnApplicationBootstrap, OnApplicationShut
       // concurrent getUpdates for the same token — that race used to burn a
       // retry attempt on an avoidable 409 Conflict.
       await this.stopExisting(row.id);
-      const bot = new Bot(row.token);
+      const bot = createTelegramBot(row.token);
       bot.api.config.use(autoRetry());
       bot.catch((error) => {
         this.logger.error(`Bot ${row.id} update error: ${error.message}`);
@@ -213,7 +214,7 @@ export class BotPoolService implements OnApplicationBootstrap, OnApplicationShut
   private handleBotCrash(row: BotRow, error: Error): void {
     const reason = this.parseErrorReason(error.message);
     const runtime = this.runtimes.get(row.id) ?? {
-      bot: new Bot(row.token),
+      bot: createTelegramBot(row.token),
       status: 'failed' as const,
       retryCount: 0,
     };
