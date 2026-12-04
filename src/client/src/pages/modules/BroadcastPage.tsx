@@ -7,6 +7,10 @@ import {
   Card,
   CardContent,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   LinearProgress,
   MenuItem,
@@ -21,6 +25,7 @@ import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import ScienceIcon from '@mui/icons-material/Science';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../services/api';
+import { useBots } from '../../context/BotContext';
 import { useApi } from '../../hooks/useApi';
 import { useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 import PageHeader from '../../components/PageHeader';
@@ -40,6 +45,7 @@ import { localizedErrorMessage } from '../../utils/errors';
 interface BroadcastRow {
   id: string;
   target_type: string;
+  message_text: string;
   total_recipients: number;
   success_count: number;
   failed_count: number;
@@ -49,6 +55,20 @@ interface BroadcastRow {
   variant_label: string | null;
   phase: string | null;
   clicks: number;
+}
+
+function previewButtons(value: string): string[] {
+  try {
+    const buttons: unknown = JSON.parse(value);
+    return Array.isArray(buttons)
+      ? buttons
+          .flat()
+          .map((button) => String(button?.text ?? ''))
+          .filter(Boolean)
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 /** One A/B variant in the composer. */
@@ -100,6 +120,74 @@ export default function BroadcastPage({
     reload,
   } = useApi<BroadcastRow[]>(`/api/bots/${botId}/broadcasts`, [botId]);
   const rows = historyData;
+  const deliveryHash = window.location.hash.slice(1);
+  const historyReady = rows !== null;
+  useEffect(() => {
+    if (historyReady && deliveryHash.startsWith('delivery-'))
+      document.getElementById(deliveryHash)?.scrollIntoView();
+  }, [historyReady, deliveryHash]);
+  const { bots } = useBots();
+  const [audience, setAudience] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const receiptKey = 'studio-broadcast-review-' + botId;
+  const [reviewId, setReviewId] = useState('');
+  const [uncertain, setUncertain] = useState(() => sessionStorage.getItem(receiptKey) ?? '');
+  const invalidDays =
+    targetType === 'recent' &&
+    (!Number.isInteger(recentDays) || recentDays < 1 || recentDays > 365);
+  async function checkReceipt() {
+    try {
+      const receipt = await apiFetch<{ queued: boolean }>(
+        '/api/bots/' + botId + '/broadcasts/reviews/' + uncertain + '/resolve',
+        { method: 'POST' },
+      );
+      if (receipt.queued) {
+        setMessageText('');
+        setMediaUrl('');
+        setButtons('');
+        setVariants([
+          { messageText: '', mediaUrl: '' },
+          { messageText: '', mediaUrl: '' },
+        ]);
+        reload();
+      }
+      sessionStorage.removeItem(receiptKey);
+      setUncertain('');
+      setError(null);
+    } catch (err) {
+      setError(localizedErrorMessage(err));
+    }
+  }
+  const targetLabel =
+    targetType === 'language'
+      ? t('broadcast.audienceLanguage') + ' · ' + language
+      : targetType === 'recent'
+        ? t('broadcast.activeWithinDays') + ' · ' + recentDays
+        : t('broadcast.audienceAll');
+
+  async function review() {
+    setAudience(null);
+    setBusy(true);
+    setError(null);
+    setReviewOpen(true);
+    try {
+      const result = await apiFetch<{ count: number; reviewId: string }>(
+        `/api/bots/${botId}/broadcasts/audience`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ targetType, language, recentDays }),
+        },
+      );
+      setReviewId(result.reviewId);
+      setAudience(result.count);
+    } catch (err) {
+      setReviewOpen(false);
+      setError(localizedErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   // Unsaved-changes guard for the composer draft (route + tab close).
   const hasDraft =
@@ -152,7 +240,7 @@ export default function BroadcastPage({
    */
   function queue(): void {
     setError(null);
-    const payload: Record<string, unknown> = { targetType };
+    const payload: Record<string, unknown> = { targetType, reviewId };
     if (targetType === 'language') payload.language = language;
     if (targetType === 'recent') payload.recentDays = recentDays;
 
@@ -187,8 +275,13 @@ export default function BroadcastPage({
       if (!messageText.trim()) return;
     }
 
+    setBusy(true);
+    sessionStorage.setItem(receiptKey, reviewId);
     apiFetch(`/api/bots/${botId}/broadcasts`, { method: 'POST', body: JSON.stringify(payload) })
       .then(() => {
+        setReviewOpen(false);
+        sessionStorage.removeItem(receiptKey);
+        setUncertain('');
         setMessageText('');
         setMediaUrl('');
         setVariants([
@@ -198,7 +291,12 @@ export default function BroadcastPage({
         setButtons('');
         reload();
       })
-      .catch((err: Error) => setError(localizedErrorMessage(err)));
+      .catch((err: Error) => {
+        setReviewOpen(false);
+        setUncertain(reviewId);
+        setError(localizedErrorMessage(err));
+      })
+      .finally(() => setBusy(false));
   }
 
   /**
@@ -222,8 +320,16 @@ export default function BroadcastPage({
         ? ((row.success_count + row.failed_count) / row.total_recipients) * 100
         : 0;
     return (
-      <Card key={label ?? row.id} variant="outlined">
+      <Card
+        id={'delivery-' + row.id}
+        key={label ?? row.id}
+        variant="outlined"
+        sx={{ scrollMarginTop: 80 }}
+      >
         <CardContent sx={{ py: 2 }}>
+          <Typography variant="body2" noWrap>
+            {row.message_text}
+          </Typography>
           <Stack spacing={1}>
             <Stack
               direction="row"
@@ -243,8 +349,25 @@ export default function BroadcastPage({
                 }}
               >
                 {label && <Chip size="small" color="info" label={label} />}
-                <Chip size="small" label={row.target_type} />
-                {row.phase && <Chip size="small" variant="outlined" label={row.phase} />}
+                <Chip
+                  size="small"
+                  label={t(
+                    (
+                      {
+                        all: 'broadcast.audienceAll',
+                        recent: 'broadcast.audienceRecent',
+                        language: 'broadcast.audienceLanguage',
+                      } as Record<string, string>
+                    )[row.target_type] ?? 'broadcast.targetAudience',
+                  )}
+                />
+                {row.phase && (
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    label={t('features.' + row.phase, { defaultValue: row.phase })}
+                  />
+                )}
                 <Chip
                   size="small"
                   color={
@@ -256,7 +379,7 @@ export default function BroadcastPage({
                           ? 'warning'
                           : 'primary'
                   }
-                  label={row.status}
+                  label={t('features.' + row.status, { defaultValue: row.status })}
                 />
                 <Typography
                   variant="caption"
@@ -280,6 +403,16 @@ export default function BroadcastPage({
                     failed: row.failed_count,
                     total: row.total_recipients,
                   })}
+                  {(row.status === 'queued' ||
+                    row.status === 'running' ||
+                    row.status === 'interrupted') &&
+                    ' · ' +
+                      t('features.remaining', {
+                        count: Math.max(
+                          0,
+                          row.total_recipients - row.success_count - row.failed_count,
+                        ),
+                      })}
                   {row.clicks > 0 ? ` · ${t('broadcast.clicks', { count: row.clicks })}` : ''}
                 </Typography>
                 {(row.status === 'running' || row.status === 'queued') && (
@@ -309,74 +442,90 @@ export default function BroadcastPage({
         subtitle={module.description}
         onDocs={() => openDocs(module)}
       />
+      {uncertain && (
+        <Alert
+          severity="warning"
+          action={<Button onClick={checkReceipt}>{t('ux.checkDelivery')}</Button>}
+        >
+          {t('ux.uncertain')}
+        </Alert>
+      )}
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
         </Alert>
       )}
 
-      <Card sx={{ mb: 3 }}>
-        <CardContent>
-          <Stack spacing={2}>
-            <Stack
-              direction="row"
-              sx={{
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 1,
-              }}
-            >
-              <TextField
-                select
-                label={t('broadcast.targetAudience')}
-                value={targetType}
-                onChange={(event) => setTargetType(event.target.value)}
-                size="small"
-                sx={{ maxWidth: 300 }}
-              >
-                <MenuItem value="all">{t('broadcast.audienceAll')}</MenuItem>
-                <MenuItem value="language">{t('broadcast.audienceLanguage')}</MenuItem>
-                <MenuItem value="recent">{t('broadcast.audienceRecent')}</MenuItem>
-              </TextField>
-              <Stack
-                direction="row"
-                spacing={1}
+      <Dialog
+        open={reviewOpen}
+        onClose={busy ? undefined : () => setReviewOpen(false)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>{t('guide.review')}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5}>
+            <Typography>
+              {bots.find((bot) => bot.id === botId)?.name} · {targetLabel}
+            </Typography>
+            {audience === null ? (
+              <Typography>{t('common.loading')}</Typography>
+            ) : (
+              <Typography>{t('guide.recipients', { count: audience })}</Typography>
+            )}
+            {(abMode
+              ? variants.filter((v) => v.messageText.trim())
+              : [{ messageText, mediaUrl }]
+            ).map((variant, i) => (
+              <Box
+                key={i}
                 sx={{
-                  alignItems: 'center',
+                  p: 2,
+                  bgcolor: 'action.hover',
+                  borderRadius: 2,
+                  whiteSpace: 'pre-wrap',
+                  overflowWrap: 'anywhere',
                 }}
               >
-                <ScienceIcon fontSize="small" color={abMode ? 'primary' : 'disabled'} />
-                <Typography variant="body2">{t('broadcast.abMode')}</Typography>
-                <Switch
-                  checked={abMode}
-                  onChange={(event) => setAbMode(event.target.checked)}
-                  slotProps={{
-                    input: { 'aria-label': t('broadcast.abMode') },
-                  }}
-                />
+                {abMode && (
+                  <Typography variant="overline">
+                    {t('broadcast.abMode')} · {String.fromCharCode(65 + i)}
+                  </Typography>
+                )}
+                <Typography>{variant.messageText}</Typography>
+                {variant.mediaUrl && <Typography variant="caption">{variant.mediaUrl}</Typography>}
+              </Box>
+            ))}
+            {buttons.trim() && (
+              <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+                {previewButtons(buttons).map((label, i) => (
+                  <Chip key={i} label={label} />
+                ))}
               </Stack>
-            </Stack>
-            {targetType === 'language' && (
-              <TextField
-                label={t('broadcast.languageCode')}
-                value={language}
-                onChange={(event) => setLanguage(event.target.value)}
-                size="small"
-                sx={{ maxWidth: 200 }}
-              />
             )}
-            {targetType === 'recent' && (
-              <TextField
-                label={t('broadcast.activeWithinDays')}
-                type="number"
-                value={recentDays}
-                onChange={(event) => setRecentDays(Number(event.target.value))}
-                size="small"
-                sx={{ maxWidth: 200 }}
-              />
-            )}
-
+            {audience === 0 && <Alert severity="info">{t('guide.noRecipients')}</Alert>}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={busy} onClick={() => setReviewOpen(false)}>
+            {t('actions.cancel')}
+          </Button>
+          <Button variant="contained" disabled={busy || !audience} onClick={queue}>
+            {audience === null
+              ? t('ux.counting')
+              : abMode
+                ? t('broadcast.queueAb')
+                : t('guide.sendCount', { count: audience })}
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Card
+        component="fieldset"
+        disabled={Boolean(uncertain) || busy}
+        sx={{ mb: 3, minWidth: 0, marginInline: 0, padding: 0 }}
+      >
+        <CardContent>
+          <Stack spacing={2}>
             {abMode ? (
               <>
                 <Alert severity="info">
@@ -443,7 +592,6 @@ export default function BroadcastPage({
                           ),
                         )
                       }
-                      helperText={t('broadcast.placeholdersHelp')}
                     />
                     <TextField
                       label={t('broadcast.photoUrl')}
@@ -485,7 +633,6 @@ export default function BroadcastPage({
                     minRows={4}
                     value={messageText}
                     onChange={(event) => setMessageText(event.target.value)}
-                    helperText={t('broadcast.placeholdersHelp')}
                     fullWidth
                   />
                   <Button
@@ -523,20 +670,93 @@ export default function BroadcastPage({
               </>
             )}
 
-            <VisualButtonBuilder
-              value={buttons}
-              onChange={setButtons}
-              label={t('broadcast.inlineButtons')}
-              helperText={t('broadcast.buttonsExample')}
-            />
+            <details>
+              <summary>{t('guide.moreOptions')}</summary>
+              <Stack spacing={1.5} sx={{ mt: 1 }}>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{
+                    alignItems: 'center',
+                  }}
+                >
+                  <ScienceIcon fontSize="small" color={abMode ? 'primary' : 'disabled'} />
+                  <Typography variant="body2">{t('broadcast.abMode')}</Typography>
+                  <Switch
+                    checked={abMode}
+                    onChange={(event) => setAbMode(event.target.checked)}
+                    slotProps={{
+                      input: { 'aria-label': t('broadcast.abMode') },
+                    }}
+                  />
+                </Stack>{' '}
+                <VisualButtonBuilder
+                  value={buttons}
+                  onChange={setButtons}
+                  label={t('broadcast.inlineButtons')}
+                  helperText={t('broadcast.buttonsExample')}
+                />
+              </Stack>
+            </details>
+            <Stack
+              direction="row"
+              sx={{
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 1,
+              }}
+            >
+              <TextField
+                select
+                label={t('broadcast.targetAudience')}
+                value={targetType}
+                onChange={(event) => setTargetType(event.target.value)}
+                size="small"
+                sx={{ maxWidth: 300 }}
+              >
+                <MenuItem value="all">{t('broadcast.audienceAll')}</MenuItem>
+                <MenuItem value="language">{t('broadcast.audienceLanguage')}</MenuItem>
+                <MenuItem value="recent">{t('broadcast.audienceRecent')}</MenuItem>
+              </TextField>
+            </Stack>
+            {targetType === 'language' && (
+              <TextField
+                label={t('broadcast.languageCode')}
+                value={language}
+                onChange={(event) => setLanguage(event.target.value)}
+                size="small"
+                sx={{ maxWidth: 200 }}
+              />
+            )}
+            {targetType === 'recent' && (
+              <TextField
+                label={t('broadcast.activeWithinDays')}
+                type="number"
+                value={recentDays}
+                error={invalidDays}
+                helperText={invalidDays ? t('ux.days') : undefined}
+                onChange={(event) => setRecentDays(Number(event.target.value))}
+                size="small"
+                sx={{ maxWidth: 200 }}
+              />
+            )}
+
             <Box>
               <Button
                 variant="contained"
                 startIcon={<SendIcon />}
-                onClick={queue}
-                disabled={abMode ? false : messageText.trim().length === 0}
+                onClick={review}
+                disabled={
+                  Boolean(uncertain) ||
+                  invalidDays ||
+                  busy ||
+                  (abMode
+                    ? variants.filter((v) => v.messageText.trim()).length < 2
+                    : !messageText.trim())
+                }
               >
-                {abMode ? t('broadcast.queueAb') : t('broadcast.queue')}
+                {t('guide.review')}
               </Button>
             </Box>
           </Stack>

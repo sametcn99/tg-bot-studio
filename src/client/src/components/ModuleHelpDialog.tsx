@@ -23,7 +23,7 @@ import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import { useTranslation } from 'react-i18next';
 import type { ModuleEntry } from '../registry/modules';
 import { PLACEHOLDERS } from '../registry/modules';
-import { localizedCategory } from '../registry/localize';
+import { sectionFor } from '../registry/featureNavigation';
 import { moduleIcon } from './ModuleIcons';
 
 /** Unique ids for dialog accessibility wiring. */
@@ -166,7 +166,7 @@ export default function ModuleHelpDialog({
             </Typography>
             <Chip
               size="small"
-              label={module ? localizedCategory(t, module.category) : ''}
+              label={module ? t('features.groups.' + sectionFor(module.key)) : ''}
               sx={() => ({
                 height: 22,
                 flexShrink: 0,
@@ -180,7 +180,6 @@ export default function ModuleHelpDialog({
           </Box>
           <Typography
             variant="body2"
-            noWrap
             sx={{
               color: 'text.secondary',
               mt: 0.25,
@@ -223,7 +222,8 @@ export default function ModuleHelpDialog({
           </Tabs>
         ) : (
           <Box
-            component="nav"
+            role="tablist"
+            aria-orientation="vertical"
             aria-label={t('help.open')}
             sx={{
               width: 252,
@@ -249,6 +249,18 @@ export default function ModuleHelpDialog({
                   aria-controls={`module-help-panel-${index}`}
                   tabIndex={active ? 0 : -1}
                   onClick={() => setTab(index)}
+                  onKeyDown={(event: React.KeyboardEvent<HTMLButtonElement>) => {
+                    let next: number;
+                    if (event.key === 'ArrowDown') next = (index + 1) % sections.length;
+                    else if (event.key === 'ArrowUp')
+                      next = (index + sections.length - 1) % sections.length;
+                    else if (event.key === 'Home') next = 0;
+                    else if (event.key === 'End') next = sections.length - 1;
+                    else return;
+                    event.preventDefault();
+                    setTab(next);
+                    document.getElementById('module-help-tab-' + next)?.focus();
+                  }}
                   sx={{
                     display: 'flex',
                     alignItems: 'center',

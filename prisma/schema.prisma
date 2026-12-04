@@ -28,6 +28,7 @@ model Bot {
   settings              BotSetting[]
   users                 BotUser[]
   links                 Link[]
+  broadcastReviews BroadcastReview[]
   broadcasts            Broadcast[]
   supportMessages       SupportMessage[]
   dripCampaigns         DripCampaign[]
@@ -365,6 +366,8 @@ model BotSetting {
 }
 
 model BotUser {
+  reviewMemberships BroadcastReviewMember[]
+  isSimulated  Boolean @default(false) @map("is_simulated")
   botId        String     @map("bot_id")
   telegramId   BigInt  @map("telegram_id")
   username     String?
@@ -402,6 +405,29 @@ model Link {
   /// Serves broadcast CTR tracking lookups (`bc:<broadcastId>:<index>`).
   @@index([botId, title])
   @@map("links")
+}
+
+model BroadcastReview {
+  id String @id @default(uuid())
+  botId String @map("bot_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  requestJson String? @map("request_json")
+  resultIds String? @map("result_ids")
+  bot Bot @relation(fields:[botId],references:[id],onDelete:Cascade)
+  members BroadcastReviewMember[]
+  @@index([botId,createdAt])
+  @@map("broadcast_reviews")
+}
+
+model BroadcastReviewMember {
+  reviewId String @map("review_id")
+  botId String @map("bot_id")
+  telegramId BigInt @map("telegram_id")
+  review BroadcastReview @relation(fields:[reviewId],references:[id],onDelete:Cascade)
+  user BotUser @relation(fields:[botId,telegramId],references:[botId,telegramId],onDelete:Cascade)
+  @@id([reviewId,telegramId])
+  @@index([botId,telegramId])
+  @@map("broadcast_review_members")
 }
 
 model Broadcast {

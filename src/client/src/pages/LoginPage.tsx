@@ -71,6 +71,7 @@ export default function LoginPage(): React.ReactElement {
             <Stack spacing={2}>
               <TextField
                 label={t('login.masterKey')}
+                helperText={t('guide.signInHint')}
                 type="password"
                 value={masterKey}
                 onChange={(event) => setMasterKey(event.target.value)}

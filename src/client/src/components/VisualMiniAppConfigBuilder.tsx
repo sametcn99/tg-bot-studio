@@ -77,7 +77,7 @@ export default function VisualMiniAppConfigBuilder({
     onChange({ ...config, fields: next });
   };
   const addField = () => {
-    updateFields([...fields, { label: 'Full Name', type: 'text', required: true }]);
+    updateFields([...fields, { label: t('visual.fieldLabel'), type: 'text', required: true }]);
   };
   const removeField = (idx: number) => {
     updateFields(fields.filter((_, i) => i !== idx));
@@ -146,7 +146,7 @@ export default function VisualMiniAppConfigBuilder({
             fontWeight: 600,
           }}
         >
-          {t('miniApps.config')} ({templateType})
+          {templateType === 'forms' ? t('guide.questions') : t('miniApps.config')}
         </Typography>
         <Tabs
           value={tab}
@@ -303,8 +303,25 @@ export default function VisualMiniAppConfigBuilder({
                       }
                       label={<Typography variant="caption">{t('visual.required')}</Typography>}
                     />
+                    <IconButton
+                      size="small"
+                      aria-label={t('crud.moveUp')}
+                      disabled={idx === 0}
+                      onClick={() => {
+                        const reordered = [...fields];
+                        reordered.splice(idx - 1, 0, ...reordered.splice(idx, 1));
+                        updateFields(reordered);
+                      }}
+                    >
+                      ↑
+                    </IconButton>
                     <Tooltip title={t('actions.delete')}>
-                      <IconButton size="small" color="error" onClick={() => removeField(idx)}>
+                      <IconButton
+                        size="small"
+                        aria-label={t('actions.delete')}
+                        color="error"
+                        onClick={() => removeField(idx)}
+                      >
                         <DeleteOutlineIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>

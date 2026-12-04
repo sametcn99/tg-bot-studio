@@ -33,7 +33,8 @@ import KeyboardDoubleArrowRightIcon from '@mui/icons-material/KeyboardDoubleArro
 import { useBots } from '../context/BotContext';
 import { useAuth } from '../context/AuthContext';
 import { useThemeMode } from '../theme';
-import { useLocalizedModules } from '../registry/localize';
+import { featurePath, groupFeatures, matchesFeature } from '../registry/featureNavigation';
+import { useRegistrationFeature, useLocalizedModules } from '../registry/localize';
 import { openSimulator } from '../utils/simulatorBus';
 import {
   BrandMark,
@@ -41,10 +42,11 @@ import {
   SIDEBAR_COLLAPSED_WIDTH,
   SIDEBAR_WIDTH,
   RailTooltip,
-  normalize,
 } from './sidebar/shared';
 import { BotSwitcherCard } from './sidebar/BotSwitcherCard';
 import { NavItem, SectionLabel, ModuleNavSections } from './sidebar/ModuleNav';
+import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import AddIcon from '@mui/icons-material/Add';
 import { useChatWorkspace } from '../context/ChatWorkspaceContext';
@@ -88,6 +90,11 @@ export default function Sidebar({
   const { logout } = useAuth();
   const { mode, toggle: toggleTheme } = useThemeMode();
   const localizedModules = useLocalizedModules();
+  const miniApps = useRegistrationFeature();
+  const featureGroups = React.useMemo(
+    () => groupFeatures([...localizedModules, miniApps]),
+    [localizedModules, miniApps],
+  );
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const focusAfterExpand = useRef(false);
@@ -125,9 +132,7 @@ export default function Sidebar({
   const chatModules = localizedModules.filter(
     (entry) =>
       workspace.modules?.some((module) => module.key === entry.key && module.active) &&
-      normalize(`${entry.name} ${entry.key} ${entry.description}`).includes(
-        normalize(query.trim()),
-      ),
+      matchesFeature(entry, query),
   );
   const showSearch = Boolean(activeBot) && !collapsed;
 
@@ -174,13 +179,11 @@ export default function Sidebar({
       return;
     }
     if (event.key === 'Enter' && botBase) {
-      const needle = normalize(query.trim());
-      if (!needle) return;
-      const match = (chatBase ? chatModules : localizedModules).find((module) =>
-        normalize(`${module.key} ${module.name} ${module.description}`).includes(needle),
-      );
-      if (match) {
-        navigate(chatBase ? `${chatBase}/${match.key}` : `${botBase}/m/${match.key}`);
+      if (!query.trim()) return;
+      const candidates = chatBase ? chatModules : featureGroups.flatMap(([, entries]) => entries);
+      const match = candidates.find((entry) => matchesFeature(entry, query));
+      if (match && activeBot) {
+        navigate(chatBase ? `${chatBase}/${match.key}` : featurePath(activeBot.id, match.key));
         setQuery('');
         onNavigate?.();
       }
@@ -482,6 +485,31 @@ export default function Sidebar({
                     collapsed={collapsed}
                     onNavigate={onNavigate}
                   />
+                  {!chatBase &&
+                    !collapsed &&
+                    [
+                      { path: 'reply', icon: <ForumOutlinedIcon />, label: t('guide.reply') },
+                      {
+                        path: 'm/broadcast',
+                        icon: <CampaignOutlinedIcon />,
+                        label: t('guide.broadcast'),
+                      },
+                      {
+                        path: 'm/connections',
+                        icon: <GroupOutlinedIcon />,
+                        label: t('guide.group'),
+                      },
+                    ].map((item) => (
+                      <NavItem
+                        key={item.path}
+                        to={`${botBase}/${item.path}`}
+                        icon={item.icon}
+                        label={item.label}
+                        selected={pathname === `${botBase}/${item.path}`}
+                        collapsed={collapsed}
+                        onNavigate={onNavigate}
+                      />
+                    ))}
                   <NavItem
                     to={`${botBase}/modules`}
                     icon={<ExtensionOutlinedIcon />}
@@ -540,13 +568,17 @@ export default function Sidebar({
             </List>
           </>
         )}
-        {activeBot && !chatBase && (
+        {activeBot && !chatBase && !collapsed && (
           <ModuleNavSections
             botId={activeBot.id}
-            activeModuleKey={activeModuleKey}
+            groups={featureGroups}
+            activeModuleKey={parts[2] === 'mini-apps' ? 'mini-apps' : activeModuleKey}
             query={collapsed ? '' : query}
             collapsed={collapsed}
-            onNavigate={onNavigate}
+            onNavigate={() => {
+              setQuery('');
+              onNavigate?.();
+            }}
           />
         )}
       </Box>

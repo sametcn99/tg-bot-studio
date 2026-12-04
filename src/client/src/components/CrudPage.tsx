@@ -1,3 +1,5 @@
+import { Paper } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -124,6 +126,7 @@ export default function CrudPage({
   const [error, setError] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [config, setConfig] = useState<Record<string, unknown>>({});
+  const [advanced, setAdvanced] = useState(false);
   const [submitBusy, setSubmitBusy] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -183,6 +186,7 @@ export default function CrudPage({
    * @returns {void}
    */
   function openCreate(): void {
+    setAdvanced(false);
     setEditingId(null);
     setForm({ ...resource.initialForm });
   }
@@ -513,9 +517,14 @@ export default function CrudPage({
                 <RefreshIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            {module.key === 'autoresponder' && (
+              <Button component={RouterLink} to={`/bots/${botId}/reply`}>
+                {t('guide.reply')}
+              </Button>
+            )}
             {resource.allowCreate !== false && (
               <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
-                {t('actions.add')}
+                {t('ux.add.' + module.key, { defaultValue: t('actions.add') })}
               </Button>
             )}
           </Stack>
@@ -572,58 +581,86 @@ export default function CrudPage({
               </Stack>
             </Stack>
             <Stack spacing={2}>
-              {module.configFields.map((field) =>
-                field.type === 'switch' ? (
-                  <TextField
-                    key={field.key}
-                    label={field.label}
-                    size="small"
-                    fullWidth
-                    select
-                    value={
-                      config[field.key] === true || config[field.key] === 'true' ? 'true' : 'false'
-                    }
-                    onChange={(event) => {
-                      setConfig((current) => ({
-                        ...current,
-                        [field.key]: event.target.value === 'true',
-                      }));
-                      setConfigDirty(true);
-                    }}
-                    helperText={field.help}
+              {module.key === 'start-menu' && (
+                <Paper variant="outlined" sx={{ p: 1.5 }}>
+                  <Typography variant="caption">{t('miniApps.preview')}</Typography>
+                  <Typography>{String(config.startMessage || module.name)}</Typography>
+                  <Stack
+                    direction={config.menuStyle === 'categorized' ? 'column' : 'row'}
+                    spacing={1}
                   >
-                    <MenuItem value="true">{t('common.on')}</MenuItem>
-                    <MenuItem value="false">{t('common.off')}</MenuItem>
-                  </TextField>
-                ) : (
-                  <TextField
-                    key={field.key}
-                    label={field.label}
-                    size="small"
-                    fullWidth
-                    select={field.type === 'select'}
-                    multiline={field.type === 'textarea'}
-                    minRows={field.type === 'textarea' ? 2 : undefined}
-                    value={
-                      field.type === 'select'
-                        ? String(config[field.key] ?? field.options?.[0] ?? '')
-                        : String(config[field.key] ?? '')
-                    }
-                    onChange={(event) => {
-                      setConfig((current) => ({ ...current, [field.key]: event.target.value }));
-                      setConfigDirty(true);
-                    }}
-                    helperText={field.help}
-                  >
-                    {field.type === 'select' &&
-                      (field.options ?? []).map((option) => (
-                        <MenuItem key={option} value={option}>
-                          {option}
-                        </MenuItem>
-                      ))}
-                  </TextField>
-                ),
+                    {(rows?.length
+                      ? rows.slice(0, 2).map((row) => String(row.title ?? ''))
+                      : [t('ux.menuInfo'), t('ux.menuContact')]
+                    ).map((name, i) => (
+                      <Chip key={i} label={name} />
+                    ))}
+                  </Stack>
+                </Paper>
               )}
+              {module.configFields
+                .filter(
+                  (field) =>
+                    module.key !== 'start-menu' ||
+                    field.key !== 'publicBaseUrl' ||
+                    Boolean(config.trackClicks),
+                )
+                .map((field) =>
+                  field.type === 'switch' ? (
+                    <TextField
+                      key={field.key}
+                      label={field.label}
+                      size="small"
+                      fullWidth
+                      select
+                      value={
+                        config[field.key] === true || config[field.key] === 'true'
+                          ? 'true'
+                          : 'false'
+                      }
+                      onChange={(event) => {
+                        setConfig((current) => ({
+                          ...current,
+                          [field.key]: event.target.value === 'true',
+                        }));
+                        setConfigDirty(true);
+                      }}
+                      helperText={field.help}
+                    >
+                      <MenuItem value="true">{t('common.on')}</MenuItem>
+                      <MenuItem value="false">{t('common.off')}</MenuItem>
+                    </TextField>
+                  ) : (
+                    <TextField
+                      key={field.key}
+                      label={field.label}
+                      size="small"
+                      fullWidth
+                      select={field.type === 'select'}
+                      multiline={field.type === 'textarea'}
+                      minRows={field.type === 'textarea' ? 2 : undefined}
+                      value={
+                        field.type === 'select'
+                          ? String(config[field.key] ?? field.options?.[0] ?? '')
+                          : String(config[field.key] ?? '')
+                      }
+                      onChange={(event) => {
+                        setConfig((current) => ({ ...current, [field.key]: event.target.value }));
+                        setConfigDirty(true);
+                      }}
+                      helperText={field.help}
+                    >
+                      {field.type === 'select' &&
+                        (field.options ?? []).map((option) => (
+                          <MenuItem key={option} value={option}>
+                            {t('guide.options.' + field.key + '.' + option, {
+                              defaultValue: option,
+                            })}
+                          </MenuItem>
+                        ))}
+                    </TextField>
+                  ),
+                )}
             </Stack>
           </CardContent>
         </Card>
@@ -665,55 +702,95 @@ export default function CrudPage({
               alignItems: 'start',
             }}
           >
-            {resource.formFields.map((field) => (
-              <Box
-                key={field.key}
-                sx={{ gridColumn: WIDE_FORM_FIELD_TYPES.has(field.type) ? '1 / -1' : undefined }}
-              >
-                {AI_FIELD_KINDS[field.key] && (
-                  <Box sx={{ mb: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
-                    <AiGenerateButton
-                      botId={botId}
-                      kind={AI_FIELD_KINDS[field.key]}
-                      onResult={(value) =>
-                        setForm((current) => ({ ...(current ?? {}), [field.key]: value }))
-                      }
-                    />
-                  </Box>
+            {resource.formFields
+              .filter(
+                (field) =>
+                  module.key !== 'scheduler' ||
+                  advanced ||
+                  [
+                    'targetChatId',
+                    'targetChats',
+                    'chatIds',
+                    'chatId',
+                    'messageText',
+                    'scheduledAt',
+                  ].includes(field.key),
+              )
+              .map((field) => (
+                <Box
+                  key={field.key}
+                  sx={{ gridColumn: WIDE_FORM_FIELD_TYPES.has(field.type) ? '1 / -1' : undefined }}
+                >
+                  {AI_FIELD_KINDS[field.key] && (
+                    <Box sx={{ mb: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
+                      <AiGenerateButton
+                        botId={botId}
+                        kind={AI_FIELD_KINDS[field.key]}
+                        onResult={(value) =>
+                          setForm((current) => ({ ...(current ?? {}), [field.key]: value }))
+                        }
+                      />
+                    </Box>
+                  )}
+                  {TEMPLATE_FIELD_KINDS[field.key] && (
+                    <Box sx={{ mb: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
+                      <TemplatePicker
+                        moduleKey={module.key}
+                        kind={TEMPLATE_FIELD_KINDS[field.key]}
+                        onPick={(payload) =>
+                          setForm((current) => ({
+                            ...(current ?? {}),
+                            [field.key]:
+                              typeof payload === 'string'
+                                ? payload
+                                : JSON.stringify(payload, null, 2),
+                          }))
+                        }
+                      />
+                    </Box>
+                  )}
+                  <CrudFormField
+                    botId={botId}
+                    field={field}
+                    value={form?.[field.key]}
+                    form={form}
+                    albumPreviewBase={editingId ? `/api${endpoint}/${editingId}/album` : undefined}
+                    onUploadBusyChange={setUploadBusy}
+                    onFormChange={(updates) =>
+                      setForm((current) => current && { ...current, ...updates })
+                    }
+                    onChange={(value) =>
+                      setForm((current) => current && { ...current, [field.key]: value })
+                    }
+                  />
+                </Box>
+              ))}
+            {module.key === 'giveaways' && (
+              <Typography sx={{ gridColumn: '1/-1' }}>
+                {t('ux.giveawaySummary', {
+                  count: Number(form?.winnersCount ?? 1),
+                  groups: Array.isArray(form?.requiredChannels)
+                    ? form.requiredChannels.join(', ')
+                    : String(form?.requiredChannels || '—'),
+                })}
+              </Typography>
+            )}
+            {module.key === 'scheduler' && (
+              <Box sx={{ gridColumn: '1/-1' }}>
+                {Boolean(form?.scheduledAt) && (
+                  <Typography>
+                    {new Date(String(form?.scheduledAt)).toLocaleString(undefined, {
+                      dateStyle: 'full',
+                      timeStyle: 'short',
+                    })}{' '}
+                    · {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                  </Typography>
                 )}
-                {TEMPLATE_FIELD_KINDS[field.key] && (
-                  <Box sx={{ mb: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
-                    <TemplatePicker
-                      moduleKey={module.key}
-                      kind={TEMPLATE_FIELD_KINDS[field.key]}
-                      onPick={(payload) =>
-                        setForm((current) => ({
-                          ...(current ?? {}),
-                          [field.key]:
-                            typeof payload === 'string'
-                              ? payload
-                              : JSON.stringify(payload, null, 2),
-                        }))
-                      }
-                    />
-                  </Box>
-                )}
-                <CrudFormField
-                  botId={botId}
-                  field={field}
-                  value={form?.[field.key]}
-                  form={form}
-                  albumPreviewBase={editingId ? `/api${endpoint}/${editingId}/album` : undefined}
-                  onUploadBusyChange={setUploadBusy}
-                  onFormChange={(updates) =>
-                    setForm((current) => current && { ...current, ...updates })
-                  }
-                  onChange={(value) =>
-                    setForm((current) => current && { ...current, [field.key]: value })
-                  }
-                />
+                <Button aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
+                  {t('ux.attachAndButtons')}
+                </Button>
               </Box>
-            ))}
+            )}
           </Box>
         </DialogContent>
         <DialogActions>
@@ -979,7 +1056,7 @@ function CrudFormField({
         >
           {(field.options ?? []).map((option) => (
             <MenuItem key={option} value={option}>
-              {option}
+              {t('guide.options.' + field.key + '.' + option, { defaultValue: option })}
             </MenuItem>
           ))}
         </TextField>

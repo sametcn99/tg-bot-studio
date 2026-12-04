@@ -431,3 +431,26 @@ export function isFullyPositioned(graph: FlowGraph): boolean {
     graph.nodes.every((node) => node.x !== undefined && node.y !== undefined)
   );
 }
+
+/** The step editor can display one continuous conversation consisting of text and replies. */
+export function conversationSteps(graph: FlowGraph): FlowNode[] | null {
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  const steps: FlowNode[] = [];
+  const visited = new Set<string>();
+  let id: string | undefined = graph.start;
+  while (id) {
+    const node = byId.get(id);
+    if (
+      !node ||
+      visited.has(id) ||
+      !['input', 'message'].includes(node.type) ||
+      node.buttons?.length ||
+      node.mediaUrl
+    )
+      return null;
+    steps.push(node);
+    visited.add(id);
+    id = node.next;
+  }
+  return steps.length && steps.length === graph.nodes.length ? steps : null;
+}

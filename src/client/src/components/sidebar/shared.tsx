@@ -36,20 +36,6 @@ export const IS_MAC =
   typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.userAgent);
 
 /**
- * Normalizes text for accent/case-insensitive search (handles Turkish
- * dotted/dotless i so "modul" matches "Modül").
- * @param {string} value - Raw text.
- * @returns {string} Normalized text.
- */
-export function normalize(value: string): string {
-  return value
-    .toLocaleLowerCase('tr')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ı/g, 'i');
-}
-
-/**
  * Builds up to two initials from a display name.
  * @param {string} name - Display name.
  * @returns {string} Uppercase initials.

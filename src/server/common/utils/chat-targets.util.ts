@@ -10,7 +10,7 @@
  * The studio simulator feeds synthetic updates through these ids, so target
  * gates always let them pass — sandbox testing never requires targeting.
  */
-export const SIMULATOR_TELEGRAM_ID = 2_000_000_000;
+export const SIMULATOR_TELEGRAM_ID = -2_000_000_000;
 
 /** Reserved chat id representing the sandbox supergroup (int32-safe). */
 export const SIMULATOR_GROUP_ID = -100_200_000_000;

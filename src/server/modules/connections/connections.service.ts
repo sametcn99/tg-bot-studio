@@ -368,16 +368,13 @@ export class ConnectionsService implements OnApplicationBootstrap, OnApplication
         continue;
       }
 
-      await this.prisma.chatConnection.create({
-        data: {
-          botId,
-          chatId,
-          title,
-          type,
-          username,
-          isActive: group.isActive ? 1 : 0,
-          createdAt: new Date().toISOString(),
-        },
+      await this.connectionModel.addDiscoveredConnection({
+        botId,
+        chatId,
+        title,
+        type,
+        username,
+        isActive: group.isActive ? 1 : 0,
       });
     }
 

@@ -189,6 +189,7 @@ export class BotsController {
     @Body()
     body: {
       message: string;
+      flowId?: string;
       chatType?: 'private' | 'supergroup' | 'group';
       event?: 'message' | 'join' | 'leave' | 'chat_member';
     },
@@ -196,6 +197,7 @@ export class BotsController {
     return this.botsService.simulateMessage(id, body.message, {
       chatType: body.chatType,
       event: body.event,
+      flowId: body.flowId,
     });
   }
 

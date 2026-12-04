@@ -10,6 +10,7 @@ import {
   DialogTitle,
   IconButton,
   MenuItem,
+  Menu,
   Stack,
   Switch,
   Table,
@@ -34,6 +35,7 @@ import SyncIcon from '@mui/icons-material/Sync';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useBots } from '../context/BotContext';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { apiFetch } from '../services/api';
@@ -92,6 +94,8 @@ export default function ConnectionsPage({
 }): React.ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { bots } = useBots();
+  const username = bots.find((bot) => bot.id === botId)?.username;
   const [groupRestriction, setGroupRestriction] = useState('');
   useEffect(() => {
     const abort = new AbortController();
@@ -113,7 +117,7 @@ export default function ConnectionsPage({
 
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') === 'scan-accounts' ? 'scan-accounts' : 'chats';
-  const { connections, loading, refresh } = useConnections();
+  const { connections, loading, refresh, loadError } = useConnections();
   const { openDocs } = useModuleDocs();
   const [form, setForm] = useState<Record<string, string> | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -124,10 +128,13 @@ export default function ConnectionsPage({
   const [moduleEnabled, setModuleEnabled] = useState(false);
   const [moduleConfig, setModuleConfig] = useState<Record<string, unknown>>({});
   const theme = useTheme();
+  const [mobileActions, setMobileActions] = useState<{
+    anchor: HTMLElement;
+    row: ChatConnection;
+  } | null>(null);
   const compactDialogs = useMediaQuery(theme.breakpoints.down('sm'));
 
   useEffect(() => {
-    refresh(botId);
     apiFetch<Array<{ key: string; isEnabled: boolean; config: Record<string, unknown> }>>(
       `/api/bots/${botId}/modules`,
     )
@@ -304,17 +311,43 @@ export default function ConnectionsPage({
                   />
                 </Stack>
               </Tooltip>
-              <Button startIcon={<SyncIcon />} onClick={sync}>
-                {t('connections.sync')}
-              </Button>
-              <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
-                {t('actions.add')}
+              <Button variant="contained" startIcon={<SyncIcon />} onClick={sync}>
+                {t('guide.findGroups')}
               </Button>
             </Stack>
           ) : undefined
         }
       />
 
+      {tab === 'chats' &&
+        connections.some(
+          (row) =>
+            (row.type === 'group' || row.type === 'supergroup') && (row.is_active ?? row.isActive),
+        ) && (
+          <Button sx={{ mb: 2 }} onClick={() => navigate(`/bots/${botId}/m/welcome`)}>
+            {t('guide.welcome')}
+          </Button>
+        )}
+      {tab === 'chats' && (
+        <Box component="details" sx={{ mb: 2, '& summary': { cursor: 'pointer' } }}>
+          <summary>{t('features.permissions')}</summary>
+          <Typography variant="body2" sx={{ my: 1 }}>
+            {t('features.permissionsHint')}
+          </Typography>
+          {username && (
+            <Button
+              href={`https://t.me/${username}?startgroup=true`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t('guide.addInTelegram')}
+            </Button>
+          )}
+          <Button startIcon={<AddIcon />} onClick={openCreate}>
+            {t('features.manual')}
+          </Button>
+        </Box>
+      )}
       {status && (
         <Alert severity="success" sx={{ mb: 2 }} onClose={() => setStatus(null)}>
           {status}
@@ -342,6 +375,13 @@ export default function ConnectionsPage({
         <Card>
           {loading ? (
             <LoadingState label={t('common.loading')} />
+          ) : loadError ? (
+            <Alert
+              severity="error"
+              action={<Button onClick={() => void refresh(botId)}>{t('actions.refresh')}</Button>}
+            >
+              {t('ux.groupsFailed')}
+            </Alert>
           ) : (
             <>
               <TextField
@@ -364,7 +404,17 @@ export default function ConnectionsPage({
                     </MenuItem>
                   ))}
               </TextField>
-              <TableContainer sx={{ overflowX: 'auto' }}>
+              <TableContainer
+                sx={{
+                  '@media (max-width:599px)': {
+                    '& th:nth-of-type(2), & th:nth-of-type(3), & th:nth-of-type(4), & td:nth-of-type(2), & td:nth-of-type(3), & td:nth-of-type(4)':
+                      { display: 'none' },
+                    '& table': { tableLayout: 'fixed' },
+                    '& th:last-child': { width: 90 },
+                  },
+                  overflowX: 'auto',
+                }}
+              >
                 <Table
                   size="small"
                   aria-label={t('connections.recordsAria', { name: module.name })}
@@ -421,44 +471,55 @@ export default function ConnectionsPage({
                           />
                         </TableCell>
                         <TableCell align="right">
-                          <Tooltip title={t('nav.chatOverview')}>
-                            <IconButton
-                              size="small"
-                              aria-label={t('nav.chatOverview')}
-                              onClick={() => navigate(`/bots/${botId}/chats/${row.id}`)}
+                          {compactDialogs ? (
+                            <Button
+                              aria-label={row.title + ' · ' + t('common.actions')}
+                              onClick={(e) => setMobileActions({ anchor: e.currentTarget, row })}
                             >
-                              <ForumOutlinedIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title={t('connectionSettings.title', { title: row.title })}>
-                            <IconButton
-                              size="small"
-                              onClick={() =>
-                                navigate(`/bots/${botId}/connections/${row.id}/settings`)
-                              }
-                              aria-label={`${t('connectionSettings.title', { title: row.title })}`}
-                            >
-                              <SettingsIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title={t('actions.edit')}>
-                            <IconButton
-                              size="small"
-                              onClick={() => openEdit(row)}
-                              aria-label={`${t('actions.edit')} ${row.title}`}
-                            >
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title={t('actions.delete')}>
-                            <IconButton
-                              size="small"
-                              onClick={() => setDeleting(row)}
-                              aria-label={`${t('actions.delete')} ${row.title}`}
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
+                              {t('common.actions')}
+                            </Button>
+                          ) : (
+                            <>
+                              <Tooltip title={t('nav.chatOverview')}>
+                                <IconButton
+                                  size="small"
+                                  aria-label={t('nav.chatOverview')}
+                                  onClick={() => navigate(`/bots/${botId}/chats/${row.id}`)}
+                                >
+                                  <ForumOutlinedIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title={t('connectionSettings.title', { title: row.title })}>
+                                <IconButton
+                                  size="small"
+                                  onClick={() =>
+                                    navigate(`/bots/${botId}/connections/${row.id}/settings`)
+                                  }
+                                  aria-label={`${t('connectionSettings.title', { title: row.title })}`}
+                                >
+                                  <SettingsIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title={t('actions.edit')}>
+                                <IconButton
+                                  size="small"
+                                  onClick={() => openEdit(row)}
+                                  aria-label={`${t('actions.edit')} ${row.title}`}
+                                >
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title={t('actions.delete')}>
+                                <IconButton
+                                  size="small"
+                                  onClick={() => setDeleting(row)}
+                                  aria-label={`${t('actions.delete')} ${row.title}`}
+                                >
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -487,7 +548,16 @@ export default function ConnectionsPage({
                                 color: 'text.secondary',
                               }}
                             >
-                              {t('connections.emptyHint')}
+                              {t('guide.groupSteps')}
+                              {username && (
+                                <Button
+                                  href={`https://t.me/${username}?startgroup=true`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  {t('guide.addInTelegram')}
+                                </Button>
+                              )}
                             </Typography>
                           </Stack>
                         </TableCell>
@@ -496,6 +566,42 @@ export default function ConnectionsPage({
                   </TableBody>
                 </Table>
               </TableContainer>
+              <Menu
+                open={Boolean(mobileActions)}
+                anchorEl={mobileActions?.anchor}
+                onClose={() => setMobileActions(null)}
+              >
+                {mobileActions &&
+                  [
+                    [
+                      t('nav.chatOverview'),
+                      () => navigate('/bots/' + botId + '/chats/' + mobileActions.row.id),
+                    ],
+                    [
+                      t('connectionSettings.title', { title: mobileActions.row.title }),
+                      () =>
+                        navigate(
+                          '/bots/' + botId + '/connections/' + mobileActions.row.id + '/settings',
+                        ),
+                    ],
+                    [t('actions.edit'), () => openEdit(mobileActions.row)],
+                    [
+                      t(mobileActions.row.is_active ? 'status.disabled' : 'status.enabled'),
+                      () => toggleActive(mobileActions.row),
+                    ],
+                    [t('actions.delete'), () => setDeleting(mobileActions.row)],
+                  ].map(([name, fn]) => (
+                    <MenuItem
+                      key={String(name)}
+                      onClick={() => {
+                        if (typeof fn === 'function') fn();
+                        setMobileActions(null);
+                      }}
+                    >
+                      {String(name)}
+                    </MenuItem>
+                  ))}
+              </Menu>
             </>
           )}
         </Card>

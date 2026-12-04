@@ -71,16 +71,8 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   });
 
   if (response.status === 401) {
-    // Tear down and redirect only when the request was actually
-    // authenticated; anonymous calls (login page) simply fail, otherwise
-    // the redirect re-triggers forever and reload-loops the page.
-    if (token) {
-      setToken(null);
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
-      }
-    }
-    throw new ApiError('Session expired', 401);
+    if (!path.startsWith('/api/auth/')) window.dispatchEvent(new Event('studio-session-expired'));
+    throw new ApiError('Session expired', 401, 'SESSION_EXPIRED');
   }
 
   const payload = (await response.json().catch(() => ({}))) as {

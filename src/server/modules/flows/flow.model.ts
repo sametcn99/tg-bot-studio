@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import type { Flow, FlowState } from '@prisma/client';
+import { ConflictException, Injectable } from '@nestjs/common';
+import type { Flow, FlowState, Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import type { FlowGraph } from './flow.entity';
 
@@ -66,6 +66,31 @@ export class FlowModel {
   /**
    * Creates a flow.
    */
+  private async checkTrigger(
+    tx: Prisma.TransactionClient,
+    botId: string,
+    name: string,
+    type: string,
+    value: string,
+    except?: string,
+  ) {
+    const trigger = type === 'start' ? '/start' : value.trim().toLowerCase();
+    const existing = await tx.flow.findMany({
+      where: { botId, isActive: 1, ...(except ? { id: { not: except } } : {}) },
+      select: { name: true, triggerType: true, triggerValue: true },
+    });
+    const conflict = existing.find(
+      (f) =>
+        (f.triggerType === type ||
+          [type, f.triggerType].every((t) => t === 'start' || t === 'command')) &&
+        (f.triggerType === 'start' ? '/start' : f.triggerValue.trim().toLowerCase()) === trigger,
+    );
+    if (conflict)
+      throw new ConflictException({
+        code: 'FLOW_TRIGGER_CONFLICT',
+        message: JSON.stringify([name, conflict.name, trigger]),
+      });
+  }
   async create(data: {
     botId: string;
     name: string;
@@ -74,16 +99,31 @@ export class FlowModel {
     graphJson: string;
   }): Promise<Flow> {
     const now = new Date().toISOString();
-    return this.prisma.flow.create({ data: { ...data, createdAt: now, updatedAt: now } });
+    return this.prisma.$transaction(async (tx) => {
+      await this.checkTrigger(tx, data.botId, data.name, data.triggerType, data.triggerValue);
+      return tx.flow.create({ data: { ...data, createdAt: now, updatedAt: now } });
+    });
   }
 
   /**
    * Updates flow definition fields.
    */
   async update(botId: string, id: string, data: Partial<Flow>): Promise<Flow> {
-    return this.prisma.flow.update({
-      where: { id },
-      data: { ...data, updatedAt: new Date().toISOString() },
+    return this.prisma.$transaction(async (tx) => {
+      const old = await tx.flow.findFirstOrThrow({ where: { botId, id } });
+      if ((data.isActive ?? old.isActive) === 1)
+        await this.checkTrigger(
+          tx,
+          botId,
+          data.name ?? old.name,
+          data.triggerType ?? old.triggerType,
+          data.triggerValue ?? old.triggerValue,
+          id,
+        );
+      return tx.flow.update({
+        where: { id },
+        data: { ...data, updatedAt: new Date().toISOString() },
+      });
     });
   }
 
@@ -143,9 +183,7 @@ export class FlowModel {
    * Removes the session of a user inside a flow.
    */
   async clearState(flowId: string, telegramId: bigint): Promise<void> {
-    await this.prisma.flowState
-      .delete({ where: { flowId_telegramId: { flowId, telegramId } } })
-      .catch(() => undefined);
+    await this.prisma.flowState.deleteMany({ where: { flowId, telegramId } });
   }
 
   /**

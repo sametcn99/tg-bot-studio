@@ -180,21 +180,29 @@ export default function UsersCrmPage({
           <Stack direction="row" spacing={1}>
             <Button
               size="small"
+              disabled={loading || searchInput.trim() !== search || !usersPage.total}
               startIcon={<DownloadIcon />}
               onClick={() =>
-                void apiDownload(`/api/bots/${botId}/users/export/csv`, 'audience.csv')
+                void apiDownload(
+                  `/api/bots/${botId}/users/export/csv?${queryParams}`,
+                  'audience.csv',
+                ).catch((err) => setError(localizedErrorMessage(err)))
               }
             >
-              CSV
+              {t('ux.exportScope', { count: usersPage.total, format: 'CSV' })}
             </Button>
             <Button
               size="small"
+              disabled={loading || searchInput.trim() !== search || !usersPage.total}
               startIcon={<DownloadIcon />}
               onClick={() =>
-                void apiDownload(`/api/bots/${botId}/users/export/json`, 'audience.json')
+                void apiDownload(
+                  `/api/bots/${botId}/users/export/json?${queryParams}`,
+                  'audience.json',
+                ).catch((err) => setError(localizedErrorMessage(err)))
               }
             >
-              JSON
+              {t('ux.exportScope', { count: usersPage.total, format: 'JSON' })}
             </Button>
           </Stack>
         }
@@ -368,6 +376,11 @@ export default function UsersCrmPage({
               </Table>
             </TableContainer>
             <TablePagination
+              labelRowsPerPage={t('guide.rows')}
+              labelDisplayedRows={({ from, to, count }) =>
+                count === 0 ? t('ux.emptyRows') : t('ux.pageRows', { from, to, count })
+              }
+              getItemAriaLabel={(type) => t('ux.page.' + type)}
               component="div"
               count={usersPage.total}
               page={page}

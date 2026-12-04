@@ -15,10 +15,10 @@ import { alpha } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import SearchIcon from '@mui/icons-material/Search';
-import { modulesByCategory } from '../../registry/modules';
-import { localizedCategory, useLocalizedModules } from '../../registry/localize';
+import type { ModuleEntry } from '../../registry/modules';
+import { matchesFeature, featurePath } from '../../registry/featureNavigation';
 import { moduleIcon } from '../ModuleIcons';
-import { categorySlug, itemSx, normalize, RailTooltip, sectionLabelSx } from './shared';
+import { categorySlug, itemSx, RailTooltip, sectionLabelSx } from './shared';
 
 /**
  * Router-linked sidebar item with an accent indicator for the active page.
@@ -143,26 +143,24 @@ export function SectionLabel({
  */
 export function ModuleNavSections({
   botId,
+  groups,
   activeModuleKey,
   query,
   collapsed,
   onNavigate,
 }: {
   botId: string;
+  groups: [string, ModuleEntry[]][];
   activeModuleKey: string | null;
   query: string;
   collapsed: boolean;
   onNavigate?: () => void;
 }): React.ReactElement {
   const { t, i18n } = useTranslation();
-  const localizedModules = useLocalizedModules();
-  const byKey = useMemo(
-    () => new Map(localizedModules.map((module) => [module.key, module])),
-    [localizedModules],
+  // Keep the initial menu short. The current category and search results expand automatically.
+  const [closed, setClosed] = useState<Set<string>>(
+    () => new Set(groups.map(([category]) => category)),
   );
-  const groups = useMemo(() => modulesByCategory(), []);
-  // Categories start expanded; users can collapse any section manually.
-  const [closed, setClosed] = useState<Set<string>>(() => new Set());
 
   // Auto-expand the section owning the active module (including on later navigations).
   useEffect(() => {
@@ -180,24 +178,17 @@ export function ModuleNavSections({
     }
   }, [activeModuleKey, groups]);
 
-  const needle = normalize(query.trim());
-  const visibleGroups = useMemo(() => {
-    if (!needle) return groups;
-    return groups
-      .map(([category, modules]): [string, typeof modules] => [
-        category,
-        modules.filter((module) => {
-          const localized = byKey.get(module.key);
-          const haystack = normalize(
-            [module.key, module.name, localized?.name ?? '', localized?.description ?? ''].join(
-              ' ',
-            ),
-          );
-          return haystack.includes(needle);
-        }),
-      ])
-      .filter(([, modules]) => modules.length > 0);
-  }, [groups, needle, byKey]);
+  const needle = query.trim();
+  const visibleGroups = useMemo(
+    () =>
+      groups
+        .map(([section, entries]): [string, ModuleEntry[]] => [
+          section,
+          entries.filter((entry) => matchesFeature(entry, needle)),
+        ])
+        .filter(([, entries]) => entries.length > 0),
+    [groups, needle],
+  );
 
   /**
    * Toggles one category section.
@@ -236,7 +227,7 @@ export function ModuleNavSections({
   return (
     <Box>
       {visibleGroups.map(([category, modules]) => {
-        const categoryLabel = localizedCategory(t, category);
+        const categoryLabel = t('features.groups.' + category);
         const open = collapsed || Boolean(needle) || !closed.has(category);
         const containsActive = modules.some((module) => module.key === activeModuleKey);
         const list = (
@@ -246,9 +237,9 @@ export function ModuleNavSections({
               return (
                 <NavItem
                   key={module.key}
-                  to={`/bots/${botId}/m/${module.key}`}
+                  to={featurePath(botId, module.key)}
                   icon={<Icon />}
-                  label={byKey.get(module.key)?.name ?? module.name}
+                  label={module.name}
                   selected={activeModuleKey === module.key}
                   collapsed={collapsed}
                   onNavigate={onNavigate}

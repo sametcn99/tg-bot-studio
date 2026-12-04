@@ -1,3 +1,4 @@
+import { useBots } from '../context/BotContext';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
@@ -55,6 +56,8 @@ interface FedBanRow {
  */
 export default function FederationManager({ botId }: { botId: string }): React.ReactElement {
   const { t } = useTranslation();
+  const { bots } = useBots();
+  const username = bots.find((b) => b.id === botId)?.username;
   const banImport = useFileImport();
   const [feds, setFeds] = useState<FedSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -160,7 +163,27 @@ export default function FederationManager({ botId }: { botId: string }): React.R
               color: 'text.secondary',
             }}
           >
-            {t('federation.managerEmpty')}
+            {t('federation.managerEmpty')}{' '}
+            {username && (
+              <Button
+                component="a"
+                target="_blank"
+                rel="noreferrer"
+                href={'https://t.me/' + username}
+              >
+                {t('ux.privateChat')}
+              </Button>
+            )}{' '}
+            <code>/newfed MyGroup</code>{' '}
+            <Button
+              onClick={() =>
+                navigator.clipboard
+                  .writeText('/newfed MyGroup')
+                  .catch(() => setError(t('ux.copyManually')))
+              }
+            >
+              {t('ux.copyCommand')}
+            </Button>
           </Typography>
         )}
 

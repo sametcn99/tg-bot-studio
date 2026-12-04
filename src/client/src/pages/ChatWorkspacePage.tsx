@@ -8,10 +8,12 @@ import {
   LinearProgress,
   Stack,
   Typography,
+  TextField,
 } from '@mui/material';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useChatWorkspace } from '../context/ChatWorkspaceContext';
+import { matchesFeature } from '../registry/featureNavigation';
 import { useLocalizedModules } from '../registry/localize';
 import { ChatModuleConfigsSection } from '../components/ChatModuleConfigsSection';
 import AchievementEditor from '../components/AchievementEditor';
@@ -25,6 +27,7 @@ export default function ChatWorkspacePage() {
   const { botId, connection, moduleKey, modules, error, refresh, connectionsLoading } =
     useChatWorkspace();
   const definitions = useLocalizedModules();
+  const [search, setSearch] = useState('');
   const [pending, setPending] = useState('');
   const [actionError, setActionError] = useState('');
   if (!botId) return null;
@@ -68,7 +71,12 @@ export default function ChatWorkspacePage() {
     }
   }
 
-  const rows = adding ? modules.filter((module) => !module.active) : active;
+  const rows = adding
+    ? modules.filter((row) => {
+        const entry = definitions.find((item) => item.key === row.key);
+        return !row.active && entry && matchesFeature(entry, search);
+      })
+    : active;
   return (
     <Stack spacing={2}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
@@ -113,9 +121,23 @@ export default function ChatWorkspacePage() {
               </Button>
             </Box>
           )}
+          {adding && (
+            <TextField
+              size="small"
+              label={t('features.searchLabel')}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          )}
           {rows.length === 0 && (
             <Typography color="text.secondary">
-              {t(adding ? 'nav.chatCatalogEmpty' : 'nav.chatModulesEmpty')}
+              {t(
+                adding
+                  ? search.trim()
+                    ? 'modules.noResults'
+                    : 'nav.chatCatalogEmpty'
+                  : 'nav.chatModulesEmpty',
+              )}
             </Typography>
           )}
           {rows.map((row) => {

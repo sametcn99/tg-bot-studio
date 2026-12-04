@@ -208,6 +208,11 @@ export default function DataTable<T extends Record<string, any>>({
           </TableBody>
         </Table>
         <TablePagination
+          labelRowsPerPage={t('guide.rows')}
+          labelDisplayedRows={({ from, to, count }) =>
+            count === 0 ? t('ux.emptyRows') : t('ux.pageRows', { from, to, count })
+          }
+          getItemAriaLabel={(type) => t('ux.page.' + type)}
           rowsPerPageOptions={rowsPerPageOptions}
           component="div"
           count={sortedRows.length}

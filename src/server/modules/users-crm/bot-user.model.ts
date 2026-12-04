@@ -58,6 +58,7 @@ export class BotUserModel {
     botId: string,
     data: {
       telegramId: number | bigint;
+      isSimulated?: boolean;
       username?: string | null;
       firstName?: string | null;
       lastName?: string | null;
@@ -76,6 +77,7 @@ export class BotUserModel {
           create: {
             botId,
             telegramId,
+            isSimulated: data.isSimulated ?? false,
             username: data.username ?? null,
             firstName: data.firstName ?? null,
             lastName: data.lastName ?? null,
@@ -85,6 +87,7 @@ export class BotUserModel {
             lastSeenAt: now,
           },
           update: {
+            isSimulated: data.isSimulated ?? false,
             username: data.username ?? undefined,
             firstName: data.firstName ?? undefined,
             lastName: data.lastName ?? undefined,
@@ -249,7 +252,7 @@ export class BotUserModel {
    */
   async listUsers(botId: string, limit = 2000): Promise<BotUserEntity[]> {
     const rows = await this.prisma.botUser.findMany({
-      where: { botId },
+      where: { botId, isSimulated: false },
       orderBy: { lastSeenAt: 'desc' },
       take: limit,
     });
@@ -264,18 +267,8 @@ export class BotUserModel {
    * @param {object} query - Page/pageSize (max 200) plus optional search/tag.
    * @returns {Promise<{items: BotUserEntity[]; total: number; page: number; pageSize: number}>} One page plus total count.
    */
-  async listUsersPage(
-    botId: string,
-    query: { search?: string; tag?: string; page?: number; pageSize?: number },
-  ): Promise<{
-    items: BotUserEntity[];
-    total: number;
-    page: number;
-    pageSize: number;
-  }> {
-    const page = Math.max(1, Math.floor(Number(query.page ?? 1)) || 1);
-    const pageSize = Math.min(200, Math.max(1, Math.floor(Number(query.pageSize ?? 50)) || 50));
-    const where: Record<string, unknown> = { botId };
+  private filteredUsers(botId: string, query: { search?: string; tag?: string }) {
+    const where: Record<string, unknown> = { botId, isSimulated: false };
 
     const search = String(query.search ?? '').trim();
     if (search) {
@@ -292,6 +285,29 @@ export class BotUserModel {
       where.tagsJson = { contains: `"${tag.replace(/"/g, '')}"` };
     }
 
+    return where;
+  }
+
+  async exportUsers(botId: string, query: { search?: string; tag?: string }) {
+    const rows = await this.prisma.botUser.findMany({
+      where: this.filteredUsers(botId, query),
+      orderBy: { lastSeenAt: 'desc' },
+    });
+    return rows.map((row) => this.toEntity(row));
+  }
+
+  async listUsersPage(
+    botId: string,
+    query: { search?: string; tag?: string; page?: number; pageSize?: number },
+  ): Promise<{
+    items: BotUserEntity[];
+    total: number;
+    page: number;
+    pageSize: number;
+  }> {
+    const page = Math.max(1, Math.floor(Number(query.page ?? 1)) || 1);
+    const pageSize = Math.min(200, Math.max(1, Math.floor(Number(query.pageSize ?? 50)) || 50));
+    const where = this.filteredUsers(botId, query);
     const [rows, total] = await Promise.all([
       this.prisma.botUser.findMany({
         where: where as never,
@@ -339,7 +355,7 @@ export class BotUserModel {
     }>
   > {
     const rows = await this.prisma.botUser.findMany({
-      where: { botId, points: { gt: 0 } },
+      where: { botId, isSimulated: false, points: { gt: 0 } },
       orderBy: { points: 'desc' },
       take: limit,
       select: {

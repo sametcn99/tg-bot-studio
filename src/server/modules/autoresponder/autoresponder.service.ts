@@ -109,7 +109,10 @@ export class AutoresponderService {
     const upload = !hasAlbum && uploadId ? await this.uploads.claimAttachment(uploadId) : undefined;
     const item = await this.autoresponderModel.create({
       botId,
-      command: normalizeTriggerList(data.command),
+      command:
+        (data.matchMode ?? data.match_mode) === 'literal'
+          ? String(data.command ?? '').trim()
+          : normalizeTriggerList(data.command),
       responseText: String(data.responseText ?? data.response_text ?? ''),
       mediaUrl: hasAlbum
         ? null
@@ -170,7 +173,12 @@ export class AutoresponderService {
         : getUploadId(typeof mediaUrl === 'string' ? mediaUrl : null);
     const upload = !hasAlbum && uploadId ? await this.uploads.claimAttachment(uploadId) : undefined;
     const updated = await this.autoresponderModel.update(id, {
-      command: data.command !== undefined ? normalizeTriggerList(data.command) : existing.command,
+      command:
+        data.command !== undefined
+          ? (data.matchMode ?? data.match_mode ?? existing.matchMode) === 'literal'
+            ? String(data.command).trim()
+            : normalizeTriggerList(data.command)
+          : existing.command,
       responseText:
         data.responseText !== undefined
           ? String(data.responseText)

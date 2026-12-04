@@ -249,20 +249,25 @@ export default function WebhooksPage({
                   value={outForm.url}
                   onChange={(event) => setOutForm({ ...outForm, url: event.target.value })}
                 />
-                <TextField
-                  label={t('webhooks.signingSecret')}
-                  size="small"
-                  value={outForm.secret}
-                  onChange={(event) => setOutForm({ ...outForm, secret: event.target.value })}
-                  helperText={t('webhooks.signingSecretHelp')}
-                />
-                <TextField
-                  label={t('webhooks.eventsLabel')}
-                  size="small"
-                  value={outForm.events}
-                  onChange={(event) => setOutForm({ ...outForm, events: event.target.value })}
-                  helperText={t('webhooks.eventsHelp')}
-                />
+                <details>
+                  <summary>{t('guide.moreSettings')}</summary>
+                  <Stack spacing={2}>
+                    <TextField
+                      label={t('webhooks.signingSecret')}
+                      size="small"
+                      value={outForm.secret}
+                      onChange={(event) => setOutForm({ ...outForm, secret: event.target.value })}
+                      helperText={t('webhooks.signingSecretHelp')}
+                    />
+                    <TextField
+                      label={t('webhooks.eventsLabel')}
+                      size="small"
+                      value={outForm.events}
+                      onChange={(event) => setOutForm({ ...outForm, events: event.target.value })}
+                      helperText={t('webhooks.eventsHelp')}
+                    />
+                  </Stack>
+                </details>
                 <Box>
                   <Typography
                     variant="caption"
@@ -279,7 +284,7 @@ export default function WebhooksPage({
                       <Chip
                         key={evt}
                         size="small"
-                        label={evt}
+                        label={t('ux.events.' + evt, { defaultValue: evt })}
                         clickable
                         onClick={() => toggleEvent(evt)}
                         color={outForm.events.includes(evt) ? 'primary' : 'default'}
@@ -324,7 +329,11 @@ export default function WebhooksPage({
                         ) : (
                           <Stack direction="row" spacing={0.5}>
                             {endpoint.events.map((event) => (
-                              <Chip key={event} size="small" label={event} />
+                              <Chip
+                                key={event}
+                                size="small"
+                                label={t('ux.events.' + event, { defaultValue: event })}
+                              />
                             ))}
                           </Stack>
                         )}

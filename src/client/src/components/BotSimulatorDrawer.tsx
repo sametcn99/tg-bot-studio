@@ -27,7 +27,6 @@ import { BotPortrait } from './BotPortrait';
 import { apiFetch } from '../services/api';
 import { useBots } from '../context/BotContext';
 import { onSimulatorRequest } from '../utils/simulatorBus';
-import { markSimulatorUsed } from './OnboardingChecklist';
 
 interface SimMessage {
   id: string;
@@ -39,10 +38,28 @@ interface SimMessage {
 }
 
 export default function BotSimulatorDrawer(): React.ReactElement {
+  const { activeBot } = useBots();
+  const [histories, setHistories] = useState<Record<string, SimMessage[]>>({});
+  return (
+    <SimulatorSession
+      key={activeBot?.id}
+      history={histories[activeBot?.id ?? '']}
+      setHistories={setHistories}
+    />
+  );
+}
+
+function SimulatorSession({
+  history,
+  setHistories,
+}: {
+  history?: SimMessage[];
+  setHistories: React.Dispatch<React.SetStateAction<Record<string, SimMessage[]>>>;
+}): React.ReactElement {
   const { t } = useTranslation();
   const { activeBot } = useBots();
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<SimMessage[]>([
+  const [welcome] = useState<SimMessage[]>(() => [
     {
       id: 'welcome',
       sender: 'bot',
@@ -50,6 +67,15 @@ export default function BotSimulatorDrawer(): React.ReactElement {
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
+  const messages = history ?? welcome;
+  const setMessages = (update: React.SetStateAction<SimMessage[]>) => {
+    if (!activeBot) return;
+    const key = activeBot.id;
+    setHistories((previous) => ({
+      ...previous,
+      [key]: typeof update === 'function' ? update(previous[key] ?? welcome) : update,
+    }));
+  };
   const [input, setInput] = useState('');
   /** Simulated surface: private chat or the sandbox supergroup. */
   const [surface, setSurface] = useState<'private' | 'supergroup'>('private');
@@ -93,6 +119,7 @@ export default function BotSimulatorDrawer(): React.ReactElement {
     try {
       const res = await apiFetch<{
         text: string;
+        unmatched?: boolean;
         mediaUrl?: string | null;
         buttons?: Array<{ text: string; url?: string; callback_data?: string }>;
       }>(`/api/bots/${activeBot.id}/simulator/send`, {
@@ -103,13 +130,12 @@ export default function BotSimulatorDrawer(): React.ReactElement {
       const botMsg: SimMessage = {
         id: `b_${Date.now()}`,
         sender: 'bot',
-        text: res.text,
+        text: res.unmatched ? t('features.noReply') : res.text,
         mediaUrl: res.mediaUrl,
         buttons: res.buttons,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, botMsg]);
-      markSimulatorUsed();
     } catch (err: unknown) {
       const errorMsg: SimMessage = {
         id: `err_${Date.now()}`,
@@ -137,21 +163,32 @@ export default function BotSimulatorDrawer(): React.ReactElement {
     if (!activeBot || loading) return;
     setLoading(true);
     try {
-      const res = await apiFetch<{ text: string }>(`/api/bots/${activeBot.id}/simulator/send`, {
-        method: 'POST',
-        body: JSON.stringify({ message: '', chatType: 'supergroup', event }),
-      });
+      const res = await apiFetch<{ text: string; unmatched?: boolean }>(
+        `/api/bots/${activeBot.id}/simulator/send`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ message: '', chatType: 'supergroup', event }),
+        },
+      );
       setMessages((prev) => [
         ...prev,
         {
           id: `e_${Date.now()}`,
           sender: 'bot',
-          text: res.text,
+          text: res.unmatched ? t('features.noReply') : res.text,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
-    } catch {
-      // Sandbox event failures are non-fatal in the drawer.
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: 'err_' + Date.now(),
+          sender: 'bot',
+          text: t('simulator.error', { message: err instanceof Error ? err.message : String(err) }),
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
     } finally {
       setLoading(false);
     }
@@ -184,6 +221,7 @@ export default function BotSimulatorDrawer(): React.ReactElement {
       try {
         const res = await apiFetch<{
           text: string;
+          unmatched?: boolean;
           mediaUrl?: string | null;
           buttons?: Array<{ text: string; url?: string; callback_data?: string }>;
         }>(`/api/bots/${activeBot.id}/simulator/callback`, {
@@ -195,7 +233,7 @@ export default function BotSimulatorDrawer(): React.ReactElement {
           {
             id: `b_${Date.now()}`,
             sender: 'bot',
-            text: res.text,
+            text: res.unmatched ? t('features.noReply') : res.text,
             mediaUrl: res.mediaUrl,
             buttons: res.buttons,
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -299,11 +337,11 @@ export default function BotSimulatorDrawer(): React.ReactElement {
           </Stack>
           <Stack direction="row" spacing={0.5}>
             <Tooltip title={t('simulator.clear')}>
-              <IconButton size="small" onClick={handleClear}>
+              <IconButton size="small" aria-label={t('simulator.clear')} onClick={handleClear}>
                 <DeleteSweepIcon fontSize="small" />
               </IconButton>
             </Tooltip>
-            <IconButton size="small" onClick={() => setOpen(false)}>
+            <IconButton size="small" aria-label={t('actions.close')} onClick={() => setOpen(false)}>
               <CloseIcon fontSize="small" />
             </IconButton>
           </Stack>

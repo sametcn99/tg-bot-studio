@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -33,7 +33,6 @@ import { useSnackbar } from '../context/SnackbarContext';
 import StatusDot from '../components/StatusDot';
 import PageHeader from '../components/PageHeader';
 import OnboardingChecklist from '../components/OnboardingChecklist';
-import { EmptyState } from '../components/Feedback';
 
 /**
  * Global studio overview: high-density table and cards of every registered
@@ -43,7 +42,7 @@ import { EmptyState } from '../components/Feedback';
  */
 export default function BotsOverviewPage(): React.ReactElement {
   const { t } = useTranslation();
-  const { bots, refresh } = useBots();
+  const { bots, refresh, setActiveBotId, loading, error } = useBots();
   const navigate = useNavigate();
   const [wizardOpen, setWizardOpen] = useState(false);
 
@@ -59,25 +58,15 @@ export default function BotsOverviewPage(): React.ReactElement {
         }
       />
 
-      {bots.length === 0 ? (
-        <>
-          <OnboardingChecklist />
-          <Card>
-            <EmptyState
-              message={t('bots.empty')}
-              action={
-                <Button
-                  variant="contained"
-                  startIcon={<AddIcon />}
-                  onClick={() => setWizardOpen(true)}
-                >
-                  {t('bots.addTitle')}
-                </Button>
-              }
-            />
-          </Card>
-        </>
-      ) : (
+      {error && (
+        <Alert severity="error" action={<Button onClick={refresh}>{t('actions.refresh')}</Button>}>
+          {error}
+        </Alert>
+      )}
+      {!error && (!loading || bots.length > 0) && (
+        <OnboardingChecklist onAdd={() => setWizardOpen(true)} />
+      )}
+      {bots.length > 0 && (
         <>
           <Card sx={{ mb: 3, display: { xs: 'none', md: 'block' } }}>
             <TableContainer sx={{ overflowX: 'auto' }}>
@@ -102,6 +91,9 @@ export default function BotsOverviewPage(): React.ReactElement {
                     >
                       <TableCell>
                         <Typography
+                          component={Link}
+                          to={`/bots/${bot.id}`}
+                          onClick={(event) => event.stopPropagation()}
                           variant="body2"
                           sx={{
                             fontWeight: 600,
@@ -171,7 +163,17 @@ export default function BotsOverviewPage(): React.ReactElement {
         </>
       )}
 
-      <AddBotWizard open={wizardOpen} onClose={() => setWizardOpen(false)} onCreated={refresh} />
+      {wizardOpen && (
+        <AddBotWizard
+          open
+          onClose={() => setWizardOpen(false)}
+          onCreated={(id) => {
+            setActiveBotId(id);
+            refresh();
+            navigate(`/bots/${id}/reply`);
+          }}
+        />
+      )}
     </Box>
   );
 }
@@ -192,7 +194,7 @@ function AddBotWizard({
 }: {
   open: boolean;
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (id: string) => void;
 }): React.ReactElement {
   const { t } = useTranslation();
   const { showError } = useSnackbar();
@@ -221,7 +223,7 @@ function AddBotWizard({
       if (result.ok && result.bot) {
         setValidated(`@${result.bot.username}`);
       } else {
-        setError(result.description ?? t('bots.tokenRejected'));
+        setError(t('ux.keyRejected'));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t('bots.validationFailed'));
@@ -240,7 +242,7 @@ function AddBotWizard({
     setBusy(true);
     setError(null);
     try {
-      const created = await apiFetch<{ id: number }>('/api/bots', {
+      const created = await apiFetch<{ id: string }>('/api/bots', {
         method: 'POST',
         body: JSON.stringify({ token, name }),
       });
@@ -255,7 +257,7 @@ function AddBotWizard({
           );
         });
       }
-      onCreated();
+      onCreated(created.id);
       onClose();
       setToken('');
       setName('');
@@ -271,7 +273,7 @@ function AddBotWizard({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={busy ? undefined : onClose}
       maxWidth="sm"
       fullWidth
       fullScreen={fullScreen}
@@ -280,11 +282,29 @@ function AddBotWizard({
       <DialogTitle id="add-bot-dialog-title">{t('bots.addTitle')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
+          <Typography>{t('guide.connectHint')}</Typography>
+          <details>
+            <summary>{t('guide.newBot')}</summary>
+            <Box component="ol" sx={{ my: 1, pl: 3 }}>
+              {['openFather', 'nameBot', 'returnWithKey'].map((key) => (
+                <li key={key}>
+                  <Typography variant="body2">{t('features.' + key)}</Typography>
+                </li>
+              ))}
+            </Box>
+            <Button href="https://t.me/BotFather" target="_blank" rel="noreferrer">
+              {t('guide.openBotFather')}
+            </Button>
+          </details>
           <TextField
             label={t('bots.token')}
+            type="password"
+            disabled={busy}
+            autoComplete="off"
             value={token}
             onChange={(event) => {
-              setToken(event.target.value);
+              setToken(event.target.value.trim());
+              setError(null);
               setValidated(null);
             }}
             fullWidth
@@ -329,9 +349,11 @@ function AddBotWizard({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('actions.cancel')}</Button>
+        <Button disabled={busy} onClick={onClose}>
+          {t('actions.cancel')}
+        </Button>
         <Button variant="contained" disabled={!validated || busy} onClick={() => void create()}>
-          {t('actions.create')}
+          {t('guide.connect')}
         </Button>
       </DialogActions>
     </Dialog>

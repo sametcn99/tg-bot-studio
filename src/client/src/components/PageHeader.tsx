@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Box, Button, IconButton, Stack, Typography } from '@mui/material';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined';
@@ -31,6 +32,7 @@ export default function PageHeader({
   onBack?: () => void;
   backIcon?: React.ReactNode;
 }): React.ReactElement {
+  const { t } = useTranslation();
   return (
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
@@ -85,7 +87,7 @@ export default function PageHeader({
         {actions}
         {onDocs ? (
           <Button size="small" variant="outlined" startIcon={<HelpOutlineIcon />} onClick={onDocs}>
-            Docs
+            {t('common.help')}
           </Button>
         ) : null}
       </Stack>

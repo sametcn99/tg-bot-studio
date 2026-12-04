@@ -21,7 +21,8 @@
         "Das Entfernen einer Verbindung wirft den Bot nie raus; es entfernt nur die Studio-Verknüpfung.",
         "Zur Erkennung muss der Bot aus einem Chat mindestens ein Update erhalten haben; Kanäle brauchen Veröffentlichungsrechte, Gruppen nur Mitgliedschaft."
       ]
-    }
+    },
+    "searchTerms": "Chat-Verbindungen"
   },
   "start-menu": {
     "name": "Startmenü",
@@ -97,7 +98,8 @@
       "order_index": "Reihenfolge",
       "click_count": "Klicks",
       "is_active": "Aktiv"
-    }
+    },
+    "searchTerms": "Startmenü"
   },
   "scheduler": {
     "name": "Kanal-Post-Scheduler",
@@ -154,7 +156,8 @@
       "media_url": "Anhang",
       "scheduled_at": "Geplant um",
       "status": "Status"
-    }
+    },
+    "searchTerms": "Kanal-Post-Scheduler"
   },
   "support": {
     "name": "Support-Desk (Livegram)",
@@ -189,7 +192,8 @@
       "autoReplyThrottleMinutes": {
         "label": "Autoantwort-Drossel (Minuten)"
       }
-    }
+    },
+    "searchTerms": "Support-Desk (Livegram)"
   },
   "business": {
     "name": "Business-Sekretär",
@@ -220,7 +224,8 @@
       "autoReplyText": {
         "label": "Autoantwort-Text"
       }
-    }
+    },
+    "searchTerms": "Business-Sekretär"
   },
   "drip": {
     "name": "Drip-Sequenzen",
@@ -260,11 +265,12 @@
       "name": "Kampagne",
       "subscribers": "Abonnenten",
       "is_active": "Aktiv"
-    }
+    },
+    "searchTerms": "Drip-Sequenzen"
   },
   "broadcast": {
-    "name": "Broadcast-Engine",
-    "description": "Gefilterte Massennachrichten mit 429-bewusstem Rate-Limiting.",
+    "name": "Mitteilung senden",
+    "description": "Sende eine Nachricht an alle Abonnenten oder eine ausgewählte Zielgruppe.",
     "docs": {
       "overview": [
         "Sende Ankündigungen an alle, ein Sprachsegment oder kürzlich aktive Nutzer.",
@@ -283,7 +289,8 @@
         "Nutzer, die den Bot blockiert haben, zählen als Fehler und werden künftig nicht mehr angeschrieben.",
         "Broadcasts zielen auf Private-Chat-Abonnenten; in Gruppen zu posten ist Sache des Schedulers."
       ]
-    }
+    },
+    "searchTerms": "Mitteilung senden Rundnachricht an alle senden"
   },
   "crm": {
     "name": "Zielgruppen-CRM",
@@ -305,7 +312,8 @@
         "Die hier angezeigten Punkte speisen die Empfehlungs- und Gamification-Module.",
         "Gelöschte Profile erscheinen automatisch wieder, sobald der Nutzer dem Bot schreibt."
       ]
-    }
+    },
+    "searchTerms": "Zielgruppen-CRM Abonnentenliste Kontakte"
   },
   "welcome": {
     "name": "Gruppen-Willkommen & Abschied",
@@ -370,7 +378,8 @@
         "Auto-Löschen akzeptiert 15 Sekunden bis zu einer Stunde.",
         "Feuert nicht in Kanälen; Begrüßungen sind nur für Gruppen/Superggruppen."
       ]
-    }
+    },
+    "searchTerms": "Gruppen-Willkommen & Abschied neue Mitglieder begrüßen willkommen"
   },
   "captcha": {
     "name": "Captcha-Wächter",
@@ -413,7 +422,8 @@
         "Die Beitrittsanfragen-Integration benötigt chat_join_request-Updates (aktiviert).",
         "Freigegebene Nutzer sind nicht ausgenommen: Jedes neue Mitglied löst das Captcha genau einmal pro Gruppe."
       ]
-    }
+    },
+    "searchTerms": "Captcha-Wächter"
   },
   "moderation": {
     "name": "Moderation & Anti-Spam",
@@ -470,7 +480,8 @@
         "label": "Flood-Strafe Dauer (Sekunden)",
         "help": "Dauer für tmute/tban-Flood-Strafen (0 = Standard)"
       }
-    }
+    },
+    "searchTerms": "Moderation & Anti-Spam"
   },
   "giveaways": {
     "name": "Verlosungs-Engine",
@@ -521,7 +532,8 @@
       "participants": "Teilnehmer",
       "ends_at": "Endet um",
       "status": "Status"
-    }
+    },
+    "searchTerms": "Verlosungs-Engine"
   },
   "referrals": {
     "name": "Empfehlungsbestenliste",
@@ -550,7 +562,8 @@
       "leaderboardSize": {
         "label": "Bestenlistengröße"
       }
-    }
+    },
+    "searchTerms": "Empfehlungsbestenliste"
   },
   "quizzes": {
     "name": "Quiz & Umfragen",
@@ -572,7 +585,8 @@
         "Quiz-Umfragen brauchen kein Zusatzrecht, nur die Fähigkeit, in der Gruppe Umfragen zu senden."
       ]
     },
-    "fields": {}
+    "fields": {},
+    "searchTerms": "Quiz & Umfragen"
   },
   "reactions": {
     "name": "Reaktionsanalysen",
@@ -598,7 +612,8 @@
       "pointsPerReaction": {
         "label": "Punkte pro Reaktion"
       }
-    }
+    },
+    "searchTerms": "Reaktionsanalysen"
   },
   "message-score": {
     "name": "Nachrichten-Score & Bestenliste",
@@ -639,7 +654,8 @@
         "label": "Score pro Mediennachricht",
         "help": "Gewicht für Fotos, Videos, Sticker, Sprachnachrichten und Dateien"
       }
-    }
+    },
+    "searchTerms": "Nachrichten-Score & Bestenliste"
   },
   "ai-assistant": {
     "name": "KI-Assistent",
@@ -804,7 +820,8 @@
         "label": "Model for live search",
         "help": "Use a Groq model with browser search support. Leave blank to use your main model."
       }
-    }
+    },
+    "searchTerms": "KI-Assistent"
   },
   "autoresponder": {
     "name": "Befehle & Autoresponder",
@@ -870,7 +887,8 @@
       "reply_to_message": "Antworten",
       "is_active": "Aktiv",
       "delete_previous_response": "Vorherige löschen"
-    }
+    },
+    "searchTerms": "Befehle & Autoresponder automatische Antwort auf eine Frage"
   },
   "paid-media": {
     "name": "Bezahlmedien-Paywall",
@@ -899,7 +917,8 @@
       "protectCaption": {
         "label": "Beschriftungsinhalt schützen"
       }
-    }
+    },
+    "searchTerms": "Bezahlmedien-Paywall"
   },
   "vip-subs": {
     "name": "VIP-Abonnements",
@@ -932,7 +951,8 @@
       "starPrice": {
         "label": "Preis (Stars)"
       }
-    }
+    },
+    "searchTerms": "VIP-Abonnements"
   },
   "webhooks": {
     "name": "Webhooks-Hub",
@@ -955,7 +975,8 @@
         "Fehlgeschlagene Zustellungen erscheinen im Zustellungsprotokoll-Tab.",
         "Eingehende Hooks umgehen den JWT-Schutz absichtlich — halte Hook-IDs unerratbar."
       ]
-    }
+    },
+    "searchTerms": "Webhooks-Hub"
   },
   "mini-apps": {
     "name": "Mini-App-Studio",
@@ -980,7 +1001,8 @@
         "Die Webview-Vorlage kann keine Seiten einrahmen, die X-Frame-Options oder CSP frame-ancestors senden.",
         "Spin- und Treuedaten gehören zum Bot — Klone kopieren App-Hüllen, keine Spielerdaten."
       ]
-    }
+    },
+    "searchTerms": "Mini-App-Studio Anmeldung Formular Registrierung"
   },
   "group-moderation": {
     "name": "Gruppen-Moderationsbefehle",
@@ -1029,7 +1051,8 @@
         "Verwarnungen liegen in der Datenbank; /resetwarn räumt einen Nutzer komplett auf.",
         "Befehle prüfen Telegram-Adminrechte, keine Studio-Rollen: Ein Admin ohne Restrict-Recht kann nicht bannen."
       ]
-    }
+    },
+    "searchTerms": "Gruppen-Moderationsbefehle"
   },
   "group-tools": {
     "name": "Gruppen-Admin-Werkzeuge",
@@ -1065,7 +1088,8 @@
         "Anonyme Admins erhalten alle Nicht-Owner-Rechte.",
         "/echo verlangt change-info, weil es im Namen des Bots postet."
       ]
-    }
+    },
+    "searchTerms": "Gruppen-Admin-Werkzeuge"
   },
   "locks": {
     "name": "Chat-Sperren",
@@ -1105,7 +1129,8 @@
         "Bot-Absender und Service Nachrichten werden nie gesperrt.",
         "Mediengruppen zählen pro Element; die Album-Sperre erfasst Mediengruppen, selbst wenn Einzeltypen durchgehen."
       ]
-    }
+    },
+    "searchTerms": "Chat-Sperren"
   },
   "antiraid": {
     "name": "AntiRaid",
@@ -1138,7 +1163,8 @@
         "Captchas oder Beitrittsanfragen verhindern Spam-Beitritte vollständig.",
         "Andere Bots, die der Gruppe beitreten, werden von AntiRaid nie gebannt."
       ]
-    }
+    },
+    "searchTerms": "AntiRaid"
   },
   "rules": {
     "name": "Gruppenregeln",
@@ -1171,7 +1197,8 @@
         "Der Deeplink funktioniert nur mit öffentlichem Bot-Benutzernamen.",
         "Regeltext unterstützt dieselbe HTML-Teilmenge wie jedes Nachrichtenmodul."
       ]
-    }
+    },
+    "searchTerms": "Gruppenregeln"
   },
   "admin-log": {
     "name": "Admin-Log-Kanal",
@@ -1203,7 +1230,8 @@
         "Entfernt man den Bot aus dem Kanal, endet die Protokollierung still.",
         "Log-Nachrichten respektieren Telegram-Ratenlimits; Schübe werden von der Auto-Retry-Schicht eingereiht."
       ]
-    }
+    },
+    "searchTerms": "Admin-Log-Kanal"
   },
   "cleaning": {
     "name": "Nachrichtenreinigung",
@@ -1237,7 +1265,8 @@
         "Bot-Nachrichten-Reinigung braucht keine Rechte über Senden hinaus.",
         "cleanCommand passt nur zu den bekannten Befehlsklassen dieses Bots, nicht zu fremden Bot-Befehlen."
       ]
-    }
+    },
+    "searchTerms": "Nachrichtenreinigung"
   },
   "topics": {
     "name": "Forum-Themenverwaltung",
@@ -1265,7 +1294,8 @@
         "Das Löschen eines Themas entfernt seine Nachrichten dauerhaft.",
         "Die Themenverwaltung prüft das manage-topics-Recht — dasselbe Recht, das der Support-Desk zum Anlegen braucht."
       ]
-    }
+    },
+    "searchTerms": "Forum-Themenverwaltung"
   },
   "federation": {
     "name": "Ban-Föderationen",
@@ -1299,7 +1329,8 @@
         "/leavefed lässt bisherige Sperren bestehen, bis sie aufgehoben werden.",
         "Bot-übergreifende Durchsetzung braucht jeden Bot online; offline Bots wenden Bans nachträglich an, wenn sie den Nutzer sehen."
       ]
-    }
+    },
+    "searchTerms": "Ban-Föderationen"
   },
   "language": {
     "name": "Bot-Antwortsprache",
@@ -1326,7 +1357,8 @@
         "Private Chats standardmäßig auf Englisch.",
         "Ein Sprachwechsel wirkt ab der nächsten Nachricht (kurzer Cache-Zeitraum)."
       ]
-    }
+    },
+    "searchTerms": "Bot-Antwortsprache"
   },
   "bot2bot": {
     "name": "Bot-zu-Bot-Befehle",
@@ -1358,7 +1390,8 @@
         "Prüfungen liegen im Speicher und fallen beim Neustart weg.",
         "Bot-Absender brauchen für restrict-fähige Befehle weiterhin eigene Telegram-Adminrechte."
       ]
-    }
+    },
+    "searchTerms": "Bot-zu-Bot-Befehle"
   },
   "media-library": {
     "name": "Gemeinsame Medienbibliothek",
@@ -1379,7 +1412,8 @@
         "URL-Assets müssen für Telegram-Server erreichbar sein (öffentliches HTTPS).",
         "Abgelaufene file_ids schlagen still fehl — Asset mit neuer ID neu hinzufügen."
       ]
-    }
+    },
+    "searchTerms": "Gemeinsame Medienbibliothek"
   },
   "file-search": {
     "name": "Gruppen-Dateisuche",
@@ -1448,7 +1482,8 @@
         "Zu geschwätzig? Cooldowns erhöhen oder eingebaute Auslöser ausschalten und nur /ara behalten.",
         "Backfill meldet, das Konto sei kein Mitglied: das gewählte Scan-Konto muss Mitglied dieser Gruppe sein."
       ]
-    }
+    },
+    "searchTerms": "Gruppen-Dateisuche"
   },
   "inline-mode": {
     "name": "Inline-Modus-Antworten",
@@ -1469,7 +1504,8 @@
         "KI-Antworten erfordern das aktivierte ai-assistant-Modul mit funktionierendem API-Schlüssel.",
         "Inline-Ergebnisse werden pro Nutzer zwischengespeichert — beim Feintuning die Cache-Sekunden senken."
       ]
-    }
+    },
+    "searchTerms": "Inline-Modus-Antworten"
   },
   "flows": {
     "name": "Visueller Flow-Builder",
@@ -1492,7 +1528,8 @@
         "Das Bearbeiten eines Flows setzt aktive Sitzungen zurück; Nutzer starten im neuen Graphen neu.",
         "Warteknoten laufen innerhalb von ~30 Sekunden um die geplante Zeit weiter."
       ]
-    }
+    },
+    "searchTerms": "Visueller Flow-Builder Gespräch Frage stellen Ablauf"
   },
   "ai-member-profiles": {
     "name": "KI-Mitgliederprofile",
@@ -1524,7 +1561,8 @@
       "address_as": "Обращение",
       "facts": "Факты",
       "updated_at": "Обновлён"
-    }
+    },
+    "searchTerms": "KI-Mitgliederprofile"
   },
   "achievements": {
     "name": "Erfolge",
@@ -1557,7 +1595,8 @@
       "launchUrl": {
         "label": "Telegram Mini App link"
       }
-    }
+    },
+    "searchTerms": "Erfolge"
   },
   "social-rating": {
     "name": "Soziale Bewertung",
@@ -1612,6 +1651,7 @@
         "label": "Gratitude words and phrases",
         "help": "Separate the phrases with commas or line breaks."
       }
-    }
+    },
+    "searchTerms": "Soziale Bewertung"
   }
 }

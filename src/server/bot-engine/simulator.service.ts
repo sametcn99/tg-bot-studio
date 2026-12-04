@@ -177,6 +177,7 @@ export class SimulatorService {
     input: {
       text?: string;
       callbackData?: string;
+      flowId?: string;
       chatType?: 'private' | 'supergroup' | 'group';
       event?: SimulationEvent;
       _isRetry?: boolean;
@@ -222,22 +223,23 @@ export class SimulatorService {
       });
     });
 
-    await this.attachEnabledModules(simBot, botId);
+    await this.attachEnabledModules(simBot, botId, input.flowId);
 
     const inGroup = input.chatType === 'supergroup' || input.chatType === 'group';
-    const targetChatId = inGroup ? SIMULATOR_GROUP_ID : SIMULATOR_TELEGRAM_ID;
+    const testerId = input.flowId ? SIMULATOR_TELEGRAM_ID - 1 : SIMULATOR_TELEGRAM_ID;
+    const targetChatId = inGroup ? SIMULATOR_GROUP_ID : testerId;
 
     const baseFrom = {
-      id: SIMULATOR_TELEGRAM_ID,
+      id: testerId,
       is_bot: false,
       first_name: 'Tester',
       username: 'studio_test',
       language_code: 'en',
     };
-    await this.helpers.upsertUser(botId, baseFrom);
+    await this.helpers.upsertUser(botId, baseFrom, true);
 
     const privateChat = {
-      id: SIMULATOR_TELEGRAM_ID,
+      id: testerId,
       type: 'private' as const,
       first_name: 'Tester',
     };
@@ -268,7 +270,7 @@ export class SimulatorService {
           chat_join_request: {
             chat: groupChat,
             from: baseFrom,
-            user_chat_id: SIMULATOR_TELEGRAM_ID,
+            user_chat_id: testerId,
             date: now,
           },
         } as never);
@@ -495,9 +497,9 @@ export class SimulatorService {
    * @param {number} botId - Studio bot id.
    * @returns {Promise<void>} Resolves once all handlers attached.
    */
-  private async attachEnabledModules(simBot: Bot, botId: string): Promise<void> {
+  private async attachEnabledModules(simBot: Bot, botId: string, flowId?: string): Promise<void> {
     const rows = await this.prisma.botModule.findMany({
-      where: { botId, isEnabled: 1 },
+      where: flowId ? { botId, moduleKey: 'flows' } : { botId, isEnabled: 1 },
       orderBy: { moduleKey: 'asc' },
     });
     for (const row of rows) {
@@ -510,7 +512,13 @@ export class SimulatorService {
         // sandbox: true tells side-effectful runtimes (flows sweeper, timers)
         // to skip background machinery — the fake API swallows sends, so a
         // live sweeper would consume real users' pending sessions.
-        await handler.register({ bot: simBot, botId, config, sandbox: true });
+        await handler.register({
+          bot: simBot,
+          botId,
+          config,
+          sandbox: true,
+          previewFlowId: flowId,
+        });
       } catch (error) {
         this.logger.warn(
           `Simulator: module ${row.moduleKey} failed to attach: ${error instanceof Error ? error.message : String(error)}`,

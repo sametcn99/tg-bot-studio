@@ -10,6 +10,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -61,7 +62,7 @@ export class BroadcastVariantDto {
 /**
  * Broadcast creation payload (single broadcast or up to 3 A/B variants).
  */
-export class CreateBroadcastDto {
+export class BroadcastAudienceDto {
   /** Audience selector. */
   @IsOptional()
   @IsIn(['all', 'language', 'recent'])
@@ -79,8 +80,15 @@ export class CreateBroadcastDto {
   @Min(1)
   @Max(365)
   recentDays?: number;
+}
 
+export class CreateBroadcastDto extends BroadcastAudienceDto {
+  @IsOptional() @IsString() @Length(36, 36) reviewId?: string;
   /** Message text (Telegram HTML allowed). */
+  @ValidateIf(
+    (body: CreateBroadcastDto) =>
+      (body.variants?.length ?? 0) < 2 || body.messageText !== undefined,
+  )
   @IsString()
   @Length(1, 4096)
   messageText!: string;

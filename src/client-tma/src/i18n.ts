@@ -131,12 +131,38 @@ export function createT(config?: Record<string, unknown>): TmaTranslate {
       ? (config.ui as Record<string, unknown>)
       : {};
 
+  const lang =
+    typeof window === 'undefined'
+      ? 'en'
+      : new URLSearchParams(window.location.search).get('lang') ||
+        (
+          window as {
+            Telegram?: { WebApp?: { initDataUnsafe?: { user?: { language_code?: string } } } };
+          }
+        ).Telegram?.WebApp?.initDataUnsafe?.user?.language_code ||
+        navigator.language;
+  const tr: Record<string, string> = {
+    'app.openInTelegram': 'Formu doldurup göndermek için Telegram’da aç.',
+    'common.submitting': 'Gönderiliyor…',
+    'forms.submit': 'Gönder',
+    'forms.fieldRequired': '{field} alanını doldur.',
+    'forms.selectOption': 'Bir seçenek seç',
+    'forms.filePlaceholder': 'Dosya bağlantısını yapıştır',
+    'forms.noFields': 'Henüz soru eklenmedi.',
+    'forms.submitted': 'Yanıtın alındı. Teşekkürler.',
+    'forms.failed': 'Yanıt gönderilemedi.',
+    'app.loading': 'Uygulama açılıyor…',
+    'app.retry': 'Tekrar dene',
+  };
   return (key, fallback, params) => {
     const override = overrides[key];
     const template =
       typeof override === 'string' && override.length > 0
         ? override
-        : (EN_DEFAULTS[key] ?? fallback ?? key);
+        : ((lang.toLowerCase().startsWith('tr') ? tr[key] : undefined) ??
+          EN_DEFAULTS[key] ??
+          fallback ??
+          key);
     if (!params) return template;
     return template.replace(PARAM_PATTERN, (token, name: string) =>
       Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : token,

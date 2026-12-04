@@ -49,17 +49,29 @@ export class SupportController {
       }))
       .filter((row) => Number.isFinite(row.telegramId) && row.telegramId !== 0)
       .sort((a, b) => b.escalatedAt.localeCompare(a.escalatedAt));
+    if (!open.length) return [];
     const previews = await this.supportModel.listMessages(botId, 300);
     return open.map((row) => {
-      const latest = [...previews]
-        .reverse()
-        .find((message) => message.telegram_id === row.telegramId && message.direction === 'in');
+      const latest = previews.find(
+        (message) => message.telegram_id === row.telegramId && message.direction === 'in',
+      );
       return {
         ...row,
         senderName: latest?.sender_name ?? null,
         lastMessage: latest?.message_text ?? null,
       };
     });
+  }
+
+  /** The dashboard links to a request for help, or the most recent incoming conversation. */
+  @Get('attention')
+  async attention(@Param('botId') botId: string) {
+    const [request] = await this.escalations(botId);
+    if (request)
+      return { telegramId: request.telegramId, senderName: request.senderName, awaiting: true };
+    const [message] = await this.supportModel.listMessages(botId, 1);
+    if (message?.direction !== 'in') return null;
+    return { telegramId: message.telegram_id, senderName: message.sender_name, awaiting: false };
   }
 
   /**
@@ -81,6 +93,14 @@ export class SupportController {
   async messages(@Param('botId') botId: string, @Query('limit') limit?: string) {
     const max = Math.min(2000, Math.max(1, Number(limit ?? 500)));
     return this.supportModel.listMessages(botId, max);
+  }
+
+  @Get('threads/:telegramId/messages')
+  threadMessages(
+    @Param('botId') botId: string,
+    @Param('telegramId', ParseIntPipe) telegramId: number,
+  ) {
+    return this.supportModel.listMessages(botId, 200, telegramId);
   }
 
   /**

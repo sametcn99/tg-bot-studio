@@ -21,7 +21,8 @@
         "Removing a connection never kicks the bot; it only removes the studio-side shortcut.",
         "Discovery needs the bot to receive at least one update from a chat; channels need posting rights, groups only membership."
       ]
-    }
+    },
+    "searchTerms": "Chat Connections"
   },
   "start-menu": {
     "name": "Start Menu",
@@ -97,7 +98,8 @@
       "order_index": "Order",
       "click_count": "Clicks",
       "is_active": "Active"
-    }
+    },
+    "searchTerms": "Start Menu"
   },
   "scheduler": {
     "name": "Channel Post Scheduler",
@@ -154,7 +156,8 @@
       "media_url": "Attachment",
       "scheduled_at": "Scheduled at",
       "status": "Status"
-    }
+    },
+    "searchTerms": "Channel Post Scheduler"
   },
   "support": {
     "name": "Support Desk (Livegram)",
@@ -189,7 +192,8 @@
       "autoReplyThrottleMinutes": {
         "label": "Auto-reply throttle (minutes)"
       }
-    }
+    },
+    "searchTerms": "Support Desk (Livegram)"
   },
   "business": {
     "name": "Business Secretary",
@@ -220,7 +224,8 @@
       "autoReplyText": {
         "label": "Auto-reply text"
       }
-    }
+    },
+    "searchTerms": "Business Secretary"
   },
   "drip": {
     "name": "Drip Sequences",
@@ -260,11 +265,12 @@
       "name": "Campaign",
       "subscribers": "Subscribers",
       "is_active": "Active"
-    }
+    },
+    "searchTerms": "Drip Sequences"
   },
   "broadcast": {
-    "name": "Broadcast Engine",
-    "description": "Filtered mass messaging with 429-aware rate limiting.",
+    "name": "Send an announcement",
+    "description": "Send a broadcast message to all subscribers or a selected audience.",
     "docs": {
       "overview": [
         "Send announcements to everyone, a language segment, or recently active users.",
@@ -283,7 +289,8 @@
         "Users who blocked the bot count as failures and are skipped in spirit by future targeting.",
         "Broadcasts target private-chat subscribers; posting into groups is the Scheduler’s job."
       ]
-    }
+    },
+    "searchTerms": "Send an announcement bulk message notify everyone"
   },
   "crm": {
     "name": "Audience CRM",
@@ -305,7 +312,8 @@
         "Points shown here feed the referral and gamification modules.",
         "Deleted profiles reappear automatically when the user messages the bot again."
       ]
-    }
+    },
+    "searchTerms": "Audience CRM subscriber list audience"
   },
   "welcome": {
     "name": "Group Welcome & Goodbye",
@@ -370,7 +378,8 @@
         "Auto-delete accepts 15 seconds up to one hour.",
         "Does not fire in channels; welcomes are group/supergroup only."
       ]
-    }
+    },
+    "searchTerms": "Group Welcome & Goodbye welcome new members greeting"
   },
   "captcha": {
     "name": "Captcha Gatekeeper",
@@ -413,7 +422,8 @@
         "Join-request integration needs chat_join_request updates (enabled).",
         "Approved users are not exempt: every new member solves the captcha exactly once per group."
       ]
-    }
+    },
+    "searchTerms": "Captcha Gatekeeper"
   },
   "moderation": {
     "name": "Moderation & Anti-Spam",
@@ -470,7 +480,8 @@
         "label": "Flood punishment duration (seconds)",
         "help": "Duration for tmute/tban flood punishments (0 = default)"
       }
-    }
+    },
+    "searchTerms": "Moderation & Anti-Spam"
   },
   "giveaways": {
     "name": "Giveaways Engine",
@@ -521,7 +532,8 @@
       "participants": "Participants",
       "ends_at": "Ends at",
       "status": "Status"
-    }
+    },
+    "searchTerms": "Giveaways Engine"
   },
   "referrals": {
     "name": "Referral Leaderboard",
@@ -550,7 +562,8 @@
       "leaderboardSize": {
         "label": "Leaderboard size"
       }
-    }
+    },
+    "searchTerms": "Referral Leaderboard"
   },
   "quizzes": {
     "name": "Quizzes & Polls",
@@ -572,7 +585,8 @@
         "Quiz polls need no extra rights beyond the bot being able to send polls in the group."
       ]
     },
-    "fields": {}
+    "fields": {},
+    "searchTerms": "Quizzes & Polls"
   },
   "reactions": {
     "name": "Reaction Analytics",
@@ -598,7 +612,8 @@
       "pointsPerReaction": {
         "label": "Points per reaction"
       }
-    }
+    },
+    "searchTerms": "Reaction Analytics"
   },
   "message-score": {
     "name": "Message Score & Leaderboard",
@@ -639,7 +654,8 @@
         "label": "Score per media message",
         "help": "Weight for photos, videos, stickers, voice, and files"
       }
-    }
+    },
+    "searchTerms": "Message Score & Leaderboard"
   },
   "ai-assistant": {
     "name": "AI Assistant",
@@ -804,7 +820,8 @@
         "label": "Model for live search",
         "help": "Use a Groq model with browser search support. Leave blank to use your main model."
       }
-    }
+    },
+    "searchTerms": "AI Assistant"
   },
   "autoresponder": {
     "name": "Commands & Auto-Responder",
@@ -870,7 +887,8 @@
       "reply_to_message": "Reply",
       "is_active": "Active",
       "delete_previous_response": "Clean Prev"
-    }
+    },
+    "searchTerms": "Commands & Auto-Responder automatic reply answer a question"
   },
   "paid-media": {
     "name": "Paid Media Paywall",
@@ -899,7 +917,8 @@
       "protectCaption": {
         "label": "Protect caption content"
       }
-    }
+    },
+    "searchTerms": "Paid Media Paywall"
   },
   "vip-subs": {
     "name": "VIP Subscriptions",
@@ -932,7 +951,8 @@
       "starPrice": {
         "label": "Price (Stars)"
       }
-    }
+    },
+    "searchTerms": "VIP Subscriptions"
   },
   "webhooks": {
     "name": "Webhooks Hub",
@@ -955,7 +975,8 @@
         "Failed deliveries are logged in the delivery log tab.",
         "Inbound hooks bypass the JWT guard by design — keep hook ids unguessable."
       ]
-    }
+    },
+    "searchTerms": "Webhooks Hub"
   },
   "mini-apps": {
     "name": "Mini App Studio",
@@ -980,7 +1001,8 @@
         "The Webview template cannot frame sites that send X-Frame-Options or CSP frame-ancestors restrictions.",
         "Spin and loyalty data are per bot — cloning copies app shells, not player data."
       ]
-    }
+    },
+    "searchTerms": "Mini App Studio registration form sign up application RSVP"
   },
   "group-moderation": {
     "name": "Group Moderation Commands",
@@ -1029,7 +1051,8 @@
         "Warnings persist in the database; /resetwarn clears a user entirely.",
         "Commands respect Telegram admin rights, not studio roles: an admin without restrict rights cannot ban."
       ]
-    }
+    },
+    "searchTerms": "Group Moderation Commands"
   },
   "group-tools": {
     "name": "Group Admin Tools",
@@ -1065,7 +1088,8 @@
         "Anonymous admins are trusted with full non-owner rights.",
         "/echo requires change-info rights because it posts as the bot."
       ]
-    }
+    },
+    "searchTerms": "Group Admin Tools"
   },
   "locks": {
     "name": "Chat Locks",
@@ -1105,7 +1129,8 @@
         "Bot senders and service messages are never locked.",
         "Grouped media counts per item; the album lock catches media groups even when single types pass."
       ]
-    }
+    },
+    "searchTerms": "Chat Locks"
   },
   "antiraid": {
     "name": "AntiRaid",
@@ -1138,7 +1163,8 @@
         "CAPTCHAs or join requests prevent spam-joining entirely.",
         "Other bots joining the group are never banned by AntiRaid."
       ]
-    }
+    },
+    "searchTerms": "AntiRaid"
   },
   "rules": {
     "name": "Group Rules",
@@ -1171,7 +1197,8 @@
         "The deep link only works with a public bot username.",
         "Rules text supports the same HTML subset as every messaging module."
       ]
-    }
+    },
+    "searchTerms": "Group Rules"
   },
   "admin-log": {
     "name": "Admin Log Channel",
@@ -1203,7 +1230,8 @@
         "Removing the bot from the channel silently stops logging.",
         "Log messages respect Telegram rate limits; bursts are retried by the auto-retry layer."
       ]
-    }
+    },
+    "searchTerms": "Admin Log Channel"
   },
   "cleaning": {
     "name": "Message Cleaning",
@@ -1237,7 +1265,8 @@
         "Bot-message cleanup needs no extra rights beyond sending.",
         "cleanCommand only matches this bot’s known command classes, not other bots’ commands."
       ]
-    }
+    },
+    "searchTerms": "Message Cleaning"
   },
   "topics": {
     "name": "Forum Topic Management",
@@ -1265,7 +1294,8 @@
         "Deleting a topic removes its messages permanently.",
         "Topic management checks the manage-topics right, the same right the Support Desk needs to create topics."
       ]
-    }
+    },
+    "searchTerms": "Forum Topic Management"
   },
   "federation": {
     "name": "Ban Federations",
@@ -1299,7 +1329,8 @@
         "/leavefed keeps past bans in place until unbanned.",
         "Cross-bot enforcement needs each bot online; offline bots apply bans lazily when they next see the user."
       ]
-    }
+    },
+    "searchTerms": "Ban Federations"
   },
   "language": {
     "name": "Bot Reply Language",
@@ -1326,7 +1357,8 @@
         "Private chats default to English.",
         "A language change takes effect on the next message (short cache window)."
       ]
-    }
+    },
+    "searchTerms": "Bot Reply Language"
   },
   "bot2bot": {
     "name": "Bot-to-Bot Commands",
@@ -1358,7 +1390,8 @@
         "Reviews live in memory and are dropped on restart.",
         "Bot senders still need their own Telegram admin rights for restrict-capable commands."
       ]
-    }
+    },
+    "searchTerms": "Bot-to-Bot Commands"
   },
   "media-library": {
     "name": "Shared Media Library",
@@ -1379,7 +1412,8 @@
         "URL assets must be reachable by Telegram servers (public https).",
         "Expired file_ids fail silently — re-add the asset with a fresh id."
       ]
-    }
+    },
+    "searchTerms": "Shared Media Library"
   },
   "file-search": {
     "name": "Group File Search",
@@ -1448,7 +1482,8 @@
         "Too chatty? Raise the cooldowns or turn off the built-in triggers and keep only /ara.",
         "Backfill says the account is not a member: the chosen scan account must be a member of that group."
       ]
-    }
+    },
+    "searchTerms": "Group File Search"
   },
   "inline-mode": {
     "name": "Inline Mode Answers",
@@ -1469,7 +1504,8 @@
         "AI answers need the ai-assistant module enabled with a working API key.",
         "Inline results are cached per user — lower cache seconds while tuning."
       ]
-    }
+    },
+    "searchTerms": "Inline Mode Answers"
   },
   "flows": {
     "name": "Visual Flow Builder",
@@ -1492,7 +1528,8 @@
         "Editing a flow resets active sessions so users restart on the new graph.",
         "Delay nodes resume within ~30 seconds of the scheduled time."
       ]
-    }
+    },
+    "searchTerms": "Visual Flow Builder workflow ask a question conversation"
   },
   "ai-member-profiles": {
     "name": "AI member profiles",
@@ -1524,7 +1561,8 @@
       "address_as": "Обращение",
       "facts": "Факты",
       "updated_at": "Обновлён"
-    }
+    },
+    "searchTerms": "AI member profiles"
   },
   "achievements": {
     "name": "Achievements",
@@ -1557,7 +1595,8 @@
       "launchUrl": {
         "label": "Telegram Mini App link"
       }
-    }
+    },
+    "searchTerms": "Achievements"
   },
   "social-rating": {
     "name": "Social rating",
@@ -1612,6 +1651,7 @@
         "label": "Gratitude words and phrases",
         "help": "Separate the phrases with commas or line breaks."
       }
-    }
+    },
+    "searchTerms": "Social rating"
   }
 }

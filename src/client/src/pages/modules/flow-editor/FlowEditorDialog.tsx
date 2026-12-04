@@ -38,10 +38,12 @@ import FlowCanvas, {
   type CanvasWireField,
   type FlowCanvasHandle,
 } from './FlowCanvas';
+import ConversationSteps from './ConversationSteps';
 import FlowInspector, { type FlowSettings } from './FlowInspector';
 import {
   TRIGGER_NODE_ID,
   autoLayout,
+  conversationSteps,
   blankNode,
   bumpRevision,
   currentRevision,
@@ -125,6 +127,9 @@ export default function FlowEditorDialog({
   const [graph, setGraph] = useState<FlowGraph>(
     JSON.parse(JSON.stringify(flow.graph)) as FlowGraph,
   );
+  const steps = React.useMemo(() => conversationSteps(graph), [graph]);
+  const [preferSteps, setPreferSteps] = useState(true);
+  const simple = preferSteps && steps !== null;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [viewport, setViewport] = useState<CanvasViewport>({ x: 60, y: 60, k: 1 });
   const [triggerPos, setTriggerPos] = useState({ x: 0, y: 80 });
@@ -625,7 +630,7 @@ export default function FlowEditorDialog({
         if (reason !== 'backdropClick') requestClose();
       }}
     >
-      <Stack sx={{ height: '100%' }}>
+      <Stack sx={{ height: '100%', overflow: simple ? 'auto' : 'hidden' }}>
         {/* Toolbar */}
         <Stack
           direction="row"
@@ -634,6 +639,8 @@ export default function FlowEditorDialog({
             alignItems: 'center',
             px: 1.5,
             py: 1,
+            flexWrap: 'wrap',
+            rowGap: 1,
             borderBottom: `1px solid ${theme.palette.divider}`,
             backgroundColor: theme.palette.background.paper,
           }}
@@ -658,20 +665,33 @@ export default function FlowEditorDialog({
             }}
             inputProps={{ 'aria-label': t('flows.flowName') }}
           />
-          <Chip
-            size="small"
-            icon={<BoltRoundedIcon sx={{ fontSize: 14 }} />}
-            label={triggerSummary()}
-            onClick={() => setSelectedIds([TRIGGER_NODE_ID])}
-            sx={{
-              height: 26,
-              '&.MuiChip-sizeSmall > .MuiChip-icon': { ml: 0.75 },
-              borderColor: 'divider',
-              cursor: 'pointer',
-            }}
-            variant="outlined"
-          />
+          {!simple && (
+            <Chip
+              size="small"
+              icon={<BoltRoundedIcon sx={{ fontSize: 14 }} />}
+              label={triggerSummary()}
+              onClick={() => setSelectedIds([TRIGGER_NODE_ID])}
+              sx={{
+                height: 26,
+                '&.MuiChip-sizeSmall > .MuiChip-icon': { ml: 0.75 },
+                borderColor: 'divider',
+                cursor: 'pointer',
+              }}
+              variant="outlined"
+            />
+          )}
           <Box sx={{ flex: 1 }} />
+          {steps && (
+            <Button
+              size="small"
+              onClick={() => {
+                setSelectedIds([]);
+                setPreferSteps(!simple);
+              }}
+            >
+              {t(simple ? 'features.canvas' : 'features.steps')}
+            </Button>
+          )}
           <Tooltip title={t('flows.undo')}>
             <span>
               <IconButton
@@ -698,58 +718,63 @@ export default function FlowEditorDialog({
               </IconButton>
             </span>
           </Tooltip>
-          <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
-          <Tooltip title={t('flows.zoomOut')}>
-            <IconButton
-              size="small"
-              aria-label={t('flows.zoomOut')}
-              onClick={() => zoomBy(1 / 1.25)}
-              sx={toolButtonSx}
-            >
-              <ZoomOutRoundedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-          <Typography
-            variant="caption"
-            sx={{ width: 40, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}
-          >
-            {Math.round(viewport.k * 100)}%
-          </Typography>
-          <Tooltip title={t('flows.zoomIn')}>
-            <IconButton
-              size="small"
-              aria-label={t('flows.zoomIn')}
-              onClick={() => zoomBy(1.25)}
-              sx={toolButtonSx}
-            >
-              <ZoomInRoundedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title={t('flows.fitView')}>
-            <IconButton
-              size="small"
-              aria-label={t('flows.fitView')}
-              onClick={() => canvasRef.current?.fitView()}
-              sx={toolButtonSx}
-            >
-              <FitScreenRoundedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title={t('flows.autoLayout')}>
-            <IconButton
-              size="small"
-              aria-label={t('flows.autoLayout')}
-              onClick={runAutoLayout}
-              sx={toolButtonSx}
-            >
-              <AccountTreeRoundedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-          <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+          {!simple && (
+            <>
+              <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+              <Tooltip title={t('flows.zoomOut')}>
+                <IconButton
+                  size="small"
+                  aria-label={t('flows.zoomOut')}
+                  onClick={() => zoomBy(1 / 1.25)}
+                  sx={toolButtonSx}
+                >
+                  <ZoomOutRoundedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+              <Typography
+                variant="caption"
+                sx={{ width: 40, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}
+              >
+                {Math.round(viewport.k * 100)}%
+              </Typography>
+              <Tooltip title={t('flows.zoomIn')}>
+                <IconButton
+                  size="small"
+                  aria-label={t('flows.zoomIn')}
+                  onClick={() => zoomBy(1.25)}
+                  sx={toolButtonSx}
+                >
+                  <ZoomInRoundedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title={t('flows.fitView')}>
+                <IconButton
+                  size="small"
+                  aria-label={t('flows.fitView')}
+                  onClick={() => canvasRef.current?.fitView()}
+                  sx={toolButtonSx}
+                >
+                  <FitScreenRoundedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title={t('flows.autoLayout')}>
+                <IconButton
+                  size="small"
+                  aria-label={t('flows.autoLayout')}
+                  onClick={runAutoLayout}
+                  sx={toolButtonSx}
+                >
+                  <AccountTreeRoundedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+              <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+            </>
+          )}
           <Button
             size="small"
             startIcon={<PlayArrowRoundedIcon />}
             onClick={testFlow}
+            disabled={dirty || saving}
             sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
           >
             {t('flows.test')}
@@ -777,142 +802,146 @@ export default function FlowEditorDialog({
           </Button>
         </Stack>
 
-        {/* Palette + canvas + inspector */}
-        <Stack direction="row" sx={{ flex: 1, minHeight: 0 }}>
-          {/* Palette */}
-          <Box
-            sx={{
-              width: 200,
-              flexShrink: 0,
-              borderRight: `1px solid ${theme.palette.divider}`,
-              p: 1.25,
-              overflowY: 'auto',
-              display: { xs: 'none', sm: 'block' },
-            }}
-          >
-            <Typography
-              variant="caption"
+        {simple && steps ? (
+          <ConversationSteps steps={steps} trigger={triggerSummary()} onEdit={patchNode} />
+        ) : (
+          /* Palette + canvas + inspector */
+          <Stack direction="row" sx={{ flex: 1, minHeight: 0 }}>
+            {/* Palette */}
+            <Box
               sx={{
-                color: 'text.secondary',
-                fontWeight: 700,
-                px: 0.75,
-                display: 'block',
-                mb: 1,
+                width: 200,
+                flexShrink: 0,
+                borderRight: `1px solid ${theme.palette.divider}`,
+                p: 1.25,
+                overflowY: 'auto',
+                display: { xs: 'none', sm: 'block' },
               }}
             >
-              {t('flows.palette')}
-            </Typography>
-            <Stack spacing={0.5}>
-              {PALETTE_TYPES.map((type) => (
-                <Stack
-                  key={type}
-                  data-testid={`palette-item-${type}`}
-                  direction="row"
-                  spacing={1}
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    setPaletteDrag({
-                      type,
-                      startX: event.clientX,
-                      startY: event.clientY,
-                      x: event.clientX,
-                      y: event.clientY,
-                      moved: false,
-                    });
-                  }}
-                  sx={{
-                    alignItems: 'center',
-                    p: 0.75,
-                    borderRadius: 1.5,
-                    cursor: 'grab',
-                    userSelect: 'none',
-                    border: '1px solid transparent',
+              <Typography
+                variant="caption"
+                sx={{
+                  color: 'text.secondary',
+                  fontWeight: 700,
+                  px: 0.75,
+                  display: 'block',
+                  mb: 1,
+                }}
+              >
+                {t('flows.palette')}
+              </Typography>
+              <Stack spacing={0.5}>
+                {PALETTE_TYPES.map((type) => (
+                  <Stack
+                    key={type}
+                    data-testid={`palette-item-${type}`}
+                    direction="row"
+                    spacing={1}
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                      setPaletteDrag({
+                        type,
+                        startX: event.clientX,
+                        startY: event.clientY,
+                        x: event.clientX,
+                        y: event.clientY,
+                        moved: false,
+                      });
+                    }}
+                    sx={{
+                      alignItems: 'center',
+                      p: 0.75,
+                      borderRadius: 1.5,
+                      cursor: 'grab',
+                      userSelect: 'none',
+                      border: '1px solid transparent',
 
-                    '&:hover': {
-                      backgroundColor:
-                        theme.palette.mode === 'dark'
-                          ? 'rgba(255,255,255,0.05)'
-                          : 'rgba(15,23,42,0.04)',
-                      borderColor: theme.palette.divider,
-                    },
-                  }}
-                >
-                  <NodeTypeIconTile type={type} size={24} />
-                  <Typography variant="body2">{t(`flows.nodeTypes.${type}`)}</Typography>
-                </Stack>
-              ))}
-            </Stack>
-            <Typography
-              variant="caption"
-              sx={{
-                color: 'text.secondary',
-                display: 'block',
-                px: 0.75,
-                mt: 2,
-              }}
-            >
-              {t('flows.paletteHint')}
-            </Typography>
-          </Box>
+                      '&:hover': {
+                        backgroundColor:
+                          theme.palette.mode === 'dark'
+                            ? 'rgba(255,255,255,0.05)'
+                            : 'rgba(15,23,42,0.04)',
+                        borderColor: theme.palette.divider,
+                      },
+                    }}
+                  >
+                    <NodeTypeIconTile type={type} size={24} />
+                    <Typography variant="body2">{t(`flows.nodeTypes.${type}`)}</Typography>
+                  </Stack>
+                ))}
+              </Stack>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: 'text.secondary',
+                  display: 'block',
+                  px: 0.75,
+                  mt: 2,
+                }}
+              >
+                {t('flows.paletteHint')}
+              </Typography>
+            </Box>
 
-          {/* Canvas */}
-          <Box ref={canvasWrapRef} sx={{ flex: 1, minWidth: 0, position: 'relative' }}>
-            <FlowCanvas
-              ref={canvasRef}
-              graph={graph}
-              triggerLabel={triggerSummary()}
-              triggerPos={triggerPos}
-              onTriggerPosChange={setTriggerPos}
-              selected={selectedIds}
-              onSelect={setSelectedIds}
-              onNodesMove={moveNodes}
-              onDragStart={() => {
-                dragSnapshotRef.current = snapshot();
-              }}
-              onDragEnd={(moved) => {
-                const entry = dragSnapshotRef.current;
-                dragSnapshotRef.current = null;
-                if (moved && entry) {
-                  setPast((entries) => [...entries.slice(-49), entry]);
-                  setFuture([]);
-                }
-              }}
-              onWire={wireConnection}
-              onUnwire={unwireConnection}
-              onCreateNode={createNode}
-              viewport={viewport}
-              onViewportChange={setViewport}
-              animating={animating}
-            />
+            {/* Canvas */}
+            <Box ref={canvasWrapRef} sx={{ flex: 1, minWidth: 0, position: 'relative' }}>
+              <FlowCanvas
+                ref={canvasRef}
+                graph={graph}
+                triggerLabel={triggerSummary()}
+                triggerPos={triggerPos}
+                onTriggerPosChange={setTriggerPos}
+                selected={selectedIds}
+                onSelect={setSelectedIds}
+                onNodesMove={moveNodes}
+                onDragStart={() => {
+                  dragSnapshotRef.current = snapshot();
+                }}
+                onDragEnd={(moved) => {
+                  const entry = dragSnapshotRef.current;
+                  dragSnapshotRef.current = null;
+                  if (moved && entry) {
+                    setPast((entries) => [...entries.slice(-49), entry]);
+                    setFuture([]);
+                  }
+                }}
+                onWire={wireConnection}
+                onUnwire={unwireConnection}
+                onCreateNode={createNode}
+                viewport={viewport}
+                onViewportChange={setViewport}
+                animating={animating}
+              />
 
-            {/* Mobile: palette + inspector are drawers, opened from FABs */}
-            {isMediumDown && (
-              <Stack spacing={1} sx={{ position: 'absolute', right: 12, bottom: 12, zIndex: 5 }}>
-                {isSmallDown && (
+              {/* Mobile: palette + inspector are drawers, opened from FABs */}
+              {isMediumDown && (
+                <Stack spacing={1} sx={{ position: 'absolute', right: 12, bottom: 12, zIndex: 5 }}>
+                  {isSmallDown && (
+                    <Fab
+                      size="small"
+                      color="primary"
+                      aria-label={t('flows.addNode')}
+                      onClick={() => setPaletteDrawerOpen(true)}
+                    >
+                      <AddIcon fontSize="small" />
+                    </Fab>
+                  )}
                   <Fab
                     size="small"
-                    color="primary"
-                    aria-label={t('flows.addNode')}
-                    onClick={() => setPaletteDrawerOpen(true)}
+                    color="secondary"
+                    aria-label={t('flows.inspector')}
+                    onClick={() => setInspectorDrawerOpen(true)}
                   >
-                    <AddIcon fontSize="small" />
+                    <TuneIcon fontSize="small" />
                   </Fab>
-                )}
-                <Fab
-                  size="small"
-                  color="secondary"
-                  aria-label={t('flows.inspector')}
-                  onClick={() => setInspectorDrawerOpen(true)}
-                >
-                  <TuneIcon fontSize="small" />
-                </Fab>
-              </Stack>
-            )}
-          </Box>
+                </Stack>
+              )}
+            </Box>
 
-          {/* Inspector (desktop) */}
-          <Box sx={{ display: { xs: 'none', md: 'block' } }}>{inspector}</Box>
-        </Stack>
+            {/* Inspector (desktop) */}
+            <Box sx={{ display: { xs: 'none', md: 'block' } }}>{inspector}</Box>
+          </Stack>
+        )}
       </Stack>
 
       {/* Mobile palette drawer: tap a block to drop it in the canvas center */}

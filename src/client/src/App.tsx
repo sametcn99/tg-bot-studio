@@ -32,6 +32,7 @@ const ConnectionSettingsPage = lazy(() => import('./pages/ConnectionSettingsPage
 const SecurityPage = lazy(() => import('./pages/SecurityPage'));
 const ModuleConfigPage = lazy(() => import('./pages/ModuleConfigPage'));
 const ConnectionsPage = lazy(() => import('./pages/ConnectionsPage'));
+const QuickReplyPage = lazy(() => import('./pages/QuickReplyPage'));
 const CrudPage = lazy(() => import('./components/CrudPage'));
 const BroadcastPage = lazy(() => import('./pages/modules/BroadcastPage'));
 const UsersCrmPage = lazy(() => import('./pages/modules/UsersCrmPage'));
@@ -82,19 +83,19 @@ function ModulePageDispatcher({
 
   switch (module.pageType) {
     case 'config':
-      return <ModuleConfigPage botId={botId} module={module} />;
+      return <ModuleConfigPage key={botId + moduleKey} botId={botId} module={module} />;
     case 'crud':
       return module.crud ? (
-        <CrudPage botId={botId} module={module} />
+        <CrudPage key={botId + moduleKey} botId={botId} module={module} />
       ) : (
-        <ModuleConfigPage botId={botId} module={module} />
+        <ModuleConfigPage key={botId + moduleKey} botId={botId} module={module} />
       );
     case 'broadcast':
-      return <BroadcastPage botId={botId} module={module} />;
+      return <BroadcastPage key={botId + moduleKey} botId={botId} module={module} />;
     case 'crm':
-      return <UsersCrmPage botId={botId} module={module} />;
+      return <UsersCrmPage key={botId + moduleKey} botId={botId} module={module} />;
     case 'support':
-      return <SupportPage botId={botId} module={module} />;
+      return <SupportPage key={botId + moduleKey} botId={botId} module={module} />;
     case 'monetization':
       return <MonetizationPage botId={botId} module={module} />;
     case 'webhooks':
@@ -112,9 +113,9 @@ function ModulePageDispatcher({
     case 'inline':
       return <InlineModePage botId={botId} module={module} />;
     case 'flows':
-      return <FlowBuilderPage botId={botId} module={module} />;
+      return <FlowBuilderPage key={botId + moduleKey} botId={botId} module={module} />;
     default:
-      return <ModuleConfigPage botId={botId} module={module} />;
+      return <ModuleConfigPage key={botId + moduleKey} botId={botId} module={module} />;
   }
 }
 
@@ -151,6 +152,7 @@ function AppRoutes(): React.ReactElement {
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/security" element={<SecurityPage />} />
         <Route path="/bots/:botId" element={<BotDashboardPage />} />
+        <Route path="/bots/:botId/reply" element={<QuickReplyPage />} />
         <Route path="/bots/:botId/modules" element={<ModulesManagerPage />} />
         <Route path="/bots/:botId/mini-apps" element={<MiniAppsPage />} />
         <Route
@@ -175,7 +177,9 @@ function AppRoutes(): React.ReactElement {
 function ModuleRoute(): React.ReactElement | null {
   const { botId, moduleKey } = useParams<{ botId: string; moduleKey: string }>();
   if (!botId) return null;
-  return <ModulePageDispatcher botId={botId} moduleKey={moduleKey ?? ''} />;
+  return (
+    <ModulePageDispatcher key={botId + '/' + moduleKey} botId={botId} moduleKey={moduleKey ?? ''} />
+  );
 }
 
 /**

@@ -112,7 +112,7 @@ export default function ReferralsPage({
                             py: 2,
                           }}
                         >
-                          {t('common.empty')}
+                          {module.docs.setup[0]}
                         </Typography>
                       </TableCell>
                     </TableRow>

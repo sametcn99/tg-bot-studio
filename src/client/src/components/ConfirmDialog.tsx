@@ -30,7 +30,11 @@ export default function ConfirmDialog({
   message,
   onConfirm,
   onCancel,
+  confirmLabel,
+  cancelLabel,
 }: {
+  confirmLabel?: string;
+  cancelLabel?: string;
   open: boolean;
   title: string;
   message: string;
@@ -53,10 +57,10 @@ export default function ConfirmDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onCancel} autoFocus>
-          {t('actions.cancel')}
+          {cancelLabel ?? t('actions.cancel')}
         </Button>
         <Button color="error" variant="contained" onClick={onConfirm}>
-          {t('actions.confirm')}
+          {confirmLabel ?? t('actions.confirm')}
         </Button>
       </DialogActions>
     </Dialog>

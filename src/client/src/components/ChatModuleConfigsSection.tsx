@@ -1,5 +1,7 @@
+import { Link as RouterLink } from 'react-router-dom';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -86,16 +88,12 @@ export function ChatModuleConfigsSection({
   onRemoved?: () => void;
 }): React.ReactElement {
   const { t } = useTranslation();
-  const { connections, loading: connectionsLoading, refresh } = useConnections();
+  const { connections, loading: connectionsLoading } = useConnections();
   const [entries, setEntries] = useState<Record<string, Record<string, unknown>>>({});
   const [selectedChatId, setSelectedChatId] = useState<string>(fixedChatId ?? '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [removingChatId, setRemovingChatId] = useState<string | null>(null);
-
-  useEffect(() => {
-    refresh(botId);
-  }, [botId, refresh]);
 
   const reloadEntries = useCallback((): void => {
     const request = fixedChatId
@@ -168,6 +166,8 @@ export function ChatModuleConfigsSection({
     const chatId = removingChatId;
     setRemovingChatId(null);
     if (!chatId) return;
+    const clearStoredDraft = () =>
+      sessionStorage.removeItem(['studio-group-draft', botId, chatId, module.key].join('/'));
     const path = `/api/bots/${botId}/chat-settings/${chatId}/${module.key}`;
     if (onRemoved) {
       apiFetch<ChatSettingsSnapshot>(path)
@@ -177,17 +177,25 @@ export function ChatModuleConfigsSection({
             body: JSON.stringify({ ...override, enabled: false }),
           }),
         )
-        .then(onRemoved)
+        .then(() => {
+          clearStoredDraft();
+          onRemoved();
+        })
         .catch((err: Error) => setError(localizedErrorMessage(err)));
       return;
     }
-    apiFetch(path, { method: 'DELETE' }).catch(() => undefined);
-    setEntries((prev) => {
-      const next = { ...prev };
-      delete next[chatId];
-      return next;
-    });
-    if (selectedChatId === chatId) setSelectedChatId('');
+    setError(null);
+    apiFetch(path, { method: 'DELETE' })
+      .then(() => {
+        clearStoredDraft();
+        setEntries((prev) => {
+          const next = { ...prev };
+          delete next[chatId];
+          return next;
+        });
+        if (selectedChatId === chatId) setSelectedChatId('');
+      })
+      .catch((err: Error) => setError(localizedErrorMessage(err)));
   }
 
   /**
@@ -273,10 +281,15 @@ export function ChatModuleConfigsSection({
                 color: 'text.secondary',
               }}
             >
-              {t('chatConfigs.hint')}
+              {module.docs.setup[0] || t('chatConfigs.hint')}
             </Typography>
           </Box>
 
+          {configurableChats.length === 0 && (
+            <Button component={RouterLink} to={`/bots/${botId}/m/connections`}>
+              {t('guide.group')}
+            </Button>
+          )}
           {error && (
             <Paper variant="outlined" sx={{ p: 1.5, bgcolor: 'error.lighter' }}>
               <Typography variant="body2" color="error">
@@ -464,36 +477,57 @@ function ChatConfigEditor({
   const [draft, setDraft] = useState<Record<string, unknown> | null>(
     isNew ? null : { ...existing },
   );
+  const draftKey = ['studio-group-draft', botId, chatId, module.key].join('/');
+  const readDraft = useCallback(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(draftKey) ?? 'null') as Record<
+        string,
+        unknown
+      > | null;
+    } catch {
+      return null;
+    }
+  }, [draftKey]);
   const [pendingUploads, setPendingUploads] = useState(0);
   const [savedFlash, setSavedFlash] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isNew) return;
+    if (!isNew) {
+      const saved = readDraft();
+      if (saved) setDraft(saved);
+      return;
+    }
     // New entry: seed the form with the effective defaults for this chat.
     let cancelled = false;
     apiFetch<ChatSettingsSnapshot>(`/api/bots/${botId}/chat-settings/${chatId}/${module.key}`)
       .then((snapshot) => {
         if (!cancelled) {
-          setDraft({ ...snapshot.effective });
+          setDraft(readDraft() ?? { ...snapshot.effective });
           setBaseline(snapshot.overridden ? { ...snapshot.effective } : {});
         }
       })
-      .catch(() => {
-        if (!cancelled) setDraft({});
+      .catch((err: Error) => {
+        if (!cancelled) setError(localizedErrorMessage(err));
       });
     return () => {
       cancelled = true;
     };
-  }, [botId, chatId, module.key, isNew]);
+  }, [botId, chatId, module.key, isNew, readDraft]);
 
   const fields = module.configFields ?? [];
-  const switchFields = fields.filter((field) => field.type === 'switch');
-  const contentFields = fields.filter((field) => field.type !== 'switch');
+  const welcome = module.key === 'welcome';
+  const basicFields = welcome
+    ? fields.filter((field) => field.key === 'welcomeEnabled' || field.key === 'template')
+    : [];
+  const extraFields = fields.filter((field) => !basicFields.includes(field));
+  const switchFields = extraFields.filter((field) => field.type === 'switch');
+  const contentFields = extraFields.filter((field) => field.type !== 'switch');
 
   const dirty = draft !== null && !sameConfig(draft, baseline);
 
   if (draft === null) {
+    if (error) return <Alert severity="error">{error}</Alert>;
     return (
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
         {t('common.loading')}
@@ -507,6 +541,7 @@ function ChatConfigEditor({
   function setField(key: string, value: unknown): void {
     setDraft((prev) => {
       const next = prev ? { ...prev, [key]: value } : prev;
+      if (next) sessionStorage.setItem(draftKey, JSON.stringify(next));
       return next;
     });
   }
@@ -525,6 +560,7 @@ function ChatConfigEditor({
       body: JSON.stringify(payload),
     })
       .then(() => {
+        sessionStorage.removeItem(draftKey);
         onApply(chatId, { ...payload });
         setDraft({ ...payload });
         setBaseline({ ...payload });
@@ -543,6 +579,7 @@ function ChatConfigEditor({
    * Reverts the draft back to the last saved entry.
    */
   function discard(): void {
+    sessionStorage.removeItem(draftKey);
     setDraft({ ...baseline });
     setError(null);
   }
@@ -590,37 +627,63 @@ function ChatConfigEditor({
           </Paper>
         )}
 
-        {switchFields.length > 0 && (
-          <Paper variant="outlined" sx={{ px: 2, py: 0.5 }}>
-            {switchFields.map((field, index) => (
-              <React.Fragment key={field.key}>
-                {index > 0 && <Divider />}
-                <ConfigFieldInput
-                  botId={botId}
-                  field={field}
-                  value={draft[field.key]}
-                  onChange={(value) => setField(field.key, value)}
-                />
-              </React.Fragment>
-            ))}
-          </Paper>
-        )}
-
-        {contentFields.length > 0 && (
-          <Stack spacing={2.5}>
-            {contentFields.map((field) => (
+        {welcome && (
+          <Stack spacing={1.5}>
+            <Typography>{t('guide.groupScope', { name: chatLabel })}</Typography>
+            {basicFields.map((field) => (
               <ConfigFieldInput
                 key={field.key}
                 botId={botId}
                 field={field}
                 value={draft[field.key]}
                 onChange={(value) => setField(field.key, value)}
-                onUploadBusyChange={(busy) => setPendingUploads((count) => count + (busy ? 1 : -1))}
               />
             ))}
+            <Button
+              sx={{ alignSelf: 'flex-start' }}
+              onClick={() => setField('template', t('guide.greeting'))}
+            >
+              {t('guide.example')}
+            </Button>
           </Stack>
         )}
+        <Box component={welcome ? 'details' : 'div'}>
+          {welcome && <summary>{t('guide.moreSettings')}</summary>}
+          <Stack spacing={2}>
+            {switchFields.length > 0 && (
+              <Paper variant="outlined" sx={{ px: 2, py: 0.5 }}>
+                {switchFields.map((field, index) => (
+                  <React.Fragment key={field.key}>
+                    {index > 0 && <Divider />}
+                    <ConfigFieldInput
+                      botId={botId}
+                      field={field}
+                      value={draft[field.key]}
+                      onChange={(value) => setField(field.key, value)}
+                    />
+                  </React.Fragment>
+                ))}
+              </Paper>
+            )}
 
+            {contentFields.length > 0 && (
+              <Stack spacing={2.5}>
+                {contentFields.map((field) => (
+                  <ConfigFieldInput
+                    key={field.key}
+                    botId={botId}
+                    field={field}
+                    value={draft[field.key]}
+                    onChange={(value) => setField(field.key, value)}
+                    onUploadBusyChange={(busy) =>
+                      setPendingUploads((count) => count + (busy ? 1 : -1))
+                    }
+                  />
+                ))}
+              </Stack>
+            )}
+          </Stack>
+        </Box>
         {fields.length === 0 && (
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             {t('chatConfigs.noFields')}
@@ -639,7 +702,7 @@ function ChatConfigEditor({
           }}
         >
           <Button variant="contained" onClick={save} disabled={savedFlash || pendingUploads > 0}>
-            {savedFlash ? t('chatConfigs.saved') : t('chatConfigs.save')}
+            {savedFlash ? t('chatConfigs.saved') : t('ux.saveGroup', { name: chatLabel })}
           </Button>
           {dirty && (
             <Button variant="text" onClick={discard}>

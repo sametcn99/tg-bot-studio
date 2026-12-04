@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -13,6 +13,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { useSearchParams } from 'react-router-dom';
 import SendIcon from '@mui/icons-material/Send';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { useTranslation } from 'react-i18next';
@@ -77,9 +78,34 @@ export default function SupportPage({
   const { showSuccess, showError } = useSnackbar();
   const [threads, setThreads] = useState<SupportThread[]>([]);
   const [messages, setMessages] = useState<SupportMessage[]>([]);
-  const [selectedUser, setSelectedUser] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const selectedUser = Number(params.get('person')) || null;
+  const setSelectedUser = (id: number | null) => {
+    setParams((current) => {
+      if (id) current.set('person', String(id));
+      else current.delete('person');
+      return current;
+    });
+  };
   const [error, setError] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState('');
+  const storageKey = 'studio-support-drafts/' + botId;
+  const [drafts, setDrafts] = useState<Record<string, string>>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(storageKey) ?? '{}');
+    } catch {
+      return {};
+    }
+  });
+  useEffect(() => {
+    sessionStorage.setItem(storageKey, JSON.stringify(drafts));
+  }, [storageKey, drafts]);
+  const draftKey = botId + '/' + selectedUser;
+  const replyText = drafts[draftKey] ?? '';
+  const setReplyText = (text: string) =>
+    setDrafts((previous) => ({ ...previous, [draftKey]: text }));
+  const recipient =
+    threads.find((person) => person.telegram_id === selectedUser)?.sender_name ||
+    String(selectedUser ?? '');
   const [sending, setSending] = useState(false);
   const [copilotLoading, setCopilotLoading] = useState(false);
   const { openDocs } = useModuleDocs();
@@ -93,13 +119,17 @@ export default function SupportPage({
   } = useApi<Escalation[]>(`/api/bots/${botId}/support/escalations`, [botId]);
   const escalations = escalationsData ?? [];
 
+  const generation = useRef(0);
   const loadData = useCallback((): void => {
+    const request = ++generation.current;
     apiFetch<SupportThread[]>(`/api/bots/${botId}/support/threads`)
       .then(setThreads)
       .catch((err: unknown) => setError(localizedErrorMessage(err)));
-    const query = selectedUser ? `?limit=200` : '?limit=100';
-    apiFetch<SupportMessage[]>(`/api/bots/${botId}/support/messages${query}`)
-      .then(setMessages)
+    const path = selectedUser ? `threads/${selectedUser}/messages` : 'messages?limit=100';
+    apiFetch<SupportMessage[]>(`/api/bots/${botId}/support/${path}`)
+      .then((rows) => {
+        if (request === generation.current) setMessages(rows);
+      })
       .catch((err: Error) => setError(localizedErrorMessage(err)));
   }, [botId, selectedUser]);
 
@@ -119,7 +149,9 @@ export default function SupportPage({
         refreshAll();
       }
     }, 15000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+    };
   }, [refreshAll]);
 
   const visible = selectedUser
@@ -135,8 +167,9 @@ export default function SupportPage({
         method: 'POST',
         body: JSON.stringify({ telegramId: selectedUser, text: replyText.trim() }),
       });
-      setReplyText('');
-      loadData();
+      setDrafts((previous) =>
+        previous[draftKey] === replyText ? { ...previous, [draftKey]: '' } : previous,
+      );
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -188,7 +221,8 @@ export default function SupportPage({
         </Alert>
       )}
 
-      <Box sx={{ mb: 3 }}>
+      <Box component="details" sx={{ mb: 3 }}>
+        <summary>{t('modules.settings')}</summary>
         <ModuleConfigPage botId={botId} module={module} embedded={true} />
       </Box>
 
@@ -306,9 +340,13 @@ export default function SupportPage({
               {threads.map((thread) => (
                 <Box
                   key={thread.telegram_id}
+                  component="button"
+                  type="button"
                   onClick={() => setSelectedUser(thread.telegram_id)}
                   sx={{
                     p: 1.25,
+                    textAlign: 'left',
+                    color: 'inherit',
                     borderRadius: 1.5,
                     cursor: 'pointer',
                     border: '1px solid',
@@ -374,9 +412,7 @@ export default function SupportPage({
               }}
             >
               <Typography variant="subtitle2" component="h3">
-                {selectedUser
-                  ? t('support.threadTitle', { id: selectedUser })
-                  : t('support.allMessages')}
+                {selectedUser ? recipient : t('support.allMessages')}
               </Typography>
               {selectedUser && (
                 <Chip
@@ -491,6 +527,7 @@ export default function SupportPage({
                   minRows={2}
                   maxRows={5}
                   size="small"
+                  label={t('ux.replyTo', { name: recipient })}
                   placeholder={t('support.replyPlaceholder')}
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
@@ -508,7 +545,8 @@ export default function SupportPage({
                             color="primary"
                             onClick={() => void handleSendReply()}
                             disabled={!replyText.trim() || sending}
-                            aria-label={t('support.sendReplyAria')}
+                            title={t('ux.sendTo', { name: recipient })}
+                            aria-label={t('ux.sendTo', { name: recipient })}
                           >
                             {sending ? <CircularProgress size={20} /> : <SendIcon />}
                           </IconButton>

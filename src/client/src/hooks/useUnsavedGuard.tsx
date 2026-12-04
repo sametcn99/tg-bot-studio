@@ -33,6 +33,8 @@ export function useUnsavedGuard(when: boolean): React.ReactElement {
       open={blocker.state === 'blocked'}
       title={t('common.unsavedTitle')}
       message={t('common.unsaved')}
+      confirmLabel={t('ux.leave')}
+      cancelLabel={t('ux.keepEditing')}
       onConfirm={() => {
         if (blocker.state === 'blocked') blocker.proceed();
       }}

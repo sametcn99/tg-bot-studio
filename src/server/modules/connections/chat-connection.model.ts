@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { BotGroup, ChatConnection } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
@@ -69,6 +70,23 @@ export class ChatConnectionModel {
         createdAt: new Date().toISOString(),
       },
     });
+  }
+
+  /** Discovery and manual sync may observe the same Telegram update concurrently. */
+  async addDiscoveredConnection(data: {
+    botId: string;
+    chatId: string;
+    title: string;
+    type: string;
+    username?: string | null;
+    isActive?: number;
+  }): Promise<void> {
+    await this.prisma.$executeRaw`
+      INSERT INTO chat_connections (id, bot_id, chat_id, title, type, username, is_active, created_at)
+      VALUES (${randomUUID()}, ${data.botId}, ${data.chatId}, ${data.title}, ${data.type},
+              ${data.username ?? null}, ${data.isActive ?? 1}, ${new Date().toISOString()})
+      ON CONFLICT(bot_id, chat_id) DO NOTHING
+    `;
   }
 
   /**
@@ -174,24 +192,9 @@ export class ChatConnectionModel {
       },
     });
 
-    try {
-      if (!existingConn) {
-        await this.prisma.chatConnection.create({
-          data: {
-            botId: data.botId,
-            chatId: chatIdStr,
-            title: data.title,
-            type: data.type,
-            username: data.username ?? null,
-            isActive: data.isActive ?? 1,
-            createdAt: new Date().toISOString(),
-          },
-        });
-      }
-    } catch {
-      // Ignore mirror errors
+    if (!existingConn) {
+      await this.addDiscoveredConnection({ ...data, chatId: chatIdStr });
     }
-
     return group;
   }
 }

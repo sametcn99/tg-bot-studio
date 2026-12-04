@@ -1,6 +1,8 @@
+import type { TFunction } from 'i18next';
+import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import { useConnections } from '../context/ConnectionsContext';
 import React, { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -48,19 +50,19 @@ import { useModuleDocs } from '../context/ModuleDocsContext';
  * @property {number} id - App identifier.
  * @property {string} name - Operator name.
  * @property {string} slug - URL slug under /tma/.
- * @property {string} template_type - Template key.
+ * @property {string} templateType - Template key.
  * @property {string} title - In-app title.
- * @property {number} is_active - Enabled flag.
+ * @property {number} isActive - Enabled flag.
  * @property {Record<string, unknown>} config - Parsed configuration.
  */
 interface MiniApp {
   id: string;
   name: string;
   slug: string;
-  template_type: string;
+  templateType: string;
   title: string;
   description: string | null;
-  is_active: number;
+  isActive: number;
   config: Record<string, unknown>;
   theme: Record<string, unknown>;
 }
@@ -83,12 +85,18 @@ const TEMPLATES = [
  * @returns {React.ReactElement} The Mini Apps page.
  */
 export default function MiniAppsPage(): React.ReactElement {
-  const { t } = useTranslation();
+  const { botId } = useParams();
+  return botId ? <MiniAppsEditor key={botId} botId={botId} /> : <></>;
+}
+
+function MiniAppsEditor({ botId }: { botId: string }) {
+  const { t, i18n } = useTranslation();
   const miniAppsDocsEntry = useMiniAppsDocsEntry();
   const { openDocs } = useModuleDocs();
-  const { botId } = useParams<{ botId: string }>();
   const [apps, setApps] = useState<MiniApp[]>([]);
   const [selected, setSelected] = useState<MiniApp | null>(null);
+  const [params, setParams] = useSearchParams();
+  const formRequested = params.get('create') === 'form';
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [previewNonce, setPreviewNonce] = useState(0);
@@ -98,14 +106,51 @@ export default function MiniAppsPage(): React.ReactElement {
       window.location.origin,
   );
 
-  const reload = useCallback((): void => {
-    apiFetch<MiniApp[]>(`/api/bots/${botId}/mini-apps`)
-      .then((list) => {
-        setApps(list);
-        setSelected((current) => list.find((app) => app.id === current?.id) ?? list[0] ?? null);
-      })
-      .catch((err: Error) => setError(localizedErrorMessage(err)));
-  }, [botId]);
+  const [drafts, setDrafts] = useState<Record<string, Record<string, unknown>>>({});
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [published, setPublished] = useState<{ id: string; url: string } | null>(null);
+  const draft = selected ? drafts[selected.id] : undefined;
+  const unsavedGuard = useUnsavedGuard(Object.keys(drafts).length > 0);
+
+  async function saveConfig() {
+    if (!selected || !draft || savingConfig) return;
+    setSavingConfig(true);
+    try {
+      const updated = await apiFetch<MiniApp>(`/api/bots/${botId}/mini-apps/${selected.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ config: draft }),
+      });
+      setApps((list) => list.map((app) => (app.id === updated.id ? updated : app)));
+      setSelected((current) => (current?.id === updated.id ? updated : current));
+      setDrafts((current) => {
+        if (current[updated.id] !== draft) return current;
+        const next = { ...current };
+        delete next[updated.id];
+        return next;
+      });
+      setPreviewNonce((n) => n + 1);
+      setError(null);
+    } catch (err) {
+      setError(localizedErrorMessage(err));
+    } finally {
+      setSavingConfig(false);
+    }
+  }
+
+  const reload = useCallback(
+    (preferredId?: string): void => {
+      apiFetch<MiniApp[]>(`/api/bots/${botId}/mini-apps`)
+        .then((list) => {
+          setApps(list);
+          setSelected(
+            (current) =>
+              list.find((app) => app.id === (preferredId ?? current?.id)) ?? list[0] ?? null,
+          );
+        })
+        .catch((err: Error) => setError(localizedErrorMessage(err)));
+    },
+    [botId],
+  );
 
   useEffect(() => {
     reload();
@@ -135,11 +180,14 @@ export default function MiniAppsPage(): React.ReactElement {
    */
   function publish(): void {
     if (!selected) return;
-    apiFetch(`/api/bots/${botId}/mini-apps/${selected.id}/publish`, {
+    apiFetch<{ menuUrl: string }>(`/api/bots/${botId}/mini-apps/${selected.id}/publish`, {
       method: 'POST',
       body: JSON.stringify({ publicBaseUrl }),
     })
-      .then(() => setError(null))
+      .then(({ menuUrl }) => {
+        setError(null);
+        setPublished({ id: selected.id, url: menuUrl });
+      })
       .catch((err: Error) => setError(localizedErrorMessage(err)));
   }
 
@@ -152,6 +200,11 @@ export default function MiniAppsPage(): React.ReactElement {
     apiFetch(`/api/bots/${botId}/mini-apps/${selected.id}`, { method: 'DELETE' })
       .then(() => {
         setDeleteOpen(false);
+        setDrafts((current) => {
+          const next = { ...current };
+          delete next[selected.id];
+          return next;
+        });
         setError(null);
         reload();
       })
@@ -204,7 +257,7 @@ export default function MiniAppsPage(): React.ReactElement {
               </Stack>
 
               {selected && (
-                <Card>
+                <Card key={selected.id}>
                   <CardContent>
                     <Stack spacing={2}>
                       <Stack
@@ -232,8 +285,9 @@ export default function MiniAppsPage(): React.ReactElement {
                           </Typography>
                           <Switch
                             size="small"
-                            checked={selected.is_active === 1}
-                            onChange={(event) => save({ is_active: event.target.checked ? 1 : 0 })}
+                            slotProps={{ input: { 'aria-label': t('status.active') } }}
+                            checked={selected.isActive === 1}
+                            onChange={(event) => save({ isActive: event.target.checked ? 1 : 0 })}
                           />
                         </Stack>
                       </Stack>
@@ -251,10 +305,24 @@ export default function MiniAppsPage(): React.ReactElement {
                         onBlur={(event) => save({ title: event.target.value })}
                       />
                       <VisualMiniAppConfigBuilder
-                        templateType={selected.template_type}
-                        config={selected.config}
-                        onChange={(newConfig) => save({ config: newConfig })}
+                        templateType={selected.templateType}
+                        config={draft ?? selected.config}
+                        onChange={(config) =>
+                          setDrafts((current) => ({ ...current, [selected.id]: config }))
+                        }
                       />
+                      {draft && (
+                        <Button variant="contained" disabled={savingConfig} onClick={saveConfig}>
+                          {t('actions.save')}
+                        </Button>
+                      )}
+                      {published?.id === selected.id && (
+                        <Alert severity="success">
+                          <a href={published.url} target="_blank" rel="noreferrer">
+                            {t('guide.openApp')}
+                          </a>
+                        </Alert>
+                      )}
                       <ThemeEditor theme={selected.theme} onChange={(theme) => save({ theme })} />
                       <TextField
                         label={t('miniApps.publicBaseUrl')}
@@ -264,8 +332,13 @@ export default function MiniAppsPage(): React.ReactElement {
                         helperText={t('miniApps.publishHint')}
                       />
                       <Stack direction="row" spacing={1}>
-                        <Button variant="contained" startIcon={<PublishIcon />} onClick={publish}>
-                          {t('actions.publish')}
+                        <Button
+                          variant="contained"
+                          startIcon={<PublishIcon />}
+                          disabled={Boolean(draft) || savingConfig}
+                          onClick={publish}
+                        >
+                          {t('guide.menuPublish')}
                         </Button>
                         <Button
                           color="error"
@@ -291,19 +364,34 @@ export default function MiniAppsPage(): React.ReactElement {
               <PhonePreview
                 key={previewNonce}
                 url={
-                  selected ? `${publicBaseUrl}/tma/${selected.slug}/?preview=${previewNonce}` : ''
+                  selected
+                    ? `${publicBaseUrl}/tma/${selected.slug}/?preview=${previewNonce}&lang=${encodeURIComponent(i18n.language)}`
+                    : ''
                 }
-                label={t('miniApps.preview')}
+                label={t(draft ? 'ux.savedPreview' : 'miniApps.preview')}
               />
             </CardContent>
           </Card>
         </Grid>
       </Grid>
 
+      {unsavedGuard}
       <CreateMiniAppDialog
-        open={createOpen}
+        key={formRequested ? 'forms' : 'general'}
+        initialTemplate={formRequested ? 'forms' : 'ecommerce'}
+        open={createOpen || formRequested}
         botId={botId ?? ''}
-        onClose={() => setCreateOpen(false)}
+        onClose={() => {
+          setCreateOpen(false);
+          if (formRequested)
+            setParams(
+              (current) => {
+                current.delete('create');
+                return current;
+              },
+              { replace: true },
+            );
+        }}
         onCreated={reload}
       />
 
@@ -484,19 +572,30 @@ function AppDataViewer({ botId, app }: { botId: string; app: MiniApp }): React.R
  */
 function CreateMiniAppDialog({
   open,
+  initialTemplate,
   botId,
   onClose,
   onCreated,
 }: {
   open: boolean;
+  initialTemplate: string;
   botId: string;
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (id: string) => void;
 }): React.ReactElement {
   const { t } = useTranslation();
   const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
-  const [templateType, setTemplateType] = useState('ecommerce');
+  const [customSlug, setSlug] = useState<string | null>(null);
+  const suggestedSlug = name
+    .toLowerCase()
+    .replaceAll('ı', 'i')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  const [fallbackSlug, setFallbackSlug] = useState(() => Math.random().toString(36).slice(2, 10));
+  const slug = customSlug ?? (suggestedSlug || (name.trim() ? 'app-' + fallbackSlug : ''));
+  const [templateType, setTemplateType] = useState(initialTemplate);
   const [profileChat, setProfileChat] = useState('');
   const { connections } = useConnections();
   const profileGroups = connections.filter(
@@ -518,16 +617,17 @@ function CreateMiniAppDialog({
     setBusy(true);
     setError(null);
     const sampleConfig =
-      templateType === 'profile' ? { chatId: profileChat } : sampleConfigFor(templateType);
-    apiFetch(`/api/bots/${botId}/mini-apps`, {
+      templateType === 'profile' ? { chatId: profileChat } : sampleConfigFor(templateType, t);
+    apiFetch<MiniApp>(`/api/bots/${botId}/mini-apps`, {
       method: 'POST',
       body: JSON.stringify({ name, slug, templateType, title: name, config: sampleConfig }),
     })
-      .then(() => {
-        onCreated();
+      .then((app) => {
+        onCreated(app.id);
         onClose();
         setName('');
-        setSlug('');
+        setSlug(null);
+        setFallbackSlug(Math.random().toString(36).slice(2, 10));
       })
       .catch((err: Error) => setError(localizedErrorMessage(err)))
       .finally(() => setBusy(false));
@@ -542,7 +642,9 @@ function CreateMiniAppDialog({
       fullScreen={compactDialogs}
       aria-labelledby="create-mini-app-title"
     >
-      <DialogTitle id="create-mini-app-title">{t('miniApps.addTitle')}</DialogTitle>
+      <DialogTitle id="create-mini-app-title">
+        {t(initialTemplate === 'forms' ? 'features.form' : 'miniApps.addTitle')}
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField
@@ -611,7 +713,7 @@ function CreateMiniAppDialog({
  * @param {string} templateType - Template key.
  * @returns {Record<string, unknown>} Starter config object.
  */
-function sampleConfigFor(templateType: string): Record<string, unknown> {
+function sampleConfigFor(templateType: string, t: TFunction): Record<string, unknown> {
   switch (templateType) {
     case 'ecommerce':
       return {
@@ -636,8 +738,8 @@ function sampleConfigFor(templateType: string): Record<string, unknown> {
     case 'forms':
       return {
         fields: [
-          { label: 'Full name', type: 'text', required: true },
-          { label: 'Phone', type: 'phone', required: true },
+          { label: t('guide.fullName'), type: 'text', required: true },
+          { label: t('visual.typePhone'), type: 'phone', required: true },
         ],
       };
     case 'spin':

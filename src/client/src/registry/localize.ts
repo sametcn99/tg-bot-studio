@@ -40,6 +40,7 @@ export function localizeModuleEntry(entry: ModuleEntry, t: TFunction): ModuleEnt
   };
   return {
     ...entry,
+    searchTerms: [entry.name, t(`${base}.searchTerms`, { defaultValue: '' })].join(' '),
     name: t(`${base}.name`, { defaultValue: entry.name }),
     description: t(`${base}.description`, { defaultValue: entry.description }),
     configFields: entry.configFields?.map(localizeField),
@@ -90,6 +91,16 @@ export function useLocalizedModule(key: string): ModuleEntry | undefined {
 export function useMiniAppsDocsEntry(): ModuleEntry {
   const { t } = useTranslation();
   return useMemo(() => localizeModuleEntry(MINI_APPS_DOCS_ENTRY, t), [t]);
+}
+
+/** Searchable registration task, linked to the existing Mini App form builder. */
+export function useRegistrationFeature(): ModuleEntry {
+  const { t } = useTranslation();
+  const entry = useMiniAppsDocsEntry();
+  return useMemo(
+    () => ({ ...entry, name: t('features.form'), description: t('features.formHint') }),
+    [entry, t],
+  );
 }
 
 /** Registry category names mapped to their `nav.categories.*` i18n keys. */

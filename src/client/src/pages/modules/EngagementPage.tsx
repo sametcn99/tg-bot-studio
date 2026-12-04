@@ -1,3 +1,5 @@
+import { useNavigate } from 'react-router-dom';
+import { MenuItem } from '@mui/material';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
@@ -63,7 +65,10 @@ export default function EngagementPage({
 }): React.ReactElement {
   const { t } = useTranslation();
   const { showSuccess, showError } = useSnackbar();
-  const [tab, setTab] = useState(0);
+  const navigate = useNavigate();
+  const tab = module.key === 'reactions' ? 1 : 0;
+  const setTab = (value: number) =>
+    navigate('/bots/' + botId + '/m/' + (value === 1 ? 'reactions' : 'quizzes'));
   const [quizzes, setQuizzes] = useState<QuizRow[]>([]);
   const [reactions, setReactions] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
@@ -91,11 +96,11 @@ export default function EngagementPage({
    * Creates a quiz from the form state.
    * @returns {void}
    */
+  const options = form.options
+    .split('\n')
+    .map((option) => option.trim())
+    .filter(Boolean);
   function createQuiz(): void {
-    const options = form.options
-      .split('\n')
-      .map((option) => option.trim())
-      .filter(Boolean);
     apiFetch(`/api/bots/${botId}/engagement/quizzes`, {
       method: 'POST',
       body: JSON.stringify({
@@ -183,14 +188,20 @@ export default function EngagementPage({
                 />
                 <Stack direction="row" spacing={2}>
                   <TextField
-                    label={t('engagement.correctOption')}
-                    type="number"
+                    label={t('ux.correctAnswer')}
+                    select
                     size="small"
-                    value={form.correctOptionId}
+                    value={form.correctOptionId < options.length ? form.correctOptionId : ''}
                     onChange={(event) =>
                       setForm({ ...form, correctOptionId: Number(event.target.value) })
                     }
-                  />
+                  >
+                    {options.map((answer, i) => (
+                      <MenuItem key={i} value={i}>
+                        {answer}
+                      </MenuItem>
+                    ))}
+                  </TextField>
                   <TextField
                     label={t('engagement.points')}
                     type="number"
@@ -203,7 +214,11 @@ export default function EngagementPage({
                   <Button
                     variant="contained"
                     startIcon={<AddIcon />}
-                    disabled={!form.question || !form.options}
+                    disabled={
+                      !form.question.trim() ||
+                      options.length < 2 ||
+                      form.correctOptionId >= options.length
+                    }
                     onClick={createQuiz}
                   >
                     {t('actions.create')}

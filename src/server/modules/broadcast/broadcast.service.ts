@@ -8,7 +8,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { InlineKeyboard } from 'grammy';
 import { BotPoolService } from '../../bot-engine/bot-pool.service';
-import { BroadcastModel } from './broadcast.model';
+import { BroadcastModel, type AudienceFilter } from './broadcast.model';
 import type { AudienceUser } from './broadcast.model';
 import { toBroadcastRow } from './broadcast.mapper';
 import { type BroadcastRow } from './broadcast.entity';
@@ -56,6 +56,7 @@ interface ExperimentMeta {
 
 /** Persisted per-broadcast target filters (language/recent) for resume. */
 interface TargetFilter {
+  reviewId?: string;
   language?: string;
   recentDays?: number;
 }
@@ -108,16 +109,76 @@ export class BroadcastService implements OnModuleInit {
     return broadcasts.map(toBroadcastRow);
   }
 
+  countAudience(botId: string, filters: AudienceFilter) {
+    return this.broadcastModel.countAudience(botId, filters);
+  }
+
   /**
    * Creates a broadcast (or an A/B experiment when variants are supplied)
    * and starts the background queue.
    */
+  receipt(botId: string, id: string) {
+    return this.broadcastModel.receipt(botId, id);
+  }
+  review(botId: string, filters: AudienceFilter) {
+    return this.broadcastModel.review(botId, filters);
+  }
+
   async create(
     botId: string,
     data: Record<string, unknown>,
   ): Promise<BroadcastRow | BroadcastRow[]> {
     const variants = this.parseVariants(data);
     const targetFilter = this.parseTargetFilter(data);
+    if (typeof data.reviewId === 'string') {
+      const snapshot = JSON.stringify({ ...targetFilter, reviewId: data.reviewId });
+      const experiment = variants.length > 1;
+      const experimentId = experiment ? randomUUID() : null;
+      const contents = experiment
+        ? variants
+        : [
+            {
+              messageText: String(data.messageText ?? ''),
+              mediaUrl: data.mediaUrl as string,
+              buttons: data.buttons as BroadcastButton[],
+            },
+          ];
+      const rows = contents.map((v, i) => ({
+        botId,
+        targetType: String(data.targetType ?? 'all'),
+        messageText: v.messageText,
+        mediaUrl: v.mediaUrl || null,
+        buttonsJson: v.buttons ? JSON.stringify(v.buttons) : null,
+        targetFilterJson: snapshot,
+        createdAt: new Date().toISOString(),
+        status: 'queued',
+        experimentId,
+        variantLabel: experiment ? (v.label ?? String.fromCharCode(65 + i)) : null,
+        phase: experiment ? 'test' : null,
+      }));
+      const { fresh, items } = await this.broadcastModel.enqueueReviewed(
+        botId,
+        data.reviewId,
+        JSON.stringify([
+          rows.map((r) => [r.messageText, r.mediaUrl, r.buttonsJson, r.variantLabel]),
+          rows[0].targetType,
+          targetFilter,
+          data.testSplitPercent ?? 20,
+        ]),
+        rows,
+      );
+      if (fresh) {
+        if (experimentId) {
+          await this.saveExperimentMeta(botId, {
+            experimentId,
+            phase: 'test',
+            testSplitPercent: Math.min(50, Math.max(5, Number(data.testSplitPercent ?? 20))),
+          });
+          void this.runExperimentTestPhase(botId, experimentId, data, variants, snapshot);
+        } else void this.runQueue(botId, items[0].id, data);
+      }
+      return experiment ? items.map(toBroadcastRow) : toBroadcastRow(items[0]);
+    }
     const targetFilterJson =
       targetFilter.language || targetFilter.recentDays ? JSON.stringify(targetFilter) : null;
 
@@ -193,6 +254,7 @@ export class BroadcastService implements OnModuleInit {
     if (!meta) return;
 
     const dataFilters = {
+      reviewId: data.reviewId as string | undefined,
       targetType: data.targetType as string | undefined,
       language: data.language as string | undefined,
       recentDays: data.recentDays as number | undefined,
@@ -286,7 +348,7 @@ export class BroadcastService implements OnModuleInit {
     });
     const bot = this.pool.getBot(botId);
     if (bot) {
-      const winnerFilter = safeJsonObjectParse<{ language?: string; recentDays?: number }>(
+      const winnerFilter = safeJsonObjectParse<TargetFilter>(
         winner.targetFilterJson,
         {},
         'broadcast:winner:filter',
@@ -296,6 +358,7 @@ export class BroadcastService implements OnModuleInit {
         rolloutItem.id,
         {
           targetType: winner.targetType,
+          reviewId: winnerFilter.reviewId,
           language: winnerFilter.language,
           recentDays: winnerFilter.recentDays,
           messageText: winner.messageText,
@@ -307,6 +370,7 @@ export class BroadcastService implements OnModuleInit {
           estimatedTotal: Math.round(
             (await this.broadcastModel.countAudience(botId, {
               targetType: winner.targetType,
+              reviewId: winnerFilter.reviewId,
               language: winnerFilter.language,
               recentDays: winnerFilter.recentDays,
             })) *
@@ -369,6 +433,7 @@ export class BroadcastService implements OnModuleInit {
         messageText: item.messageText,
         mediaUrl: item.mediaUrl ?? undefined,
         buttons: safeJsonParse<BroadcastButton[]>(item.buttonsJson, [], 'broadcast:buttons'),
+        reviewId: targetFilter.reviewId,
         language: targetFilter.language,
         recentDays: targetFilter.recentDays,
       },
@@ -450,6 +515,7 @@ export class BroadcastService implements OnModuleInit {
       // experiment slices pass an estimate (bucket math cannot run in SQL).
       // Counters converge to exact values as the queue progresses.
       const dataFilters = {
+        reviewId: data.reviewId as string | undefined,
         targetType: data.targetType as string | undefined,
         language: data.language as string | undefined,
         recentDays: data.recentDays as number | undefined,

@@ -132,6 +132,7 @@ export type ModulePageType =
  * @property {{overview: string[]; setup: string[]; troubleshooting: string[]}} docs - Help dialog content.
  */
 export interface ModuleEntry {
+  searchTerms?: string;
   key: string;
   name: string;
   category: string;
@@ -362,7 +363,7 @@ export const MODULES: ModuleEntry[] = [
     name: 'Support Desk (Livegram)',
     category: 'Communication & CRM',
     description: 'Per-user forum topics in an admin supergroup with two-way relay.',
-    pageType: 'config',
+    pageType: 'support',
     configFields: [
       {
         key: 'adminChatId',
@@ -1119,7 +1120,7 @@ export const MODULES: ModuleEntry[] = [
           key: 'matchMode',
           label: 'Match mode',
           type: 'select',
-          options: ['keyword', 'exact', 'prefix', 'hashtag'],
+          options: ['keyword', 'exact', 'literal', 'prefix', 'hashtag'],
         },
         { key: 'mediaUrl', label: 'Attachment', type: 'mediaUpload', allowDocuments: true },
         { key: 'buttons', label: 'Buttons (JSON array)', type: 'json' },

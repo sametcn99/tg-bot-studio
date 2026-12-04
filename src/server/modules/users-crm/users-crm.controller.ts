@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Header, Param, ParseIntPipe, Patch, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  StreamableFile,
+  Header,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Query,
+} from '@nestjs/common';
 import { UsersCrmService } from './users-crm.service';
 
 /**
@@ -71,8 +81,16 @@ export class UsersCrmController {
    */
   @Get('export/csv')
   @Header('Content-Type', 'text/csv; charset=utf-8')
-  exportCsv(@Param('botId') botId: string): Promise<string> {
-    return this.crmService.export(botId, 'csv');
+  async exportCsv(
+    @Param('botId') botId: string,
+    @Query('search') search?: string,
+    @Query('tag') tag?: string,
+  ) {
+    const content = await this.crmService.export(botId, 'csv', { search, tag });
+    return new StreamableFile(Buffer.from(content), {
+      type: 'text/csv; charset=utf-8',
+      disposition: 'attachment; filename="audience.csv"',
+    });
   }
 
   /**
@@ -82,8 +100,16 @@ export class UsersCrmController {
    */
   @Get('export/json')
   @Header('Content-Type', 'application/json; charset=utf-8')
-  exportJson(@Param('botId') botId: string): Promise<string> {
-    return this.crmService.export(botId, 'json');
+  async exportJson(
+    @Param('botId') botId: string,
+    @Query('search') search?: string,
+    @Query('tag') tag?: string,
+  ) {
+    const content = await this.crmService.export(botId, 'json', { search, tag });
+    return new StreamableFile(Buffer.from(content), {
+      type: 'application/json; charset=utf-8',
+      disposition: 'attachment; filename="audience.json"',
+    });
   }
 
   /**

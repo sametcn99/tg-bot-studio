@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
@@ -64,7 +65,10 @@ export default function MonetizationPage({
 }): React.ReactElement {
   const { t } = useTranslation();
   const { connections, loading: connectionsLoading } = useConnections();
-  const [tab, setTab] = useState(0);
+  const navigate = useNavigate();
+  const tab = module.key === 'vip-subs' ? 1 : 0;
+  const setTab = (value: number) =>
+    navigate('/bots/' + botId + '/m/' + (value === 1 ? 'vip-subs' : 'paid-media'));
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [sendingPaid, setSendingPaid] = useState(false);
@@ -240,6 +244,19 @@ export default function MonetizationPage({
                   }
                 />
                 <Box>
+                  {mediaForm.chatIds.length > 0 && (
+                    <Typography>
+                      {t('ux.paidSummary', {
+                        names: mediaForm.chatIds
+                          .map(
+                            (id) =>
+                              connections.find((c) => (c.chat_id ?? c.chatId) === id)?.title ?? id,
+                          )
+                          .join(', '),
+                        price: mediaForm.starCount,
+                      })}
+                    </Typography>
+                  )}
                   <Button
                     variant="contained"
                     startIcon={<PaidIcon />}

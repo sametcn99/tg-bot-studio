@@ -136,12 +136,27 @@ export default function ModuleConfigPage({
     return (
       <Box>
         <PageHeader title={module.name} onDocs={() => openDocs(module)} />
-        <LoadingState label={t('common.loading')} />
+        {error ? (
+          <Alert severity="error">{error}</Alert>
+        ) : (
+          <LoadingState label={t('common.loading')} />
+        )}
       </Box>
     );
   }
 
-  const fields = module.configFields ?? [];
+  const allFields = module.configFields ?? [];
+  const primaryAI = [
+    'provider',
+    'apiKey',
+    'model',
+    'groupMentions',
+    'targetChats',
+    'spontaneousReplies',
+    'memberMemory',
+  ];
+  const fields =
+    module.key === 'ai-assistant' ? allFields.filter((f) => primaryAI.includes(f.key)) : allFields;
   const switchFields = fields.filter((field) => field.type === 'switch');
   const contentFields = fields.filter((field) => field.type !== 'switch');
   const dirty = !sameConfig(state.config, baseline);
@@ -286,8 +301,18 @@ export default function ModuleConfigPage({
 
       {module.chatScoped ? (
         <>
-          <Alert severity="info" sx={{ mb: 2 }}>
-            {t('modules.chatScopedNote')}
+          <Alert
+            severity="info"
+            sx={{ mb: 2 }}
+            action={
+              module.key === 'welcome' && !state.isEnabled ? (
+                <Button onClick={() => handleToggle(true)}>{t('guide.enableWelcome')}</Button>
+              ) : undefined
+            }
+          >
+            {module.key === 'welcome' && !state.isEnabled
+              ? t('guide.welcomeOff')
+              : t('modules.chatScopedNote')}
           </Alert>
           <ChatModuleConfigsSection botId={botId} module={module} />
         </>
@@ -295,6 +320,7 @@ export default function ModuleConfigPage({
         <Card>
           <CardContent>
             <Stack spacing={2.5}>
+              {module.key === 'business' && <Typography>{module.docs.setup[0]}</Typography>}
               {switchFields.length > 0 && (
                 <Paper variant="outlined" sx={{ px: 2, py: 0.5 }}>
                   {switchFields.map((field, index) => (
@@ -311,6 +337,24 @@ export default function ModuleConfigPage({
                 </Paper>
               )}
 
+              {module.key === 'ai-assistant' && (
+                <details>
+                  <summary>{t('guide.moreSettings')}</summary>
+                  <Stack spacing={2}>
+                    {allFields
+                      .filter((f) => !primaryAI.includes(f.key))
+                      .map((field) => (
+                        <ConfigFieldInput
+                          key={field.key}
+                          botId={botId}
+                          field={field}
+                          value={state.config[field.key]}
+                          onChange={(value) => setConfig(field.key, value)}
+                        />
+                      ))}
+                  </Stack>
+                </details>
+              )}
               {contentFields.length > 0 && (
                 <Stack spacing={2.5}>
                   {contentFields.map((field) => (
@@ -350,7 +394,7 @@ export default function ModuleConfigPage({
       {module.key === 'ai-assistant' && (
         <>
           <Button component={Link} to={`/bots/${botId}/m/ai-member-profiles`} sx={{ mb: 2 }}>
-            Профили участников
+            {t('modules.ai-member-profiles.name')}
           </Button>
           <AiKnowledgeDocsManager botId={botId} />
         </>

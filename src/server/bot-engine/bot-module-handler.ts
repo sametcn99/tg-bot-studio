@@ -18,6 +18,7 @@ export interface ModuleRuntimeContext {
   botId: string;
   config: Record<string, unknown>;
   sandbox?: boolean;
+  previewFlowId?: string;
 }
 
 /**

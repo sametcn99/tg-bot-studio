@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { SIMULATOR_GROUP_ID, SIMULATOR_TELEGRAM_ID } from '../common/utils/chat-targets.util';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { BotModel } from './bot.model';
@@ -48,15 +49,20 @@ export class AnalyticsService {
         this.botModel.countSubscribers(botId),
         this.botModel.countActiveModules(botId),
         this.botModel.countMiniApps(botId),
-        this.prisma.botUser.count({ where: { botId } }),
+        this.prisma.botUser.count({ where: { botId, isSimulated: false } }),
         // COUNT(DISTINCT) database-side: the old groupBy returned one row per
         // active user just to count them.
         this.prisma.$queryRaw<Array<{ c: bigint }>>(
-          Prisma.sql`SELECT COUNT(DISTINCT telegram_id) AS c FROM chat_activity WHERE bot_id = ${botId} AND day >= ${since7}`,
+          Prisma.sql`SELECT COUNT(DISTINCT telegram_id) AS c FROM chat_activity WHERE bot_id = ${botId} AND day >= ${since7}
+            AND chat_id NOT IN (${String(SIMULATOR_GROUP_ID)}, ${String(SIMULATOR_TELEGRAM_ID)})`,
         ),
         this.prisma.chatActivity.groupBy({
           by: ['day'],
-          where: { botId, day: { gte: since } },
+          where: {
+            botId,
+            chatId: { notIn: [String(SIMULATOR_GROUP_ID), String(SIMULATOR_TELEGRAM_ID)] },
+            day: { gte: since },
+          },
           _sum: { messageCount: true, replyCount: true, mediaCount: true },
           orderBy: { day: 'asc' },
         }),

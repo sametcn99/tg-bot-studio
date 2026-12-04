@@ -125,8 +125,14 @@ export class UsersCrmService {
    * @param {'csv'|'json'} format - Export format.
    * @returns {Promise<string>} Serialized export document.
    */
-  async export(botId: string, format: 'csv' | 'json'): Promise<string> {
-    const users = await this.list(botId);
+  async export(
+    botId: string,
+    format: 'csv' | 'json',
+    filters: { search?: string; tag?: string } = {},
+  ): Promise<string> {
+    const users = (await this.userModel.exportUsers(botId, filters)).map((row) =>
+      this.decode(row as unknown as BotUserRow),
+    );
     if (format === 'json') return JSON.stringify(users, null, 2);
     const header =
       'telegram_id,username,first_name,last_name,language_code,points,referrer_id,tags,notes,first_seen_at,last_seen_at';

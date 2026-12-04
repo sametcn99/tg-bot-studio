@@ -69,7 +69,7 @@ export class BotModel {
    */
   async countSubscribers(botId: string): Promise<number> {
     return this.prisma.botUser.count({
-      where: { botId },
+      where: { botId, isSimulated: false },
     });
   }
 

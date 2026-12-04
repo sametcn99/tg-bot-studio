@@ -69,7 +69,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import AnalyticsCard from '../components/AnalyticsCard';
 import HealthAlertsCard from '../components/HealthAlertsCard';
 import TemplateGalleryDialog, { SaveTemplateDialog } from '../components/TemplateGalleryDialog';
-import { MODULES } from '../registry/modules';
+
 import { useLocalizedModules } from '../registry/localize';
 import { moduleIcon } from '../components/ModuleIcons';
 import { openSimulatorWith } from '../utils/simulatorBus';
@@ -154,6 +154,20 @@ export default function BotDashboardPage(): React.ReactElement {
     [botIdNumber],
   );
 
+  const { data: attention, loading: loadingAttention } = useApi<{
+    telegramId: number;
+    senderName: string | null;
+    awaiting: boolean;
+  }>(botIdNumber ? `/api/bots/${botIdNumber}/support/attention` : null);
+  const { data: deliveries, loading: loadingDeliveries } = useApi<
+    { id: string; status: string; failed_count: number }[]
+  >(botIdNumber ? `/api/bots/${botIdNumber}/broadcasts` : null);
+  const supportRequest = !loadingAttention && attention;
+  const failedDelivery =
+    !loadingDeliveries &&
+    deliveries?.find(
+      (row) => row.failed_count > 0 || row.status === 'failed' || row.status === 'interrupted',
+    );
   const enabledModules = useMemo(
     () => (moduleStates ?? []).filter((m) => m.isEnabled),
     [moduleStates],
@@ -209,6 +223,7 @@ export default function BotDashboardPage(): React.ReactElement {
     );
   }
   const currentBot = bot;
+  const totalModules = moduleStates?.length;
 
   const isInsecureUrl =
     typeof window !== 'undefined' &&
@@ -328,10 +343,10 @@ export default function BotDashboardPage(): React.ReactElement {
     },
     {
       label: t('bots.activeModules'),
-      value: `${bot.activeModules} / ${MODULES.length}`,
+      value: `${bot.activeModules} / ${totalModules ?? '…'}`,
       icon: WidgetsOutlinedIcon,
       color: '#8b5cf6',
-      progress: (bot.activeModules / MODULES.length) * 100,
+      progress: totalModules ? (bot.activeModules / totalModules) * 100 : 0,
       link: `/bots/${currentBot.id}/modules`,
     },
     {
@@ -342,6 +357,10 @@ export default function BotDashboardPage(): React.ReactElement {
       link: `/bots/${currentBot.id}/mini-apps`,
     },
   ];
+
+  const firstRule = localStorage.getItem('studio-first-rule-' + currentBot.id);
+  const resumeReply =
+    firstRule && !localStorage.getItem('studio-first-reply-tested-' + currentBot.id);
 
   const quickShortcuts = [
     {
@@ -377,9 +396,7 @@ export default function BotDashboardPage(): React.ReactElement {
     {
       key: 'mini-apps',
       title: t('nav.miniApps'),
-      description:
-        localizedModules.find((m) => m.key === 'mini-apps')?.description ??
-        'Telegram Web Apps, catalog storefront & Telegram Stars',
+      description: t('modules.mini-apps.description'),
       icon: RocketLaunchOutlinedIcon,
       path: `/bots/${currentBot.id}/mini-apps`,
       color: '#f59e0b',
@@ -549,7 +566,7 @@ export default function BotDashboardPage(): React.ReactElement {
                   }}
                 />
 
-                <Tooltip title={bot.is_active === 1 ? t('bots.paused') : t('bots.activated')}>
+                <Tooltip title={bot.is_active === 1 ? t('features.pause') : t('features.resume')}>
                   <Switch
                     size="small"
                     checked={bot.is_active === 1}
@@ -785,7 +802,55 @@ export default function BotDashboardPage(): React.ReactElement {
           </Stack>
         </Stack>
       </Card>
+      {bot.is_active !== 1 && (
+        <Alert
+          severity="info"
+          sx={{ mb: 2 }}
+          action={<Button onClick={() => toggleActive(true)}>{t('features.resume')}</Button>}
+        >
+          {t('features.pausedReason')}
+        </Alert>
+      )}
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2 }}>
+        <Button
+          variant="contained"
+          onClick={() =>
+            navigate(
+              `/bots/${currentBot.id}/reply${resumeReply ? '?rule=' + encodeURIComponent(firstRule!) : ''}`,
+            )
+          }
+        >
+          {t(resumeReply ? 'guide.retest' : 'guide.reply')}
+        </Button>
+        <Button variant="outlined" onClick={() => navigate(`/bots/${currentBot.id}/m/broadcast`)}>
+          {t('guide.broadcast')}
+        </Button>
+        <Button variant="outlined" onClick={() => navigate(`/bots/${currentBot.id}/m/connections`)}>
+          {t('guide.group')}
+        </Button>
+      </Stack>
 
+      {supportRequest && (
+        <Button
+          sx={{ mb: 1 }}
+          onClick={() =>
+            navigate(`/bots/${currentBot.id}/m/support?person=${supportRequest.telegramId}`)
+          }
+        >
+          {t(supportRequest.awaiting ? 'features.supportAlert' : 'features.latestSupport')}
+          {supportRequest.senderName ? ' · ' + supportRequest.senderName : ''}
+        </Button>
+      )}
+      {failedDelivery && (
+        <Button
+          sx={{ mb: 1 }}
+          onClick={() =>
+            navigate(`/bots/${currentBot.id}/m/broadcast#delivery-${failedDelivery.id}`)
+          }
+        >
+          {t('features.deliveryAlert')}
+        </Button>
+      )}
       {configImport.progress && (
         <Card variant="outlined" sx={{ mb: 2, p: 2 }}>
           <UploadStatus
@@ -900,7 +965,9 @@ export default function BotDashboardPage(): React.ReactElement {
         <Grid size={{ xs: 12, md: 8 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {/* Analytics Card */}
-            <AnalyticsCard botId={currentBot.id} />
+            {(bot.subscribers > 0 || bot.dailyVolume > 0) && (
+              <AnalyticsCard botId={currentBot.id} />
+            )}
 
             {/* Quick Access & Feature Hub */}
             <Card sx={{ p: 3, borderRadius: 3 }}>
@@ -928,7 +995,7 @@ export default function BotDashboardPage(): React.ReactElement {
                     onClick={() => navigate(`/bots/${bot.id}/modules`)}
                     sx={{ fontWeight: 600, flexShrink: 0 }}
                   >
-                    {t('bots.viewAllModules')} ({MODULES.length})
+                    {t('bots.viewAllModules')} ({totalModules ?? '…'})
                   </Button>
                 </Stack>
 
@@ -1015,7 +1082,7 @@ export default function BotDashboardPage(): React.ReactElement {
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {t('modules.enabled', {
                         count: bot.activeModules,
-                        total: MODULES.length,
+                        total: totalModules ?? '…',
                       })}
                     </Typography>
                   </Stack>

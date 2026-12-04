@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -31,7 +32,8 @@ export function colorFor(status: string): string {
  * @returns {React.ReactElement} The indicator.
  */
 export default function StatusDot({ status }: { status: string }): React.ReactElement {
-  const label = status.charAt(0).toUpperCase() + status.slice(1);
+  const { t } = useTranslation();
+  const label = t('status.' + status, { defaultValue: status });
   return (
     <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
       <Box

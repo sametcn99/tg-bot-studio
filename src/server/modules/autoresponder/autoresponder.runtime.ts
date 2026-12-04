@@ -242,7 +242,7 @@ export class AutoresponderRuntime extends BotModuleHandler {
       // 1. Exact /command rules (any trigger of the rule).
       (isTargetedAtUs
         ? scoped.find((rule) =>
-            splitTriggers(rule.command).some(
+            (rule.match_mode === 'literal' ? [rule.command] : splitTriggers(rule.command)).some(
               (trigger) =>
                 trigger.startsWith('/') &&
                 !trigger.includes(' ') &&
@@ -269,6 +269,7 @@ export class AutoresponderRuntime extends BotModuleHandler {
       }) ??
       // 4. exact: triggers.
       scoped.find((rule) => {
+        if (rule.match_mode === 'literal') return normalized === normalizeText(rule.command);
         if ((rule.match_mode ?? 'keyword') !== 'exact') return false;
         return splitTriggers(rule.command).some((trigger) => normalized === normalizeText(trigger));
       }) ??

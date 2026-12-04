@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import type { Broadcast, Prisma } from '@prisma/client';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { type Broadcast, Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { LiveEventsService } from '../../common/live/live-events.service';
 
@@ -18,6 +18,7 @@ export interface AudienceUser {
 
 /** Shared filter shape for audience queries. */
 export interface AudienceFilter {
+  reviewId?: string;
   targetType?: string;
   language?: string;
   recentDays?: number;
@@ -41,7 +42,7 @@ export class BroadcastModel {
   async list(botId: string): Promise<Broadcast[]> {
     return this.prisma.broadcast.findMany({
       where: { botId },
-      orderBy: { id: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
   }
 
@@ -133,17 +134,85 @@ export class BroadcastModel {
    * @param {AudienceFilter} data - Target filters.
    * @returns {Prisma.BotUserWhereInput} Prisma where clause.
    */
+  async receipt(botId: string, id: string) {
+    // Resolve an uncertain send atomically: a delayed create cannot claim a discarded review.
+    return this.prisma.$transaction(async (tx) => {
+      await tx.broadcastReview.deleteMany({ where: { botId, id, resultIds: null } });
+      const item = await tx.broadcastReview.findFirst({
+        where: { botId, id },
+        select: { resultIds: true },
+      });
+      return { queued: Boolean(item?.resultIds) };
+    });
+  }
+  async review(botId: string, filters: AudienceFilter) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.broadcastReview.deleteMany({
+        where: { botId, resultIds: null, createdAt: { lt: new Date(Date.now() - 86400000) } },
+      });
+      const review = await tx.broadcastReview.create({ data: { botId } });
+      const condition =
+        filters.targetType === 'language'
+          ? Prisma.sql`AND language_code = ${filters.language ?? 'en'}`
+          : filters.targetType === 'recent'
+            ? Prisma.sql`AND last_seen_at >= ${new Date(Date.now() - (filters.recentDays ?? 7) * 86400000).toISOString()}`
+            : Prisma.empty;
+      const count =
+        await tx.$executeRaw`INSERT INTO broadcast_review_members (review_id,bot_id,telegram_id)
+        SELECT ${review.id},bot_id,telegram_id FROM bot_users WHERE bot_id=${botId} AND is_simulated=0 ${condition}`;
+      return { reviewId: review.id, count };
+    });
+  }
+
+  async enqueueReviewed(
+    botId: string,
+    reviewId: string,
+    request: string,
+    rows: Prisma.BroadcastUncheckedCreateInput[],
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.broadcastReview.updateMany({
+        where: { id: reviewId, botId, requestJson: null },
+        data: { requestJson: request },
+      });
+      if (!claimed.count) {
+        const review = await tx.broadcastReview.findFirst({ where: { id: reviewId, botId } });
+        if (!review) throw new BadRequestException('Review the audience again');
+        if (review.requestJson !== request || !review.resultIds)
+          throw new ConflictException('This review belongs to a different message');
+        const ids = JSON.parse(review.resultIds) as string[];
+        return {
+          fresh: false,
+          items: await tx.broadcast.findMany({
+            where: { botId, id: { in: ids } },
+            orderBy: { variantLabel: 'asc' },
+          }),
+        };
+      }
+      const items: Broadcast[] = [];
+      for (const row of rows) items.push(await tx.broadcast.create({ data: row }));
+      await tx.broadcastReview.update({
+        where: { id: reviewId },
+        data: { resultIds: JSON.stringify(items.map((row) => row.id)) },
+      });
+      return { fresh: true, items };
+    });
+  }
+
   private audienceWhere(botId: string, data: AudienceFilter): Prisma.BotUserWhereInput {
+    const audience = { botId, isSimulated: false };
+    if (data.reviewId)
+      return { ...audience, reviewMemberships: { some: { reviewId: data.reviewId } } };
     const targetType = data.targetType ?? 'all';
     if (targetType === 'language') {
-      return { botId, languageCode: data.language ?? 'en' };
+      return { ...audience, languageCode: data.language ?? 'en' };
     }
     if (targetType === 'recent') {
       const days = Number(data.recentDays ?? 7);
       const since = new Date(Date.now() - days * 86_400_000).toISOString();
-      return { botId, lastSeenAt: { gte: since } };
+      return { ...audience, lastSeenAt: { gte: since } };
     }
-    return { botId };
+    return audience;
   }
 
   /**

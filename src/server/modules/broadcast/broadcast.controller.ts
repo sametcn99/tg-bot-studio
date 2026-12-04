@@ -2,7 +2,7 @@ import { StudioAgentAccess } from '../../common/decorators/agent-access.decorato
 import { Body, Controller, Get, Param, Post, Sse } from '@nestjs/common';
 import type { MessageEvent } from '@nestjs/common';
 import { BroadcastService } from './broadcast.service';
-import { CreateBroadcastDto } from './dto/broadcast.dto';
+import { BroadcastAudienceDto, CreateBroadcastDto } from './dto/broadcast.dto';
 import { LiveEventsService } from '../../common/live/live-events.service';
 
 /**
@@ -39,6 +39,12 @@ export class BroadcastController {
     return this.service.list(botId);
   }
 
+  @StudioAgentAccess('read')
+  @Post('audience')
+  async audience(@Param('botId') botId: string, @Body() filters: BroadcastAudienceDto) {
+    return this.service.review(botId, filters);
+  }
+
   /**
    * Queues a new broadcast (validated DTO: text/media/button/variant caps).
    * @param {number} botId - Owning bot id.
@@ -58,6 +64,12 @@ export class BroadcastController {
    * @param {number} id - Broadcast identifier.
    * @returns {object} Broadcast row.
    */
+  @StudioAgentAccess('read')
+  @Post('reviews/:reviewId/resolve')
+  receipt(@Param('botId') botId: string, @Param('reviewId') id: string) {
+    return this.service.receipt(botId, id);
+  }
+
   @StudioAgentAccess('read')
   @Get(':id')
   findOne(@Param('botId') botId: string, @Param('id') id: string) {

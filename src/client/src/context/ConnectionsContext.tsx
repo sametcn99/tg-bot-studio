@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { apiFetch } from '../services/api';
 import { useAuth } from './AuthContext';
 import { useBots } from './BotContext';
@@ -40,12 +48,14 @@ export interface ChatConnection {
 interface ConnectionsContextValue {
   connections: ChatConnection[];
   loading: boolean;
+  loadError: boolean;
   refresh: (targetBotId?: string) => Promise<ChatConnection[]>;
 }
 
 const ConnectionsContext = createContext<ConnectionsContextValue>({
   connections: [],
   loading: true,
+  loadError: false,
   refresh: () => Promise.resolve([]),
 });
 
@@ -66,15 +76,22 @@ export function ConnectionsProvider({
   const [connections, setConnections] = useState<ChatConnection[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [loadError, setLoadError] = useState(false);
+  const seq = useRef(0);
   const fetchConnections = useCallback((targetBotId: string) => {
+    const request = ++seq.current;
     setLoading(true);
+    setLoadError(false);
     return apiFetch<ChatConnection[]>(`/api/bots/${targetBotId}/connections`)
       .then((rows) => {
+        if (request !== seq.current) return rows;
         setConnections(rows);
         setLoading(false);
         return rows;
       })
       .catch(() => {
+        if (request !== seq.current) return [];
+        setLoadError(true);
         setConnections([]);
         setLoading(false);
         return [];
@@ -95,16 +112,27 @@ export function ConnectionsProvider({
   );
 
   useEffect(() => {
-    if (!authenticated) return;
+    if (!authenticated) {
+      seq.current++;
+      setConnections([]);
+      setLoading(false);
+      setLoadError(false);
+      return;
+    }
     if (activeBot?.id) {
       void fetchConnections(activeBot.id);
     } else {
+      seq.current++;
+      setLoadError(false);
       setConnections([]);
       setLoading(false);
     }
   }, [authenticated, activeBot?.id, fetchConnections]);
 
-  const value = useMemo(() => ({ connections, loading, refresh }), [connections, loading, refresh]);
+  const value = useMemo(
+    () => ({ connections, loading, refresh, loadError }),
+    [connections, loading, refresh, loadError],
+  );
 
   return <ConnectionsContext.Provider value={value}>{children}</ConnectionsContext.Provider>;
 }

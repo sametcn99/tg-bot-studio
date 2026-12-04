@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.3
+
+- Guide first-time owners from connecting a Telegram bot to testing their first automatic reply. Find features by task, including Turkish everyday phrases, and open the correct workflow on desktop or mobile.
+- Keep support drafts with their recipients, save group edits across navigation, and restore expired sessions without leaving the current task.
+- Freeze broadcast audiences at review time, reconcile uncertain submissions and prevent duplicate queue entries. Export exactly the filtered subscriber list as a usable CSV or JSON file.
+- Isolate bot simulations, test selected conversations from their first step, reject conflicting triggers and validate quiz answers.
+- Improve group settings loading, error recovery, phone layouts, form previews, scheduling and feature descriptions.
+
 ## 1.0.2
 
 - Chat Connections and Scan Accounts display Telegram profiles and available chats. The new chat workspace manages modules per group, and the simulator can exercise CAPTCHA join requests and group interactions.

@@ -27,9 +27,10 @@ export class EngineHelpersService {
    * @param {User} from - Telegram user payload.
    * @returns {Promise<void>}
    */
-  async upsertUser(botId: string, from: User): Promise<void> {
+  async upsertUser(botId: string, from: User, isSimulated = false): Promise<void> {
     await this.userModel.upsertUser(botId, {
       telegramId: from.id,
+      isSimulated,
       username: from.username ?? null,
       firstName: from.first_name ?? null,
       lastName: from.last_name ?? null,

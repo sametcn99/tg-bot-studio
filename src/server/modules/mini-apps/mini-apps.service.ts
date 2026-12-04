@@ -245,11 +245,13 @@ export class MiniAppsService {
   ): Promise<Record<string, unknown>> {
     const take = Math.max(3, Math.min(50, limit));
     const top = await this.prisma.botUser.findMany({
-      where: { botId, points: { gt: 0 } },
+      where: { botId, isSimulated: false, points: { gt: 0 } },
       orderBy: [{ points: 'desc' }, { lastSeenAt: 'desc' }],
       take,
     });
-    const total = await this.prisma.botUser.count({ where: { botId, points: { gt: 0 } } });
+    const total = await this.prisma.botUser.count({
+      where: { botId, isSimulated: false, points: { gt: 0 } },
+    });
     const entries = top.map((user, index) => ({
       rank: index + 1,
       name: user.firstName ?? user.username ?? `#${user.telegramId}`,
@@ -267,7 +269,7 @@ export class MiniAppsService {
       if (mine && mine.points > 0) {
         myPoints = mine.points;
         myRank = await this.prisma.botUser.count({
-          where: { botId, points: { gt: mine.points } },
+          where: { botId, isSimulated: false, points: { gt: mine.points } },
         });
         myRank += 1;
       }

@@ -54,7 +54,7 @@ export class MetricsService {
 
     const [bots, userCount, moduleRows, broadcastRows, runningBroadcasts] = await Promise.all([
       this.prisma.bot.findMany({ orderBy: { id: 'asc' } }),
-      this.prisma.botUser.count(),
+      this.prisma.botUser.count({ where: { isSimulated: false } }),
       this.prisma.botModule.findMany({ where: { isEnabled: 1 } }),
       this.prisma.broadcast.count(),
       this.prisma.broadcast.count({ where: { status: { in: ['running', 'queued'] } } }),

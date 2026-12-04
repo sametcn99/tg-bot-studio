@@ -170,7 +170,7 @@ export class BotsService {
             }),
             this.prisma.botUser.groupBy({
               by: ['botId'],
-              where: { botId: { in: ids } },
+              where: { botId: { in: ids }, isSimulated: false },
               _count: { _all: true },
             }),
           ])
@@ -481,6 +481,7 @@ export class BotsService {
     botId: string,
     text: string,
     options: {
+      flowId?: string;
       chatType?: 'private' | 'supergroup' | 'group';
       event?: 'message' | 'join' | 'leave' | 'chat_member';
     } = {},

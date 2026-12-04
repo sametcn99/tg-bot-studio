@@ -82,8 +82,12 @@ export default function FlowBuilderPage({
   const [flows, setFlows] = useState<FlowRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editorFlow, setEditorFlow] = useState<FlowRow | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
+  const [sample, setSample] = useState(false);
+  const [prompt, setPrompt] = useState('');
+  const [confirmation, setConfirmation] = useState('');
   const [newTriggerType, setNewTriggerType] = useState<'command' | 'keyword' | 'start'>('command');
   const [newTriggerValue, setNewTriggerValue] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -108,8 +112,9 @@ export default function FlowBuilderPage({
    * @returns {void}
    */
   function createFlow(): void {
+    setCreateError(null);
     const name = newName.trim();
-    if (!name) return;
+    if (!name || (sample && (!prompt.trim() || !confirmation.trim()))) return;
     const start: FlowNode = {
       id: `n${Math.random().toString(36).slice(2, 8)}`,
       type: 'message',
@@ -118,7 +123,15 @@ export default function FlowBuilderPage({
       x: 320,
       y: 120,
     };
-    const graph: FlowGraph = { start: start.id, nodes: [start] };
+    const graph: FlowGraph = sample
+      ? {
+          start: start.id,
+          nodes: [
+            { ...start, type: 'input', text: prompt, variable: 'answer', next: 'thanks' },
+            { id: 'thanks', type: 'message', text: confirmation },
+          ],
+        }
+      : { start: start.id, nodes: [start] };
     apiFetch<FlowRow>(`/api/bots/${botId}/flows`, {
       method: 'POST',
       body: JSON.stringify({
@@ -136,7 +149,7 @@ export default function FlowBuilderPage({
         reload();
         setEditorFlow(created);
       })
-      .catch((err: Error) => showError(localizedErrorMessage(err)));
+      .catch((err: Error) => setCreateError(localizedErrorMessage(err)));
   }
 
   /**
@@ -174,7 +187,7 @@ export default function FlowBuilderPage({
           : '/start';
     apiFetch<{ text?: string; unmatched?: boolean }>(`/api/bots/${botId}/simulator/send`, {
       method: 'POST',
-      body: JSON.stringify({ message, chatType: 'private' }),
+      body: JSON.stringify({ message, chatType: 'private', flowId: flow.id }),
     })
       .then((result) => {
         showSuccess(
@@ -207,7 +220,11 @@ export default function FlowBuilderPage({
             size="small"
             variant="contained"
             startIcon={<AddIcon />}
-            onClick={() => setCreating(true)}
+            onClick={() => {
+              setSample(false);
+              setCreateError(null);
+              setCreating(true);
+            }}
           >
             {t('flows.newFlow')}
           </Button>
@@ -222,7 +239,7 @@ export default function FlowBuilderPage({
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 330px), 1fr))',
           gap: 2,
         }}
       >
@@ -374,8 +391,37 @@ export default function FlowBuilderPage({
       {/* Create dialog */}
       <Dialog open={creating} onClose={() => setCreating(false)} maxWidth="sm" fullWidth>
         <DialogTitle>{t('flows.newFlow')}</DialogTitle>
+        {createError && <Alert severity="error">{createError}</Alert>}
         <DialogContent>
           <Stack spacing={2.25} sx={{ pt: 1 }}>
+            {!sample && (
+              <Button
+                onClick={() => {
+                  setSample(true);
+                  setPrompt(t('guide.samplePrompt'));
+                  setConfirmation(t('guide.thanks'));
+                  setNewName(t('guide.registration'));
+                  setNewTriggerType('command');
+                  setNewTriggerValue('/register');
+                }}
+              >
+                {t('guide.flowExample')}
+              </Button>
+            )}
+            {sample && (
+              <>
+                <TextField
+                  label={t('guide.sampleQuestionLabel')}
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                />
+                <TextField
+                  label={t('guide.afterAnswer')}
+                  value={confirmation}
+                  onChange={(e) => setConfirmation(e.target.value)}
+                />
+              </>
+            )}
             <TextField
               size="small"
               label={t('flows.flowName')}
@@ -432,7 +478,15 @@ export default function FlowBuilderPage({
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setCreating(false)}>{t('actions.cancel')}</Button>
-          <Button variant="contained" onClick={createFlow} disabled={!newName.trim()}>
+          <Button
+            variant="contained"
+            onClick={createFlow}
+            disabled={
+              !newName.trim() ||
+              (sample && (!prompt.trim() || !confirmation.trim())) ||
+              (newTriggerType !== 'start' && !newTriggerValue.trim())
+            }
+          >
             {t('actions.create')}
           </Button>
         </DialogActions>

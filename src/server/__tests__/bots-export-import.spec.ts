@@ -1,3 +1,7 @@
+import { ChatConnectionModel } from '../modules/connections/chat-connection.model';
+import { BroadcastModel } from '../modules/broadcast/broadcast.model';
+import { BotUserModel } from '../modules/users-crm/bot-user.model';
+import { SIMULATOR_TELEGRAM_ID } from '../common/utils/chat-targets.util';
 import { UploadsService, UPLOAD_CHUNK_SIZE } from '../uploads/uploads.service';
 import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { execSync } from 'node:child_process';
@@ -113,6 +117,85 @@ describe('bot export/import round-trip', () => {
     } catch {
       // Windows may keep the file briefly locked; the temp dir is disposable.
     }
+  });
+
+  it('snapshots reviewed recipients and only enqueues once when the same request is retried', async () => {
+    const bot = await prisma.bot.create({
+      data: { name: 'Reviewed audience', token: 'offline-review', isActive: 0 },
+    });
+    const users = new BotUserModel(prisma);
+    const model = new BroadcastModel(prisma, {} as never);
+    await users.upsertUser(bot.id, { telegramId: 501, languageCode: 'tr' });
+    const { reviewId, count } = await model.review(bot.id, {
+      targetType: 'language',
+      language: 'tr',
+    });
+    expect(count).toBe(1);
+    await users.upsertUser(bot.id, { telegramId: 502, languageCode: 'tr' });
+    const recipients = [];
+    for await (const member of model.iterateAudience(bot.id, { reviewId }))
+      recipients.push(member.telegram_id);
+    expect(recipients).toEqual([501]);
+    const rows = [
+      { botId: bot.id, targetType: 'language', messageText: 'Hello', status: 'queued' },
+    ];
+    const first = await model.enqueueReviewed(bot.id, reviewId, 'same', rows);
+    const retry = await model.enqueueReviewed(bot.id, reviewId, 'same', rows);
+    expect(first.fresh).toBe(true);
+    expect(retry.fresh).toBe(false);
+    expect(retry.items[0].id).toBe(first.items[0].id);
+    expect((await model.receipt(bot.id, reviewId)).queued).toBe(true);
+    await expect(model.enqueueReviewed(bot.id, reviewId, 'changed', rows)).rejects.toThrow();
+    const unused = await model.review(bot.id, {});
+    expect((await model.receipt(bot.id, unused.reviewId)).queued).toBe(false);
+    await expect(model.enqueueReviewed(bot.id, unused.reviewId, 'late', rows)).rejects.toThrow();
+  });
+
+  it('keeps simulator profiles out of counts, CRM pages and paginated broadcast recipients', async () => {
+    const bot = await prisma.bot.create({
+      data: { name: 'Audience', token: 'offline-audience-fixture', isActive: 0 },
+    });
+    const users = new BotUserModel(prisma);
+    const broadcast = new BroadcastModel(prisma, {} as never);
+    // Positive legacy tester IDs exercise the cursor filter as well as COUNT.
+    for (const id of [SIMULATOR_TELEGRAM_ID, 2_000_000_000]) {
+      await users.upsertUser(bot.id, { telegramId: id, isSimulated: true, languageCode: 'tr' });
+    }
+    await users.upsertUser(bot.id, { telegramId: 123, languageCode: 'tr' });
+    expect((await users.listUsersPage(bot.id, {})).total).toBe(1);
+    expect((await bots.findOne(bot.id)).subscribers).toBe(1);
+    expect((await bots.findAll()).find((row) => row.id === bot.id)?.subscribers).toBe(1);
+    for (const filters of [
+      { targetType: 'all' },
+      { targetType: 'recent', recentDays: 7 },
+      { targetType: 'language', language: 'tr' },
+    ]) {
+      expect(await broadcast.countAudience(bot.id, filters)).toBe(1);
+      const recipients = [];
+      for await (const user of broadcast.iterateAudience(bot.id, filters))
+        recipients.push(user.telegram_id);
+      expect(recipients).toEqual([123]);
+    }
+  });
+
+  it('preserves one customized connection when group discovery and sync overlap', async () => {
+    const model = new ChatConnectionModel(prisma);
+    const group = {
+      botId: sourceBotId,
+      chatId: '-100111',
+      title: 'Reading group',
+      type: 'supergroup',
+    };
+    await Promise.all([model.upsertGroup(group), model.addDiscoveredConnection(group)]);
+    const row = await model.findConnectionByChatId(sourceBotId, group.chatId);
+    expect(row).not.toBeNull();
+    await model.updateConnection(row!.id, { title: 'Club', isActive: 0 });
+    await Promise.all([model.upsertGroup(group), model.addDiscoveredConnection(group)]);
+    expect(await model.findConnectionByChatId(sourceBotId, group.chatId)).toMatchObject({
+      id: row!.id,
+      title: 'Club',
+      isActive: 0,
+    });
   });
 
   it('restores mini apps and stays idempotent on re-import', async () => {

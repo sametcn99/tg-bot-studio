@@ -251,7 +251,7 @@ export function ConfigFieldInput({
         >
           {(field.options ?? []).map((option) => (
             <MenuItem key={option} value={option}>
-              {option}
+              {t('guide.options.' + field.key + '.' + option, { defaultValue: option })}
             </MenuItem>
           ))}
         </TextField>

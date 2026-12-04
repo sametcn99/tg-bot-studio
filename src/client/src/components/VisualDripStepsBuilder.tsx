@@ -173,6 +173,18 @@ export default function VisualDripStepsBuilder({
 
       {tab === 'visual' ? (
         <Stack spacing={2}>
+          {steps.length === 0 && (
+            <Button
+              onClick={() =>
+                updateSteps([
+                  { delayMinutes: 0, text: t('guide.greeting') },
+                  { delayMinutes: 1440, text: t('ux.followup') },
+                ])
+              }
+            >
+              {t('guide.example')}
+            </Button>
+          )}
           {steps.map((step, idx) => (
             <React.Fragment key={idx}>
               {idx > 0 && (

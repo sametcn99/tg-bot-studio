@@ -285,20 +285,23 @@ export default function InlineModePage({
                 }}
               />
             </Stack>
-            <TextField
-              select
-              size="small"
-              sx={{ maxWidth: 220 }}
-              label={t('inlineMode.cacheSeconds')}
-              value={String(cacheSeconds)}
-              onChange={(event) => setCacheSeconds(Number(event.target.value))}
-            >
-              {[1, 10, 30, 60, 120, 300].map((value) => (
-                <MenuItem key={value} value={String(value)}>
-                  {value}
-                </MenuItem>
-              ))}
-            </TextField>
+            <details>
+              <summary>{t('guide.moreSettings')}</summary>
+              <TextField
+                select
+                size="small"
+                sx={{ maxWidth: 220 }}
+                label={t('inlineMode.cacheSeconds')}
+                value={String(cacheSeconds)}
+                onChange={(event) => setCacheSeconds(Number(event.target.value))}
+              >
+                {[1, 10, 30, 60, 120, 300].map((value) => (
+                  <MenuItem key={value} value={String(value)}>
+                    {value}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </details>
             <Box>
               <Button variant="contained" onClick={save}>
                 {t('actions.save')}

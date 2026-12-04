@@ -65,6 +65,14 @@ export class FlowsRuntime extends BotModuleHandler implements OnModuleDestroy {
         }
         const text = update.msg?.text ?? update.msg?.caption ?? '';
 
+        if (ctx.sandbox && ctx.previewFlowId) {
+          const flow = await this.flowModel.findById(botId, ctx.previewFlowId);
+          if (!flow) return;
+          const graph = this.flowModel.parseGraph(flow.graphJson);
+          await this.flowModel.clearState(flow.id, BigInt(from.id));
+          await this.executeFrom(bot, botId, flow.id, graph, from.id, graph.start, {});
+          return;
+        }
         // 1. Continue a waiting input node.
         const handledInput = await this.handleWaitingInput(bot, botId, from.id, text);
         if (handledInput) return;

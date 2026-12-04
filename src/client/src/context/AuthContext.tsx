@@ -1,3 +1,13 @@
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  Button,
+  Alert,
+} from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { apiFetch, getToken, setToken } from '../services/api';
 import { getOperatorWebApp } from '../telegram/operator-webapp';
@@ -35,6 +45,17 @@ const AuthContext = createContext<AuthContextValue>({
  */
 export function AuthProvider({ children }: { children: React.ReactNode }): React.ReactElement {
   const [authenticated, setAuthenticated] = useState<boolean>(Boolean(getToken()));
+  const { t } = useTranslation();
+  const [expired, setExpired] = useState(false);
+  const [key, setKey] = useState('');
+  const [rejected, setRejected] = useState(false);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (!authenticated) return;
+    const expire = () => setExpired(true);
+    window.addEventListener('studio-session-expired', expire);
+    return () => window.removeEventListener('studio-session-expired', expire);
+  }, [authenticated]);
   const [checking, setChecking] = useState<boolean>(!getToken());
 
   useEffect(() => {
@@ -94,6 +115,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     void apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
     setToken(null);
     setAuthenticated(false);
+    for (const key of Object.keys(sessionStorage))
+      if (key.startsWith('studio-support-drafts/') || key.startsWith('studio-group-draft/'))
+        sessionStorage.removeItem(key);
     window.location.href = '/login';
   }, []);
 
@@ -102,7 +126,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     [authenticated, checking, login, logout],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      <Dialog open={authenticated && expired} aria-labelledby="reauth-title">
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (pending) return;
+            setPending(true);
+            try {
+              await login(key);
+              setExpired(false);
+              setKey('');
+              setRejected(false);
+            } catch {
+              setRejected(true);
+            } finally {
+              setPending(false);
+            }
+          }}
+        >
+          <DialogTitle id="reauth-title">{t('errors.SESSION_EXPIRED')}</DialogTitle>
+          <DialogContent>
+            <TextField
+              autoFocus
+              type="password"
+              label={t('ux.adminKey')}
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+            />
+            {rejected && <Alert severity="error">{t('ux.tryKey')}</Alert>}
+          </DialogContent>
+          <DialogActions>
+            <Button type="submit" disabled={!key || pending}>
+              {t('ux.reauth')}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+    </AuthContext.Provider>
+  );
 }
 
 /**

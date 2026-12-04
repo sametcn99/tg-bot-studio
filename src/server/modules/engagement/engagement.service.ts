@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { SystemSettingsService } from '../../database/system-settings.service';
 
 /**
@@ -48,6 +48,16 @@ export class EngagementService {
    * @returns {QuizDefinition} Created quiz.
    */
   createQuiz(botId: string, data: Omit<QuizDefinition, 'id'>): QuizDefinition {
+    if (
+      !data.question.trim() ||
+      !Array.isArray(data.options) ||
+      data.options.length < 2 ||
+      data.options.some((o) => typeof o !== 'string' || !o.trim()) ||
+      !Number.isInteger(data.correctOptionId) ||
+      data.correctOptionId < 0 ||
+      data.correctOptionId >= data.options.length
+    )
+      throw new BadRequestException('Choose a correct answer from the available options');
     const quizzes = this.listQuizzes(botId);
     const quiz: QuizDefinition = {
       ...data,

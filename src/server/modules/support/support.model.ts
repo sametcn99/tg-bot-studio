@@ -33,9 +33,13 @@ export class SupportModel {
   /**
    * Lists support messages for a bot.
    */
-  async listMessages(botId: string, limit = 500): Promise<SupportMessageEntity[]> {
+  async listMessages(
+    botId: string,
+    limit = 500,
+    telegramId?: number,
+  ): Promise<SupportMessageEntity[]> {
     const rows = await this.prisma.supportMessage.findMany({
-      where: { botId },
+      where: { botId, telegramId: telegramId === undefined ? undefined : BigInt(telegramId) },
       orderBy: { createdAt: 'desc' },
       take: limit,
     });
@@ -64,6 +68,13 @@ export class SupportModel {
             select: { telegramId: true, senderName: true, messageText: true, createdAt: true },
           })
         : [];
+    const incoming = await this.prisma.supportMessage.findMany({
+      where: { botId, direction: 'in', senderName: { not: null } },
+      distinct: ['telegramId'],
+      orderBy: { createdAt: 'desc' },
+      select: { telegramId: true, senderName: true },
+    });
+    const names = new Map(incoming.map((row) => [String(row.telegramId), row.senderName]));
     const byTelegramId = new Map(latestRows.map((row) => [row.telegramId.toString(), row]));
 
     const threads: SupportThreadEntity[] = [];
@@ -71,7 +82,7 @@ export class SupportModel {
       const newest = byTelegramId.get(group.telegramId.toString());
       threads.push({
         telegram_id: Number(group.telegramId),
-        sender_name: newest?.senderName ?? null,
+        sender_name: names.get(String(group.telegramId)) ?? null,
         message_count: group._count._all,
         last_activity: group._max.createdAt ?? newest?.createdAt ?? null,
         last_message: newest?.messageText ?? null,

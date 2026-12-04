@@ -1,7 +1,7 @@
 {
   "connections": {
-    "name": "Sohbet Bağlantıları",
-    "description": "Gruplarınızın ve kanallarınızın merkezi adres defteri; her modüldeki hedef seçicileri bu listeden beslenir.",
+    "name": "Gruplar ve kanallar",
+    "description": "Botun katıldığı grupları ve kanalları bul, nerede çalışacağını seç.",
     "docs": {
       "overview": [
         "Botun işlem yaptığı her grubu, süpergrubu ve kanalı bir kez kaydedin — stüdyodaki tüm hedef sohbet alanları bunları açılır listede sunar.",
@@ -10,10 +10,10 @@
         "Planlayıcı, broadcast, çekilişler, VIP abonelikler, paid media ve webhooks gibi sohbet hedefli her modül hedeflerini bu listeden seçer — listeyi güncel tutmak her seçiciyi doğru kılar."
       ],
       "setup": [
-        "Botu hedef gruba veya kanala yönetici olarak ekleyin (kanallar için gönderim yetkisi yeterlidir).",
-        "Botun zaten keşfettiği sohbetleri içe aktarmak için Eşitle'ye basın veya sohbet kimliği / @kullanıcı adı ile elle ekleyin.",
-        "Aynı listeyi Zamanlayıcı, Destek Masası, Çekilişler, VIP Abonelikler, Ücretli Medya ve Webhooks modüllerinde kullanın.",
-        "Forum etkin süpergruplar ayrıca Destek Masası ve Topics modüllerinin yolunu açar."
+        "Telegram’da botu grubuna ekle. Kanala gönderi yayınlayacaksa kanalda yönetici yap ve yayınlama izni ver.",
+        "Stüdyoya dön ve “Gruplarımı bul”u seç. Grubu listede adıyla göreceksin.",
+        "Grubun kaydını açarak o grupta çalışacak özellikleri seçebilirsin.",
+        "Sohbeti kimliğiyle eklemen gerekiyorsa “Grup ve kanal izinleri”ni aç."
       ],
       "troubleshooting": [
         "Özel sohbetler için sayısal sohbet kimliği gerekir; @kullanıcı adları yalnızca herkese açık kanal ve gruplarda çalışır.",
@@ -21,23 +21,24 @@
         "Bir bağlantıyı silmek botu asla atmaz; yalnızca stüdyo tarafındaki kısayolu kaldırır.",
         "Keşif için botun bir sohbetten en az bir güncelleme alması gerekir; kanallarda yayınlama, gruplarda ise yalnızca üyelik yeterlidir."
       ]
-    }
+    },
+    "searchTerms": "Sohbet Bağlantıları grubumu bağla gruba ekle grup ekle kanal ekle eşitle"
   },
   "start-menu": {
-    "name": "Başlangıç Menüsü",
-    "description": "Birleşik /start menüsü: bölümler, düzen kontrolü, tıklama analitiği ve /menu ile yeniden açma özelliğiyle sohbet klasörü (addlist), kanal, grup ve web butonları.",
+    "name": "Botun başlangıç menüsü",
+    "description": "Biri botu ilk kez açtığında göreceği bağlantıları ve düğmeleri seç.",
     "fields": {
       "menuStyle": {
-        "label": "Menü stili",
-        "help": "Düz stil tek bir buton listesi gösterir; kategorize stil hedefleri başlıklarla gruplar"
+        "label": "Düğmeler nasıl görünsün?",
+        "help": "Tek listede tüm düğmeler yan yana, başlıklarda ise ilgili bağlantılar birlikte görünür."
       },
       "startMessage": {
         "label": "Başlangıç mesajı",
         "help": "{first_name} ve {mention} gibi yer tutucuları destekler"
       },
       "buttonsPerRow": {
-        "label": "Satır başına buton",
-        "help": "İnline buton sütun sayısı, 1-4"
+        "label": "Bir satırdaki düğme sayısı",
+        "help": "1 ile 4 arasında seç."
       },
       "enableMenuCommand": {
         "label": "/menu komutunu etkinleştir",
@@ -47,8 +48,8 @@
         "label": "Tıklamaları yönlendirmeyle izle"
       },
       "publicBaseUrl": {
-        "label": "Genel temel URL",
-        "help": "Tıklama takibi için gerekli, örn. https://studio.example.com"
+        "label": "Stüdyonun dışarıdan erişilen adresi",
+        "help": "Tıklamaları saymak için gereklidir."
       },
       "title": {
         "label": "Başlık"
@@ -97,19 +98,20 @@
         "Hem bu modül hem de Özel Komutlar bir /start yanıtı tanımladığında Başlangıç Menüsü öncelik alır.",
         "Menü bir kullanıcıda görünmüyorsa bir autoresponder komut kuralının da /start talep etmediğini kontrol edin."
       ]
-    }
+    },
+    "searchTerms": "Başlangıç Menüsü karşılama menüsü başlangıç düğmeleri"
   },
   "scheduler": {
-    "name": "Kanal Gönderi Zamanlayıcı",
-    "description": "Zamanlanmış kanal gönderileri: inline butonlar ve açıklama filigranı.",
+    "name": "Gönderi planla",
+    "description": "Kanalda yayınlanacak mesajı ve gönderileceği saati seç.",
     "fields": {
       "watermarkText": {
         "label": "Filigran metni",
         "help": "Zamanlanmış her açıklamaya eklenir; aşağıdan sohbet bazında geçersiz kılınabilir"
       },
       "timezoneOffsetMinutes": {
-        "label": "Saat dilimi farkı (dakika, örn. UTC+3 için 180)",
-        "help": "{date} ve {time} yer tutucuları ve zamanlama için yerel saat farkı"
+        "label": "Mesajdaki saat farkı (dakika)",
+        "help": "Örneğin İstanbul için 180. Tarih ve saat alanı cihazının yerel saatini kullanır."
       },
       "targetChatId": {
         "label": "Hedef sohbetler (bir veya birden fazla)",
@@ -122,11 +124,11 @@
         "label": "Ek dosya"
       },
       "buttons": {
-        "label": "Butonlar (JSON dizisi)",
-        "help": "[{\"text\":\"Open\",\"url\":\"https://...\"}]"
+        "label": "Mesaja düğme ekle",
+        "help": "Örneğin bir buluşma bağlantısı ekleyebilirsin."
       },
       "scheduledAt": {
-        "label": "Gönderim zamanı (UTC ISO)"
+        "label": "Gönderilecek gün ve yerel saat"
       }
     },
     "columns": {
@@ -154,11 +156,12 @@
         "Zamanlar UTC ISO biçiminde saklanır ve karşılaştırılır.",
         "Filigran yalnızca zamanlanmış açıklamalara uygulanır, Broadcast ile gönderilenlere değil."
       ]
-    }
+    },
+    "searchTerms": "Kanal Gönderi Zamanlayıcı ileri tarih zamanlı mesaj zamanla yarın mesaj gönder ileri tarihli yayınla"
   },
   "support": {
-    "name": "Destek Masası (Livegram)",
-    "description": "Yönetici süpergrubunda kullanıcı başına forum konuları ve çift yönlü aktarım.",
+    "name": "Destek mesajları",
+    "description": "Botuna gelen yardım isteklerini oku ve yanıtla.",
     "fields": {
       "adminChatId": {
         "label": "Yönetici süpergrubu",
@@ -179,21 +182,22 @@
         "Etkin olduğunda Destek özel sohbetlerin sahibidir: AI Assistant çekilir, autoresponder anahtar kelime kuralları yanıtlamaya devam eder."
       ],
       "setup": [
-        "Bir süpergrup oluşturun, ayarlarından Konuları etkinleştirin ve botu yönetici olarak ekleyin.",
-        "Süpergrup kimliğini yapılandırmaya yapıştırın ve kaydedin.",
-        "Kullanıcılar bota doğrudan mesaj yazar; konular otomatik görünür.",
-        "AI eskalasyonları buraya otomatik düşer — insan aktarım biletleri için modülü (AI olmadan da) açık tutun."
+        "Destek ekibinin kullanacağı Telegram grubunda konuları aç. Bota konuları yönetme ve mesaj yazma izni ver.",
+        "Özellik ayarlarında ekibinin grubunu seç ve kaydet. Destek mesajlarını almak için özelliği aç.",
+        "Biri bota özelden yazdığında konuşmasını açabilir, geçmişini okuyabilir ve yanıtlayabilirsin.",
+        "İnsan yardımı bekleyen bir istek varsa listeden o kişiyi aç. Tamamladığında isteği çözüldü olarak işaretle."
       ],
       "troubleshooting": [
         "Konu oluşturmak, botun can_manage_topics yetkili yönetici olmasını gerektirir.",
         "Otomatik yanıt, alındı spamini önlemek için kullanıcı başına sınırlıdır.",
         "Konular yalnızca yapılandırılmış forum süpergrubunda görünür; normal gruplar konu barındıramaz."
       ]
-    }
+    },
+    "searchTerms": "Destek Masası (Livegram) yardım talepleri destek isteği cevapla canlı destek şikayetleri gör şikâyetleri gör sohbetleri gör gelen kutusu"
   },
   "business": {
-    "name": "İş Sekreteri",
-    "description": "Bir Telegram Business hesabına yazan müşterilere otomatik yanıt verir.",
+    "name": "İşletme hesabına yanıt ver",
+    "description": "Telegram Business hesabına yazan müşterilere otomatik cevap ver.",
     "fields": {
       "connectionId": {
         "label": "Business bağlantı kimliği",
@@ -210,7 +214,7 @@
         "Normal bot sohbetlerinden tamamen bağımsızdır: yanıtlar yalnızca Business hesabı konuşmalarına dokunur."
       ],
       "setup": [
-        "Telegram Business ayarlarında botu yönetici hesabına bağlayın.",
+        "Telegram Business hesabında sohbet botunu bağla. Telegram’dan gelen bağlantının kimliğini buraya gir, ardından ilk yanıt metnini yaz.",
         "Üretilen business_connection_id değerini yapılandırmaya yapıştırın.",
         "Kısa ve profesyonel bir otomatik yanıt yazın ve modülü etkinleştirin.",
         "Bağlı hesapta Telegram Business aktif olmalıdır; bot tokeninin ekstra yetkiye ihtiyacı yoktur."
@@ -220,11 +224,12 @@
         "Yanıtlar başarısız olursa bağlantının Telegram ayarlarında hâlâ aktif olduğunu doğrulayın.",
         "Bugün yalnızca metin auto-reply gönderilir; business yanıtlarında medya ve buton desteklenmez."
       ]
-    }
+    },
+    "searchTerms": "İş Sekreteri işletme müşteri"
   },
   "drip": {
-    "name": "Damla Kampanyaları",
-    "description": "Onboarding yolculukları gibi zamanlanmış çok adımlı diziler.",
+    "name": "Sırayla mesaj gönder",
+    "description": "Abonelere belirlediğin aralıklarla bir dizi mesaj gönder.",
     "fields": {
       "subscribeOnStart": {
         "label": "/start'ta otomatik abone ol"
@@ -250,7 +255,7 @@
         "Adımlar broadcast yer tutucularını yeniden kullanır; kayıt, /start hangi modül tarafından yanıtlanırsa yanıtlandı işler."
       ],
       "setup": [
-        "En az bir adımla (delayMinutes + metin) bir kampanya oluşturun.",
+        "Örneğin katıldığı gün bir karşılama, bir gün sonra etkinlik bilgisi gönder. Önce bu iki mesajı diziye ekle.",
         "Başlangıçta otomatik aboneliği etkinleştirin veya kampanya görünümünden abone ekleyin.",
         "Zamanlayıcı adımları 30 saniyede bir ilerletir.",
         "İlk adımı Start Menu karşılamasına yakın zamanlayın ki ilk saat bütünlüklü olsun."
@@ -260,56 +265,59 @@
         "delayMinutes abonelikten değil, önceki adımdan itibaren sayılır.",
         "Kampanyalar bota görelidir: bot klonlamak kampanya iskeletini kopyalar, drip abonelerini kopyalamaz."
       ]
-    }
+    },
+    "searchTerms": "Damla Kampanyaları damla kampanya yeni abonelere seri mesaj"
   },
   "broadcast": {
-    "name": "Yayın Motoru",
-    "description": "429 farkında hız sınırlamalı, filtreli toplu mesajlaşma.",
+    "name": "Duyuru gönder",
+    "description": "Tüm abonelere veya seçtiğin kişilere aynı mesajı gönder.",
     "docs": {
       "overview": [
-        "Duyuruları herkese, bir dil segmentine veya yakın zamanda aktif kullanıcılara gönderin.",
-        "Zengin medya ve inline butonlar, alıcı başına yer tutucularla desteklenir.",
-        "Kuyruk boşalarken başarı ve başarısızlık sayaçları canlı güncellenir.",
-        "Kitle filtreleri motorun kaydettiği abone profillerini okur — dil ve son aktivite doğrudan CRM verisinden gelir."
+        "Bir mesajı tüm abonelere veya belirlediğin kişilere gönderebilirsin.",
+        "Mesaja fotoğraf, düğme veya kişinin adı gibi değişen bilgiler ekleyebilirsin.",
+        "Gönderimi onaylamadan önce kaç abonenin mesajı alacağını görürsün.",
+        "Dil ve son etkinlik bilgisi abone listesinden gelir."
       ],
       "setup": [
-        "Önce kitleyi büyütün: bota mesaj yazan her kullanıcı kaydedilir.",
-        "Yayını yazın, hedef filtresi seçin ve kuyruğa alın.",
-        "İlerlemeyi geçmiş tablosundan izleyin.",
-        "CSV dışa aktarımla elle segment seçmeyi planlıyorsanız önce CRM'de kullanıcıları etiketleyin."
+        "Mesajını yaz. İstersen bir fotoğraf ekle.",
+        "Kimlere gideceğini seç. Örneğin son yedi günde botu kullanan aboneleri seçebilirsin.",
+        "“Gönderimi gözden geçir”e bas. Botu, mesajı ve kaç kişinin alacağını kontrol et.",
+        "Gönderimi onayla. Kaç kişiye ulaştığını veya kaç gönderimin başarısız olduğunu Geçmiş bölümünde görebilirsin."
       ],
       "troubleshooting": [
         "Telegram yayınları saniyede ~30 mesajla sınırlar; motor bunun altında tempo tutar.",
         "Botu engelleyen kullanıcılar başarısız sayılır ve sonraki hedeflemelerde atlanır.",
         "Broadcastlar özel sohbet abonelerini hedefler; gruplara göndermek Scheduler'ın işidir."
       ]
-    }
+    },
+    "searchTerms": "Duyuru gönder yayın motoru toplu mesaj at herkese haber ver duyuru yaz gönder üyelerime haber ver herkese mesaj gönder"
   },
   "crm": {
-    "name": "Kitle CRM",
-    "description": "Abone profilleri, etiketler, notlar ve CSV/JSON dışa aktarma.",
+    "name": "Abonelerim",
+    "description": "Botuna yazan kişileri gör, etiketle ve haklarında not tut.",
     "docs": {
       "overview": [
-        "Her bot etkileşimi abone profilini otomatik güncelleyerek kaydeder.",
-        "Kullanıcıları segmentlere ayırın (VIP, beta, kayıp riski) ve dahili not tutun.",
-        "Tüm kitleyi dış araçlar için CSV veya JSON olarak dışa aktarın.",
-        "Burada görünen puan bakiyeleri Referrals, Quizzes, Reactions ve AI Assistant'ın kullandığı aynı defterdir."
+        "Botuna yazan kişilerin listesini gösterir.",
+        "Aynı etkinliğe katılan kişiler için ortak etiketler ve yalnızca yöneticinin göreceği notlar kullanabilirsin.",
+        "Listeyi bir elektronik tabloya aktarmak için CSV dosyası olarak indirebilirsin.",
+        "Üyenin diğer özelliklerden kazandığı puanları da görebilirsin."
       ],
       "setup": [
-        "Kurulum gerekmez; profiller bot çalıştıkça birikir.",
-        "Etiketleri yayın filtreleri ve segmentleme kancaları olarak kullanın.",
-        "Etiketler bugün organizasyoneldir — broadcast hedeflemesi dil ve aktivite kullanır, etiket değil."
+        "Biri Telegram’da botuna yazdığında abone listesine eklenir.",
+        "Kişiyi açıp bir not yazabilir veya bulmayı kolaylaştıran bir etiket ekleyebilirsin.",
+        "Duyuru için alıcı seçerken dil veya son etkinlik tarihini kullanabilirsin."
       ],
       "troubleshooting": [
         "Arama; kullanıcı adı, isim ve Telegram kimliğinde eşleşir.",
         "Burada gösterilen puanlar tavsiye ve oyunlaştırma modüllerini besler.",
         "Silinen profiller kullanıcı bota yeniden yazdığında otomatik olarak geri gelir."
       ]
-    }
+    },
+    "searchTerms": "Kitle CRM kitle üyelerim kişiler abone listesi müşteriler"
   },
   "welcome": {
-    "name": "Grup Karşılama ve Vedalaşma",
-    "description": "Medyalı karşılama, butonlar, vedalaşma, clean-welcome ve servis temizliği.",
+    "name": "Yeni üyeleri karşıla",
+    "description": "Gruba katılanlara hoş geldin mesajı, ayrılanlara veda mesajı hazırla.",
     "fields": {
       "welcomeEnabled": {
         "label": "Karşılama mesajları açık"
@@ -356,11 +364,11 @@
         "Gruplardaki her girişte çalışır; Captcha'yı yanına açın — captcha sınaması karşılama mesajından ayrıdır."
       ],
       "setup": [
-        "Botu silme yetkisiyle grup yöneticisi olarak ekleyin.",
-        "Aşağıdan grup için bir sohbet kaydı oluşturun — modülü etkinleştirmek tek başına o sohbette çalıştırmaz.",
-        "Şablonları {mention} ve {group_name} gibi placeholder'larla yazın.",
-        "Medya ekleyin (dosya yükleme, URL veya file_id) ve butonları görsel olarak oluşturun.",
-        "Captcha etkinken karşılamayı kısa tutun ki iki mesaj da kalabalık sohbetlerde okunaklı kalsın."
+        "Botu Telegram’da gruba ekle ve mesaj yazabildiğinden emin ol.",
+        "“Gruplarımı bul”u seç. Karşılama ekranında mesajın gideceği grubu seç.",
+        "Karşılamayı aç ve örnek mesajı düzenle. Bot, {first_name} yerine katılan kişinin adını yazar.",
+        "İstersen fotoğraf veya düğme ekle. Bu sohbet için kaydet.",
+        "Önceki mesajları da temizlemek istiyorsan bota mesaj silme izni ver."
       ],
       "troubleshooting": [
         "Katılımlar hem servis mesajlarından hem chat_member güncellemelerinden algılanır; grup katılım mesajlarını gizlese bile karşılamalar gönderilir.",
@@ -370,11 +378,12 @@
         "Otomatik silme 15 saniye ile bir saat arasını kabul eder.",
         "Kanallarda tetiklenmez; karşılamalar yalnızca grup/süpergrup içindir."
       ]
-    }
+    },
+    "searchTerms": "Grup Karşılama ve Vedalaşma grubuma hoşgeldin hoş geldin karşılama mesajı ekle yeni gelenler merhaba yeni gelenleri selamla"
   },
   "captcha": {
-    "name": "Captcha Kapısı",
-    "description": "Buton, matematik veya PM doğrulaması; kick zamanlayıcıları ve katılım istekleriyle.",
+    "name": "Yeni üyeleri doğrula",
+    "description": "Gruba katılan kişiden bir düğmeye basmasını veya basit bir soruyu yanıtlamasını iste.",
     "fields": {
       "mode": {
         "label": "Mod",
@@ -404,7 +413,7 @@
         "AntiRaid ile tam koruma oluşturur: AntiRaid yoğun girişleri yavaşlatır, captcha sonra insanları süzer."
       ],
       "setup": [
-        "Botu ban yetkisiyle grup yöneticisi olarak ekleyin.",
+        "Önce yeni üyeleri doğrulayacağın grubu seç. Üye süre içinde düğmeye basmazsa ne olacağını aşağıdaki ayarlardan belirle.",
         "Bir mod ve zaman aşımı seçip modülü etkinleştirin.",
         "Botun kısıtlama yetkisi olmalıdır — sessizlik başarılı doğrulamada otomatik kalkar."
       ],
@@ -413,11 +422,12 @@
         "Katılım isteği entegrasyonu chat_join_request güncellemesi ister (etkin).",
         "Onaylı kullanıcılar muaftır değil: her yeni üye captchayı grup başına tam bir kez çözer."
       ]
-    }
+    },
+    "searchTerms": "Captcha Kapısı gerçek kişi doğrulama katılım testi"
   },
   "moderation": {
-    "name": "Moderasyon & Anti-Spam",
-    "description": "Kara liste kelimeler, bağlantı engelleme, flood kontrolü, ihtar artışı.",
+    "name": "İstenmeyen mesajları engelle",
+    "description": "Yasaklı kelimeleri, bağlantıları ve art arda gönderilen mesajları denetle.",
     "fields": {
       "blockedWords": {
         "label": "Engellenen kelimeler (satır başına bir veya /regex/)"
@@ -470,11 +480,12 @@
         "Flood pencereleri grup ve kullanıcı başınadır ve bellekte tutulur.",
         "Adminler ve onaylı kullanıcılar blacklist, link ve flood kontrollerinden her zaman muaftır."
       ]
-    }
+    },
+    "searchTerms": "Moderasyon & Anti-Spam spam filtrele küfür reklam flood"
   },
   "giveaways": {
-    "name": "Çekiliş Motoru",
-    "description": "Doğrulanabilir kazanan çekilişli, kanal üyeliği koşullu çekilişler.",
+    "name": "Çekiliş düzenle",
+    "description": "Katılım koşullarını belirle ve kazananı çekilişle seç.",
     "fields": {
       "announceWinners": {
         "label": "Kazananları duyur"
@@ -511,7 +522,7 @@
         "Zorunlu kanallar Chat Connections'dan seçilir; üyelik kontrolleri botun o kanallarda admin olmasını gerektirir."
       ],
       "setup": [
-        "Botu her zorunlu kanalda yönetici olarak ekleyin.",
+        "Çekilişin grubunu ve kazanan sayısını belirle. Duyurmadan önce ikisini de kontrol et.",
         "Çekilişi kanal kimlikleri ve bir bitiş zamanıyla oluşturun.",
         "Katılımcı toplamaya başlamak için topluluğunuzda /giveaway duyurun.",
         "Katılımı artırmak için çekilişi oluşturduktan hemen sonra Broadcast ile duyurun."
@@ -521,11 +532,12 @@
         "Çekilişler, ends_at geçtikten sonra 60 saniyede bir çalışır.",
         "Puan ödülü çekilişlerin parçası değildir — kazananlar çekilir, puanlanmaz."
       ]
-    }
+    },
+    "searchTerms": "Çekiliş Motoru hediye ödül"
   },
   "referrals": {
-    "name": "Tavsiye Liderlik Tablosu",
-    "description": "Puan ödüllü ve /top destekli derin bağlantı tavsiye takibi.",
+    "name": "Üye davetlerini takip et",
+    "description": "Kimin kaç kişiyi davet ettiğini gör ve davetlere puan ver.",
     "fields": {
       "pointsPerReferral": {
         "label": "Tavsiye başına puan"
@@ -541,7 +553,7 @@
         "Bakiyeler Audience CRM'de görünür ve AI Assistant puan sorularında bunları aktarır."
       ],
       "setup": [
-        "Modülü etkinleştirin ve tavsiye başına ödülü yapılandırın.",
+        "İlk üye botun davet bağlantısını paylaşsın. Yeni kişi bu bağlantıyla botu başlatınca davet eden üye puan kazanır.",
         "Kişisel bağlantı desenini topluluğunuza duyurun.",
         "Topluluğa kişisel bağlantı desenini öğretmek için Broadcast ile birleştirin."
       ],
@@ -550,11 +562,12 @@
         "Davet edilen geldiğinde tavsiye edenin kayıtlı bir abone olması gerekir.",
         "Referans puanları otomatik geri alınamaz; gerekiyorsa CRM'den puanı düzeltin."
       ]
-    }
+    },
+    "searchTerms": "Tavsiye Liderlik Tablosu referans davet linki arkadaş"
   },
   "quizzes": {
-    "name": "Bilgi Yarışmaları & Anketler",
-    "description": "Kalıcı skor tablolu, zamanlı bilgi yarışmaları.",
+    "name": "Bilgi yarışması ve anket",
+    "description": "Sorular hazırla ve yarışmaya katılanların puanlarını takip et.",
     "fields": {},
     "docs": {
       "overview": [
@@ -572,11 +585,12 @@
         "Tepki analitiği aynı etkileşim sekmesinde yer alır.",
         "Quiz anketleri için botun grupta anket gönderebilmesi dışında ek yetki gerekmez."
       ]
-    }
+    },
+    "searchTerms": "Bilgi Yarışmaları & Anketler oylama quiz anket yap"
   },
   "reactions": {
-    "name": "Tepki Analitiği",
-    "description": "Kanal gönderi tepkilerini izler ve puan verir.",
+    "name": "Gönderi tepkileri",
+    "description": "Kanal gönderilerine bırakılan tepkileri gör ve puanla.",
     "fields": {
       "pointsPerReaction": {
         "label": "Tepki başına puan"
@@ -598,11 +612,12 @@
         "Yalnızca emoji tepkileri sayılır; ücretli ve özel tepkiler yok sayılır.",
         "Botun aboneliğinden eski gönderilerdeki tepkiler geriye dönük sayılmaz."
       ]
-    }
+    },
+    "searchTerms": "Tepki Analitiği emoji beğeni"
   },
   "message-score": {
-    "name": "Mesaj Skoru & Liderlik Tablosu",
-    "description": "Gruplardaki üye etkinliğini puanlar (mesaj, yanıt, medya), en aktif üyeleri listeler ve zengin biçimli liderlik tablolarını tek veya birden çok sohbete zamanlar.",
+    "name": "En aktif üyeler",
+    "description": "Gruptaki mesajlara ve yanıtlara puan ver, en aktif üyeleri listele.",
     "fields": {
       "messageWeight": {
         "label": "Mesaj başına puan",
@@ -626,7 +641,7 @@
         "Adminler dahil tüm üye mesajlarını sayar; servis mesajları ve botlar yok sayılır."
       ],
       "setup": [
-        "Bot, gruplardaki üye mesajlarını görebilsin diye BotFather üzerinden gizlilik modunu kapatın (veya botu yönetici yapın).",
+        "Üyelerin puan toplayacağı grubu seç. En aktif üyeleri görmek ve listeyi paylaşmak ayrı işlemlerdir.",
         "Modülü etkinleştirin ve yapılandırma kartındaki puan ağırlıklarını ayarlayın.",
         "Bir veya birden çok hedef sohbet seçin, mesaj biçimini yer tutucularla tasarlayın ve canlı önizlemeyi kontrol edin.",
         "Tek seferlik gönderim için Şimdi gönder'e, otomatikleştirmek için Zamanlama olarak kaydet'e basın.",
@@ -639,11 +654,12 @@
         "Zamanlanmış saatler UTC kullanır; günlük/haftalık çalıştırımlar yapılandırılan HH:mm'de tetiklenir.",
         "Zamanlanmış tablolar Bot ayarlarındaki botun saat dilimini kullanır."
       ]
-    }
+    },
+    "searchTerms": "Mesaj Skoru & Liderlik Tablosu puan sıralaması liderlik tablosu"
   },
   "ai-assistant": {
-    "name": "AI Asistan",
-    "description": "OpenAI, Gemini veya OpenAI-uyumlu herhangi bir URL (OpenRouter, DeepSeek, Ollama…) ile 7/24 AI yanıtlama.",
+    "name": "Yapay zekâ ile yanıtla",
+    "description": "Bota yazan kişilerin sorularını seçtiğin yapay zekâ hizmetiyle yanıtla.",
     "fields": {
       "provider": {
         "label": "Sağlayıcı",
@@ -690,99 +706,99 @@
         "help": "Virgülle ayrılmış etiketler; yalnızca bunlardan birini taşıyan dokümanlar erişilir"
       },
       "chatBaseUrl": {
-        "label": "Conversation provider URL",
-        "help": "Set the base URL for the conversation model. Supply its model and key together."
+        "label": "Sohbet hizmetinin adresi",
+        "help": "Sohbet modelinin adresini, model adını ve erişim anahtarını birlikte gir."
       },
       "chatApiKey": {
-        "label": "Conversation provider API key"
+        "label": "Sohbet hizmetinin erişim anahtarı"
       },
       "chatModel": {
-        "label": "Conversation model"
+        "label": "Sohbet için model"
       },
       "rawMode": {
-        "label": "Send only the original message to the model",
-        "help": "Send the user message alone. Images, files and games use their configured handlers."
+        "label": "Yalnızca gelen mesajı işle",
+        "help": "Yalnızca kullanıcının mesajını iletir. Görsel, dosya ve oyunlar kendi ayarlarını kullanır."
       },
       "freshFacts": {
-        "label": "Verify current facts using provider search"
+        "label": "Güncel bilgileri arayarak doğrula"
       },
       "spontaneousReplies": {
-        "label": "Allow unsolicited group replies"
+        "label": "Grupta adı geçmeden yanıt verebilsin"
       },
       "spontaneousPhotos": {
-        "label": "Allow unsolicited replies to photos"
+        "label": "Gruptaki fotoğraflara kendiliğinden yanıt verebilsin"
       },
       "spontaneousPerHour": {
-        "label": "Unsolicited replies per hour",
-        "help": "Choose 1 to 20. Replies are spaced evenly within the hour."
+        "label": "Saatte en fazla kendiliğinden yanıt",
+        "help": "1 ile 20 arasında seç. Yanıtlar saat içine eşit aralıklarla yayılır."
       },
       "codeMaxTokens": {
-        "label": "Output tokens for code and files"
+        "label": "Kod yanıtı uzunluk sınırı"
       },
       "gameModel": {
-        "label": "Game model"
+        "label": "Oyun oluşturma modeli"
       },
       "gameMaxTokens": {
-        "label": "Output tokens for games"
+        "label": "Oyun yanıtı uzunluk sınırı"
       },
       "codeModel": {
-        "label": "Code and file model"
+        "label": "Kod üretme modeli"
       },
       "drawModel": {
-        "label": "Drawing model for SVG and icons",
-        "help": "Leave blank to use the code model."
+        "label": "Görsel üretme modeli",
+        "help": "Boş bırakırsan kod modeli kullanılır."
       },
       "drawMaxTokens": {
-        "label": "Output tokens for drawings",
-        "help": "Applies when a drawing model is configured."
+        "label": "Görsel isteği uzunluk sınırı",
+        "help": "Görsel üreten bir model seçtiğinde geçerlidir."
       },
       "visionModel": {
-        "label": "Image understanding model"
+        "label": "Görseli yorumlama modeli"
       },
       "commentChannelPosts": {
-        "label": "Comment on linked channel posts"
+        "label": "Bağlı kanal gönderilerine yorum yap"
       },
       "groupOwnerId": {
-        "label": "Telegram user ID of the group owner"
+        "label": "Grup sahibinin Telegram kimliği"
       },
       "groupMentions": {
-        "label": "Respond in selected groups"
+        "label": "Seçilen gruplarda yanıt ver"
       },
       "targetChats": {
-        "label": "AI group targets"
+        "label": "Yanıt verilecek gruplar"
       },
       "generatedFiles": {
-        "label": "Generate and edit text files in groups"
+        "label": "Gruplarda metin dosyaları oluştur"
       },
       "generatedGames": {
-        "label": "Generate HTML games in groups"
+        "label": "Gruplarda HTML oyunları oluştur"
       },
       "officialDollarRate": {
-        "label": "Use the official USD/RUB exchange rate"
+        "label": "Resmî dolar/ruble kurunu kullan"
       },
       "memberMemory": {
-        "label": "Remember information about members",
-        "help": "Automatic extraction requires an OpenAI-compatible provider."
+        "label": "Üye hakkında bilgileri hatırla",
+        "help": "Açarsan bot örneğin üyenin tercih ettiği hitabı sonraki konuşmalarda kullanabilir. Otomatik çıkarım için uyumlu bir hizmet gerekir."
       },
       "profileModel": {
-        "label": "Model for member memory",
-        "help": "Leave blank to use the configured main model."
+        "label": "Üye bilgilerini işleyen model",
+        "help": "Boş bırakırsan ana model kullanılır."
       },
       "chatContextMessages": {
-        "label": "Recent group messages in context",
-        "help": "Set 0 to disable. Group text is stored only when this is enabled."
+        "label": "Hatırlanacak önceki mesaj sayısı",
+        "help": "Kapatmak için 0 gir. Etkinken önceki grup mesajlarının metni saklanır."
       },
       "groupRequestLimit": {
-        "label": "AI requests per group member",
-        "help": "Maximum number of accepted group AI requests per member within the window."
+        "label": "Grup başına istek sınırı",
+        "help": "Bir üyenin seçtiğin süre içinde yapabileceği en fazla istek."
       },
       "groupWindowMinutes": {
-        "label": "Member rate limit window in minutes",
-        "help": "Each request expires from the rolling window after this many minutes."
+        "label": "Grup isteklerinin sayıldığı süre (dakika)",
+        "help": "Bir istek bu kadar dakika sonra sayımdan düşer."
       },
       "freshFactsModel": {
-        "label": "Model for live search",
-        "help": "Use a Groq model with browser search support. Leave blank to use your main model."
+        "label": "Güncel bilgi arama modeli",
+        "help": "Web araması yapabilen bir Groq modeli seç. Boş bırakırsan ana model kullanılır."
       }
     },
     "docs": {
@@ -804,17 +820,18 @@
         "Sesli transkripsiyon OpenAI-uyumlu bir /audio/transcriptions ucu gerektirir; OpenRouter bu ucu sunmaz, transcriptionModel'i uyumlu bir sağlayıcıya (OpenAI, Groq, yerel Whisper) yönlendirin.",
         "Bilgi erişimi ve araç bağlamı yalnızca özel sohbetlerde çalışır; grup mesajları yanıtlanmaz."
       ]
-    }
+    },
+    "searchTerms": "AI Asistan yapay zeka asistanı ai"
   },
   "autoresponder": {
-    "name": "Komutlar & Otomatik Yanıtlayıcı",
-    "description": "Medya destekli özel /komutlar ve anahtar kelime tetikleyicileri.",
+    "name": "Otomatik yanıtlar",
+    "description": "Biri belirlediğin kelimeyi veya komutu yazdığında botun vereceği cevabı hazırla.",
     "fields": {
       "startMessage": {
         "label": "Varsayılan /start mesajı"
       },
       "command": {
-        "label": "Tetikleyiciler (virgülle ayrılmış)",
+        "label": "Hangi mesajlara cevap versin?",
         "help": "Tek kural birden çok komut/anahtar kelimeye yanıt verebilir, ör. /fiyat, /price, fiyat"
       },
       "responseText": {
@@ -824,16 +841,16 @@
         "label": "Ek dosya"
       },
       "buttons": {
-        "label": "Butonlar (JSON dizisi)"
+        "label": "Mesajın altındaki düğmeler"
       },
       "scope": {
-        "label": "Kapsam"
+        "label": "Hangi sohbetlerde çalışsın?"
       },
       "chatId": {
         "label": "Hedef sohbet (isteğe bağlı)"
       },
       "matchMode": {
-        "label": "Eşleşme modu"
+        "label": "Yazılan söz nasıl aransın?"
       },
       "replyToMessage": {
         "label": "Kullanıcı mesajını yanıtla",
@@ -856,25 +873,26 @@
     },
     "docs": {
       "overview": [
-        "/fiyat ve /sss gibi özel komutlar medya ile anında yanıtlanır.",
-        "Eğik çizgisiz tetikleyiciler, mesaj alt dizileriyle anahtar kelime otomatik yanıtları olarak eşleşir.",
-        "Kurallar artık gruplarda da çalışabilir — her kuralı özel/grup/her ikisi olarak kapsamlayın, gerekirse tek sohbete sabitleyin."
+        "Bot, /fiyat gibi bir komuta hazırladığın cevabı verir.",
+        "Günlük bir söze de cevap verebilir. Örneğin biri “buluşma” yazdığında toplantı saatini gönderir.",
+        "Yanıtın özel sohbetlerde, gruplarda veya yalnızca seçtiğin sohbette çalışmasını ayarlayabilirsin."
       ],
       "setup": [
-        "Kurallar oluşturun; komutlar / ile başlamalı, anahtar kelimeler başlamamalıdır. Birden fazla tetikleyiciyi virgülle ayırın (/fiyat, /pricing, price) — tek kural hepsini yanıtlar.",
-        "Fotoğraf URL'leri ve inline butonlar isteğe bağlı zenginleştirmelerdir.",
-        "Anahtar kelime eşleşmesi o mesaj için çift yanıtı önlemek üzere AI Assistant'ı geçici olarak durdurur."
+        "“Otomatik yanıt hazırla”yı aç. Birinin yazacağı sözü ve botun vereceği cevabı gir.",
+        "“Kaydet ve burada dene”yi seç. Yazdığın cevabın geldiğini kontrol et.",
+        "Birden fazla yazım, bir grup sınırı, fotoğraf veya düğme gerekiyorsa “Kayıtlı yanıtları yönet”i aç."
       ],
       "troubleshooting": [
         "Başlangıç Menüsü modülü /start'a sahip olduğunda menüsü öncelik alır.",
         "Anahtar kelime kuralları çift yanıtı önlemek için AI asistan yanıtlarını da duraklatır.",
         "Hashtag notları (#sss) ve prefix/exact modları kuralın kapsamındaki her sohbet yüzeyinde çalışır."
       ]
-    }
+    },
+    "searchTerms": "Komutlar & Otomatik Yanıtlayıcı otomatik cevap ver otomatik yanıt hazırla soru cevap anahtar kelime biri yazınca cevap ver biri yazdığında yanıtla"
   },
   "paid-media": {
-    "name": "Ücretli Medya Duvarı",
-    "description": "sendPaidMedia ile Stars kilitli fotoğraf ve videolar.",
+    "name": "Ücretli fotoğraf ve video",
+    "description": "Fotoğraf ve videoları Telegram Yıldızları ile ödeme yapanlara göster.",
     "fields": {
       "starCount": {
         "label": "Varsayılan fiyat (Stars)"
@@ -899,11 +917,12 @@
         "Medya, herkese açık erişilebilir URL'ler olmalıdır.",
         "Stars geliri stüdyoya değil bot sahibinin Fragment ödemesine işler."
       ]
-    }
+    },
+    "searchTerms": "Ücretli Medya Duvarı satış stars ücretli medya"
   },
   "vip-subs": {
-    "name": "VIP Abonelikler",
-    "description": "Süre bitimi uygulanan, Stars fiyatlı kanal davetleri.",
+    "name": "Ücretli kanal üyeliği",
+    "description": "Telegram Yıldızları ile süreli kanal üyeliği sun.",
     "fields": {
       "channelChatId": {
         "label": "VIP kanalı",
@@ -932,17 +951,18 @@
         "Çıkarma ban + unban ile yapılır; üye yeniledikten sonra tekrar katılabilir.",
         "Çıkarma başarısızsa botun VIP kanalında hâlâ ban yetkisi olduğunu kontrol edin."
       ]
-    }
+    },
+    "searchTerms": "VIP Abonelikler abonelik sat vip"
   },
   "webhooks": {
-    "name": "Webhooks Merkezi",
-    "description": "İmzalı giden olaylar ve gelen otomasyon tetikleyicileri.",
+    "name": "Diğer uygulamalara bağlan",
+    "description": "Bottaki bir olayın başka bir hizmeti çalıştırmasını veya dışarıdan bir işlemin başlatılmasını sağla.",
     "docs": {
       "overview": [
-        "Olayları (siparişler, form gönderimleri, destek etkinliği) Zapier, Make veya n8n'e aktarın.",
-        "Her teslimat, X-Studio-Signature içinde HMAC-SHA256 ile imzalanır.",
-        "Gelen kancalar, dış sistemlerden şablonlu mesajları bir sohbete işler.",
-        "order_created, order_paid ve form_submitted Mini App ödemelerinden ve formlarından tetiklenir — bunları teslimat araçlarına bağlayın."
+        "Örneğin biri formu doldurduğunda başka bir uygulamaya haber ver. Bu otomatik bildirime webhook denir.",
+        "Stüdyo her bildirimi gizli bir anahtarla imzalar. Alıcı uygulama bu imzayı kullanarak bildirimin stüdyodan geldiğini kontrol edebilir.",
+        "Başka bir uygulamadan gelen bir bildirim de botun belirlediğin sohbete mesaj göndermesini sağlayabilir.",
+        "Sipariş oluşturma, ödeme ve form gönderme için ayrı bildirimler seçebilirsin."
       ],
       "setup": [
         "Paylaşılan gizli anahtar ve olay filtresiyle giden bir uç nokta kaydedin.",
@@ -955,11 +975,12 @@
         "Başarısız teslimatlar teslimat günlüğü sekmesine kaydedilir.",
         "Gelen hooklar tasarım gereği JWT korumasını atlar — hook id'lerini tahmin edilmez tutun."
       ]
-    }
+    },
+    "searchTerms": "Webhooks Merkezi webhook entegrasyon otomasyon"
   },
   "mini-apps": {
-    "name": "Mini Uygulama Stüdyosu",
-    "description": "Telegram Mini Uygulamalarını dış hosting olmadan oluşturun, barındırın ve yayınlayın.",
+    "name": "Mini uygulamalar",
+    "description": "Telegram içinde açılan formlar, mağazalar ve etkinlik sayfaları hazırla.",
     "docs": {
       "overview": [
         "Telegram Mini Uygulamalarını doğrudan stüdyodan, birleşik /tma/* rotası üzerinde oluşturun ve barındırın.",
@@ -968,11 +989,11 @@
         "Siparişler ve form gönderimleri Webhooks olaylarını ve AI Assistant'ın sipariş farkında yanıtlarını besler."
       ],
       "setup": [
-        "Bir BotFather botu oluşturun ve stüdyoya kaydedin (bot çalışıyor olmalıdır).",
-        "Bir Mini Uygulama oluşturun, şablon seçin ve JSON yapılandırmasını ayarlayın.",
-        "Telegram HTTPS barındırma ister: yayınlamadan önce genel temel URL'yi ayarlayın.",
-        "Sohbet sol-alt menü butonunu setChatMenuButton ile ayarlamak için yayınlayın.",
-        "Yayınlama, herkese açık HTTPS taban URL ve setChatMenuButton için çalışan bir bot gerektirir."
+        "Telegram botunu stüdyoya bağla.",
+        "“Kayıt formu oluştur”u seç ve forma bir ad ver. Başka bir çalışma için Mini uygulamalarım ekranından ilgili şablonu seçebilirsin.",
+        "Forma sorularını ekle, sırasını düzenle ve değişikliklerini kaydet.",
+        "Telefon önizlemesinde alanları kontrol et. Paylaşacağın adresin dışarıdan HTTPS ile açılabildiğinden emin ol.",
+        "Bot çalışırken “Botun menüsüne ekle”yi seç. Kullanıcılar uygulamayı botun sohbet menüsünden açabilir."
       ],
       "troubleshooting": [
         "Telegram Mini Uygulamalar için HTTPS genel adres ister; localhost yalnızca bayraklarla Telegram Desktop içinde çalışır.",
@@ -980,11 +1001,12 @@
         "Webview şablonu, X-Frame-Options veya CSP frame-ancestors kısıtlaması gönderen siteleri çerçeveleyemez.",
         "Spin ve sadakat verisi bota özeldir — klonlama uygulama kabuklarını kopyalar, oyuncu verilerini kopyalamaz."
       ]
-    }
+    },
+    "searchTerms": "Mini Uygulama Stüdyosu kayıt formu oluştur başvuru kayıt al katılım form etkinlik başvurusu katılım listesi oluştur"
   },
   "group-moderation": {
-    "name": "Grup Moderasyon Komutları",
-    "description": "grup içi admin komutları: ban, mute, kick, uyarılar, purge, onaylar, sessiz aksiyonlar.",
+    "name": "Üyeleri uyar ve kısıtla",
+    "description": "Grup içinde komutla üyeleri uyar, sustur veya gruptan çıkar.",
     "fields": {
       "warnLimit": {
         "label": "Uyarı sınırı",
@@ -1019,7 +1041,7 @@
         "Burada verilen uyarılar moderation modülünün blacklist-warn moduyla aynı defteri paylaşır; limit iki tarafta bir kez uygulanır."
       ],
       "setup": [
-        "Modülü etkinleştirin, sonra grupta /ban, /mute, /warn, /purge komutlarını kullanın.",
+        "Uyarının uygulanacağı grubu seç. Örneğin önce üyeyi uyarabilir, tekrarında bir süre yazmasını engelleyebilirsin.",
         "Bot, sınır ve silme yetkileriyle grup yöneticisi olmalı.",
         "Varsayılanları buradan ayarlayın; gruplar /setwarnlimit ve /setwarnmode ile geçersiz kılabilir.",
         "Her eylem, Admin Log Channel etkin olduğundan ona iletilir — tam denetim izi için ikisini birlikte çalıştırın."
@@ -1029,11 +1051,12 @@
         "Uyarılar veritabanında kalıcıdır; /resetwarn kullanıcıyı tamamen temizler.",
         "Komutlar stüdyo rollerini değil Telegram admin haklarını denetler: restrict yetkisi olmayan admin banlayamaz."
       ]
-    }
+    },
+    "searchTerms": "Grup Moderasyon Komutları moderasyon ban mute kick yasak"
   },
   "group-tools": {
-    "name": "Grup Admin Araçları",
-    "description": "Sabitlemeler, kullanıcı raporları, admin listesi, /id ve /info sorguları, echo ve komut kapatma.",
+    "name": "Grup yöneticisi araçları",
+    "description": "Mesaj sabitle, şikâyetleri al ve grup yöneticilerini listele.",
     "fields": {
       "reportsEnabled": {
         "label": "Kullanıcı raporları açık",
@@ -1056,7 +1079,7 @@
         "Komut devre dışı bırakma bu modülün kullanıcı yüzü komutlarına (/adminlist, /id, /info, /report) uygulanır."
       ],
       "setup": [
-        "Modülü etkinleştirin; her komut Telegram'ın native yönetici izinlerini denetler.",
+        "Yönetmek istediğin grubu seç. İlk iş olarak gruptaki bir mesaja yanıt vererek yönetici komutunu kullanabilirsin.",
         "Pin komutları pin yetkı, komut kapatma change-info yetkisi ister.",
         "Raporlar adminleri ve bot göndericileri atlar; yalnızca insan üyeler tetikleyebilir."
       ],
@@ -1065,11 +1088,12 @@
         "Anonim yöneticiler, owner hariç tüm yetkilerle güvenilir sayılır.",
         "/echo, bot adına gönderdiği için change-info yetkisi ister."
       ]
-    }
+    },
+    "searchTerms": "Grup Admin Araçları admin rapor pim"
   },
   "locks": {
-    "name": "Sohbet Kilitleri",
-    "description": "İnce ayarlı içerik kilitleri: sticker, gif, anket, forward, link ve daha fazlası.",
+    "name": "Paylaşım izinleri",
+    "description": "Grupta bağlantı, çıkartma veya anket gibi hangi içeriklerin paylaşılabileceğini seç.",
     "fields": {
       "lockedTypes": {
         "label": "Kilitli türler (satır başına bir)",
@@ -1096,7 +1120,7 @@
         "Kilit ihlalleri Group Moderation uyarı limitini ve modunu paylaşan uyarılar yazabilir."
       ],
       "setup": [
-        "Modülü etkinleştirin ve /lock gif poll url ile içerik türlerini kilitleyin.",
+        "Grubu seçip paylaşılabilen içerikleri belirle. Örneğin bağlantıları engellerken fotoğraflara izin verebilirsin.",
         "Yöneticiler ve onaylı kullanıcılar her zaman muaf tutulur.",
         "Kilit değerlendirmesi blacklist'ten önce çalışır — öngörülebilir yığın için Locks'u Moderation ile birlikte açın."
       ],
@@ -1105,11 +1129,12 @@
         "Bot göndericileri ve servis mesajları asla kilitlenmez.",
         "Gruplu medya öğe başına sayılır; albüm kilidi tekli türler geçse bile medya gruplarını yakalar."
       ]
-    }
+    },
+    "searchTerms": "Sohbet Kilitleri içerik kilitleri gif link"
   },
   "antiraid": {
-    "name": "AntiRaid",
-    "description": "Raid saldırılarında katılanları otomatik veya manuel geçici banlar.",
+    "name": "Toplu katılımı sınırla",
+    "description": "Bir anda çok sayıda hesap katıldığında yeni katılımları geçici olarak kısıtla.",
     "fields": {
       "raidTimeSeconds": {
         "label": "Raid modu süresi (saniye)"
@@ -1129,7 +1154,7 @@
         "Captcha modülünü tamamlar: AntiRaid giriş fırtınasını boşaltır, captcha sonra kalanları doğrular."
       ],
       "setup": [
-        "Modülü etkinleştirin; saldırı anında /antiraid on ile devreye alın.",
+        "Örneğin 60 saniyede 10 kişi katıldığında korumanın devreye girmesini ayarlayabilirsin. Hangi gruba uygulanacağını seç.",
         "Masum geç katılanlar uzun banlanmasın diye süreleri ayarlayın.",
         "Durum tasarım gereği bellektedir — yeniden başlatmalarda yeniden kurun veya otomatik iyileşme için auto-antiraid ayarlayın."
       ],
@@ -1138,11 +1163,12 @@
         "CAPTCHA veya katılım isteği spam katılımı tamamen önler.",
         "Gruba katılan diğer botlar AntiRaid tarafından asla banlanmaz."
       ]
-    }
+    },
+    "searchTerms": "AntiRaid antiraid raid baskın koruması"
   },
   "rules": {
-    "name": "Grup Kuralları",
-    "description": "Grup bazlı kurallar; /rules teslimi ve {rules} placeholder butonu.",
+    "name": "Grup kurallarını paylaş",
+    "description": "Üyelerin grubun kurallarını bir komutla okuyabilmesini sağla.",
     "fields": {
       "rulesText": {
         "label": "Kural metni"
@@ -1162,7 +1188,7 @@
         "{rules} yer tutucusu karşılama metinlerinde, notlarda ve tüm şablonlu modül mesajlarında çalışır."
       ],
       "setup": [
-        "Modülü etkinleştirin ve kural metnini ayarlayın (veya grupta /setrules).",
+        "Grubu seçip ilk kuralı yaz. Örneğin “Kişisel bilgileri paylaşmayalım”. Üyeler /rules yazarak kuralları okuyabilir.",
         "Özel teslim için kullanıcıların botu PM'de başlatması gerekir.",
         "Özel teslim, kullanıcının botu başlatmış olmasını gerektirir; aksi halde buton boş bir sohbet açar."
       ],
@@ -1171,11 +1197,12 @@
         "Derin link yalnızca herkese açık bot kullanıcı adıyla çalışır.",
         "Kural metni, her mesajlaşma modülündeki HTML alt kümesini destekler."
       ]
-    }
+    },
+    "searchTerms": "Grup Kuralları kuralları göster"
   },
   "admin-log": {
-    "name": "Admin Günlük Kanalı",
-    "description": "Admin aksiyonlarını ve otomatik cezaları Telegram günlük kanalına iletir.",
+    "name": "Yönetici işlem geçmişi",
+    "description": "Yönetici işlemlerini ve otomatik cezaları seçtiğin kanala gönder.",
     "fields": {
       "logChatId": {
         "label": "Günlük kanalı",
@@ -1194,7 +1221,7 @@
         "Group Moderation, Locks, Moderation otomasyonu, Group Tools raporları ve ayar değişikliklerinden olayları tüketir."
       ],
       "setup": [
-        "Bir kanal oluşturun, botu yönetici yapın ve id'sini buraya yazın.",
+        "İşlemlerini izlemek istediğin grubu seç. Bir yönetim işlemi gerçekleştiğinde kimin ne yaptığını buradan takip edebilirsin.",
         "Günlüklemeyi bağlamak için grupta /setlog <kanalId> çalıştırın.",
         "Tek kanal birkaç gruptan log alabilir; kategori filtreleri grup başınadır."
       ],
@@ -1203,11 +1230,12 @@
         "Botu kanaldan çıkarmak günlüklemeyi sessizce durdurur.",
         "Log mesajları Telegram hız limitlerine uyar; yoğunlar otomatik yeniden deneme katmanı tarafından kuyruklanır."
       ]
-    }
+    },
+    "searchTerms": "Admin Günlük Kanalı log kayıt denetim"
   },
   "cleaning": {
-    "name": "Mesaj Temizleme",
-    "description": "Kullanılan komutları, servis mesajlarını ve bot mesajlarını otomatik siler.",
+    "name": "Mesajları temizle",
+    "description": "Seçtiğin komutları, bot yanıtlarını ve grup bildirimlerini otomatik sil.",
     "fields": {
       "cleanCommand": {
         "label": "Kullanılan komutları temizle"
@@ -1228,7 +1256,7 @@
         "Komut metinlerini modül yanıtlarına ve duyurulara dokunmadan yürütme sonrası kaldırır."
       ],
       "setup": [
-        "Modülü etkinleştirin ve hangi komut sınıflarının temizleneceğini seçin.",
+        "Önce grubu seç. Hangi mesajların silineceğini, süreyi ve istisnaları bu grup için kontrol et.",
         "Sohbeti derli toplu tutmak için join, leave gibi türler ekleyin.",
         "Her modülle güvenlidir: temizlik asla kullanıcı içeriğini silmez, yalnızca komut ve servis mesajlarını siler."
       ],
@@ -1237,11 +1265,12 @@
         "Bot mesajı temizliği gönderme dışında ek yetki istemez.",
         "cleanCommand yalnızca bu botun bilinen komut sınıflarıyla eşleşir, diğer botların komutlarıyla değil."
       ]
-    }
+    },
+    "searchTerms": "Mesaj Temizleme silme temizlik"
   },
   "topics": {
-    "name": "Forum Konu Yönetimi",
-    "description": "Forum konularını sohbet komutlarıyla oluştur, yeniden adlandır, kapat ve sil.",
+    "name": "Grup içi konular",
+    "description": "Grupta konuşmalar için konu aç, adını değiştir veya konuyu kapat.",
     "fields": {
       "actionTopicId": {
         "label": "Aksiyon konusu id (0 = genel)",
@@ -1256,7 +1285,7 @@
         "Kullanıcı başına bir konu açan Destek Masasından bağımsızdır; bu modül forum yapısı komutlarını yönetir."
       ],
       "setup": [
-        "Modülü forum etkin bir süpergrupta etkinleştirin.",
+        "Telegram’da Konular özelliği açık bir süpergrup seç. Botun konuları yönetme iznine sahip olduğunu kontrol et.",
         "Bota konu yönetimi (manage topics) yönetici hakkı verin.",
         "Bu komutları yalnızca forum etkin süpergruplar kabul eder."
       ],
@@ -1265,11 +1294,12 @@
         "Konu silmek mesajlarını kalıcı olarak kaldırır.",
         "Konu yönetimi manage-topics hakkını denetler — Destek Masasının konu açmak için istediği aynı hak."
       ]
-    }
+    },
+    "searchTerms": "Forum Konu Yönetimi forum başlık"
   },
   "federation": {
-    "name": "Ban Federasyonları",
-    "description": "Stüdyodaki her botun katıldığı sohbetlerde ortak ban listeleri.",
+    "name": "Ortak yasaklılar listesi",
+    "description": "Birden fazla grupta aynı yasaklı üye listesini kullan.",
     "fields": {
       "quietFed": {
         "label": "Fed-ban duyurularını kapat"
@@ -1299,11 +1329,12 @@
         "/leavefed, banlar kaldırılana kadar geçmiş banları korur.",
         "Bot-ötesi uygulama her botun çevrimiçi olmasını gerektirir; çevrimdışı botlar kullanıcıyı yeniden gördüğünde uygular."
       ]
-    }
+    },
+    "searchTerms": "Ban Federasyonları ban federasyonu"
   },
   "language": {
-    "name": "Bot Yanıt Dili",
-    "description": "Grup bazlı bot yanıtı dili (/setlang); moderasyon ve sistem mesajları.",
+    "name": "Botun konuştuğu dil",
+    "description": "Botun grup bildirimlerini hangi dilde yazacağını seç.",
     "fields": {
       "language": {
         "label": "Varsayılan dil"
@@ -1317,7 +1348,7 @@
         "Her grup modülünün sabit mesajlarını etkiler; kullanıcıya ait şablonlar yazıldığı gibi kalır."
       ],
       "setup": [
-        "Modülü etkinleştirin ve bir varsayılan seçin.",
+        "Grubu seçip üyelerin bot mesajlarını hangi dilde okuyacağını belirle. Stüdyonun dili yan menüden seçilir.",
         "Gruplar /setlang ile istediği zaman değiştirir.",
         "Grup geçersiz kılmaları panel varsayılanını geçer; özel sohbetler her zaman İngilizce yanıtlar."
       ],
@@ -1326,11 +1357,12 @@
         "Özel sohbetler varsayılan olarak İngilizcedir.",
         "Dil değişikliği bir sonraki mesajda etkili olur (kısa önbellek penceresi)."
       ]
-    }
+    },
+    "searchTerms": "Bot Yanıt Dili Türkçe dil değiştir"
   },
   "bot2bot": {
-    "name": "Bot-to-Bot Komutları",
-    "description": "Diğer botların admin inceleme kapısıyla bu botun komutlarını kullanmasını sağlar.",
+    "name": "Diğer botlara izin ver",
+    "description": "Hangi botların bu botun komutlarını kullanabileceğini belirle.",
     "fields": {
       "mode": {
         "label": "Mod",
@@ -1349,7 +1381,7 @@
         "Grup komut modüllerini (Group Moderation, Group Tools) kısıtlar; özel sohbet modülleri bot göndericilerini zaten yok sayar."
       ],
       "setup": [
-        "Modülü etkinleştirin ve bir mod seçin (varsayılan off).",
+        "Grubu seç. Örneğin yalnızca tanıdığın yardımcı botun bu grupta botuna komut göndermesine izin verebilirsin.",
         "Diğer bot, normal bir yönetici gibi /ban gibi komutlar göndersin.",
         "admin modu ve skipReview kapalıyla başlayın; yalnızca güvenilen otomasyon filoları için all'a geçin."
       ],
@@ -1358,11 +1390,12 @@
         "İncelemeler bellekte tutulur; yeniden başlatmada düşer.",
         "Bot göndericiler için kısıt yeteneği olan komutlarda botun kendi Telegram admin hakları da gerekir."
       ]
-    }
+    },
+    "searchTerms": "Bot-to-Bot Komutları bot-to-bot"
   },
   "media-library": {
-    "name": "Ortak Medya Kütüphanesi",
-    "description": "Her medya alanında tek tıkla seçilebilen, yeniden kullanılabilir URL ve Telegram file_id varlıkları.",
+    "name": "Dosyalarım",
+    "description": "Daha sonra mesajlara eklemek için görselleri, videoları ve belgeleri sakla.",
     "docs": {
       "overview": [
         "Yeniden kullanılacak medyayı bir kez kaydedin (URL veya Telegram file_id), her yerden kütüphaneden seçin.",
@@ -1379,11 +1412,12 @@
         "URL varlıkları Telegram sunucuları tarafından erişilebilir olmalıdır (public https).",
         "Süresi dolan file_id'ler sessizce başarısız olur — varlığı yeni kimlikle yeniden ekleyin."
       ]
-    }
+    },
+    "searchTerms": "Ortak Medya Kütüphanesi medya kütüphanesi arşiv resim"
   },
   "file-search": {
-    "name": "Grup Dosya Arama",
-    "description": "Hedeflenen gruplarda paylaşılan dosyaları indeksler ve \"X var mı?\" sorularını t.me linkleriyle otomatik yanıtlar.",
+    "name": "Grupta dosya bul",
+    "description": "Üyeler dosya adını yazdığında bot, grupta paylaşılan dosyanın bağlantısını bulsun.",
     "fields": {
       "builtInTriggers": {
         "label": "Yerleşik soru tetikleyicileri",
@@ -1435,7 +1469,7 @@
         "Eski dosyalar da gerekli mi? Connections → Tarama Hesapları'ndan bir hesap bağlayın ve bu sayfadan geçmiş taraması çalıştırın."
       ],
       "setup": [
-        "Bot üye mesajlarını görmeli: grubun admini yapın veya @BotFather üzerinden gizlilik modunu kapatın (/setprivacy).",
+        "Botun dosya bulacağı grubu seç. Örneğin burada paylaşılan “program.pdf” dosyasını üyeler daha sonra adıyla arayabilir.",
         "Modülü etkinleştirin, sonra sohbet bazlı ayarlarndan hedef grupları Sohbet Bağlantıları'ndan ekleyin.",
         "Bu andan itibaren paylaşılan dosyalar indekslenir — Bot API mesaj geçmişini okuyamaz.",
         "İsterseniz diğer diller için ek regex tetikleyicileri ekleyin.",
@@ -1448,11 +1482,12 @@
         "Çok mu konuşuyor? Bekleme sürelerini artırın veya yerleşik tetikleyicileri kapatıp yalnızca /ara'yı bırakın.",
         "Tarama hesabı üye değil diyor: seçilen tarama hesabı o grubun üyesi olmalı."
       ]
-    }
+    },
+    "searchTerms": "Grup Dosya Arama belge ara"
   },
   "inline-mode": {
-    "name": "Inline Mod Yanıtları",
-    "description": "Herhangi bir sohbette @bot sorgularını kayıtlı hazır yanıtlarla veya AI yanıtlarıyla cevaplar.",
+    "name": "Sohbet içinde hazır yanıtlar",
+    "description": "İnsanlar başka bir sohbette botun kullanıcı adını yazarak hazır yanıt seçebilir.",
     "docs": {
       "overview": [
         "Kayıtlı hazır yanıtlarınızı aramak için herhangi bir sohbette @botunuz <sorgu> yazın.",
@@ -1469,22 +1504,23 @@
         "AI yanıtları için ai-assistant modülünün çalışan bir API anahtarıyla açık olması gerekir.",
         "Inline sonuçlar kullanıcıya göre önbelleklenir — ayarlarken önbellek süresini düşürün."
       ]
-    }
+    },
+    "searchTerms": "Inline Mod Yanıtları inline mode"
   },
   "flows": {
-    "name": "Görsel Akış Tasarımcısı",
-    "description": "Mesaj, girdi, koşul, bekleme ve etiket düğümleriyle çok adımlı konuşma ağaçları.",
+    "name": "Adım adım konuşma hazırla",
+    "description": "Bot bir soru sorsun, kişinin cevabını beklesin ve ardından bir mesaj göndersin.",
     "docs": {
       "overview": [
-        "Yönlendirmeli konuşmalar tasarlayın: tetik → mesaj → girdi → dallanma → devam.",
-        "Düğümler: mesaj (medya + düğme), girdi (değişken yakalar), koşul (dallanır), bekleme (zamanlar), etiket (segmentler).",
-        "Oturumlar kullanıcıya aittir ve kalıcıdır — kullanıcılar kaldığı yerden devam eder, yeniden başlatmalarda bile.",
-        "Her akışı akış listesinden kum havuzu simülatöründe anında test edin."
+        "Bir soru sorup cevabını bekleyen bir konuşma hazırlayabilirsin.",
+        "Basit bir konuşmada adımları sırasıyla görürsün. Seçimlere göre farklı yanıtlar vermek için gelişmiş düzenleyiciyi kullanabilirsin.",
+        "Her kişi kendi konuşmasına kaldığı yerden devam eder.",
+        "Örnek cevabı önizlemede görebilir, kaydedilen konuşmayı botla deneyebilirsin."
       ],
       "setup": [
-        "Modülü etkinleştirin ve /komut, anahtar kelime veya /start tetikli bir akış oluşturun.",
-        "Düğümleri Sonraki seçicileriyle bağlayın; diğer düğümlere atlayan düğmeler ekleyin.",
-        "Yayına almadan önce oynat simgesiyle tetikleyiciyi kum havuzunda çalıştırın."
+        "“Tüm özellikler”den konuşma özelliğini aç. “Konuşma oluştur”u seç ve soru ile yanıt örneğini kullan.",
+        "Botun sorusunu ve cevap geldikten sonra göndereceği mesajı düzenle. Konuşmayı başlatacak sözü veya /komutu seç.",
+        "Kaydet. “Botu burada dene”de konuşmayı başlatan mesajı yaz ve soruyu cevapla. Bir seçime göre farklı yollar oluşturmak için gelişmiş düzenleyiciyi aç."
       ],
       "troubleshooting": [
         "URL'si olmayan düğmeler bağlı olduğu düğüme atlar; URL'si olanlar düz bağlantıdır.",
@@ -1492,11 +1528,12 @@
         "Akışı düzenlemek aktif oturumları sıfırlar; kullanıcılar yeni grafte yeniden başlar.",
         "Bekleme düğümleri planlanan zamanın yaklaşık 30 saniye içinde devam eder."
       ]
-    }
+    },
+    "searchTerms": "Görsel Akış Tasarımcısı akış tasarımcısı akış oluştur soru sor ve yanıt al konuşma kur"
   },
   "ai-member-profiles": {
-    "name": "Yapay zekâ üye profilleri",
-    "description": "Grup yapay zekâsının hatırladığı bilgileri incele.",
+    "name": "Hatırlanan üye bilgileri",
+    "description": "Yapay zekânın grup üyeleri hakkında sakladığı bilgileri incele.",
     "docs": {
       "overview": ["Просмотр, правка и удаление памяти AI-ассистента об участниках группы."],
       "setup": [
@@ -1509,11 +1546,11 @@
     "fields": {
       "address_as": {
         "label": "Обращение",
-        "help": "До 40 символов."
+        "help": "En fazla 40 karakter."
       },
       "facts_lines": {
         "label": "Факты",
-        "help": "По одному факту на строку, до 12 фактов по 120 символов."
+        "help": "Her satıra bir bilgi yaz. En fazla 12 satır ve satır başına 120 karakter."
       }
     },
     "columns": {
@@ -1524,94 +1561,97 @@
       "address_as": "Обращение",
       "facts": "Факты",
       "updated_at": "Обновлён"
-    }
+    },
+    "searchTerms": "Yapay zekâ üye profilleri profil hafıza"
   },
   "achievements": {
-    "name": "Başarımlar",
-    "description": "Üyelere kişisel başarımlar sun ve ilerlemelerini göster.",
+    "name": "Üye başarıları",
+    "description": "Üyelerin kazandığı başarıları ve ilerlemelerini göster.",
     "docs": {
       "overview": ["Members unlock achievements as they reach configurable thresholds."],
       "setup": [
-        "Connect a group, enable the module, and create achievements from the chat workspace."
+        "Grubu seçip sohbet ayarlarında ilk başarıyı oluştur. Örneğin ilk hedefine ulaşan üyeye kutlama mesajı gösterebilirsin."
       ],
       "troubleshooting": []
     },
     "fields": {
       "notifyUnlock": {
-        "label": "Announce new achievements"
+        "label": "Başarı kazanınca üyeye bildir"
       },
       "noticeDeleteSeconds": {
-        "label": "Delete notices after this many seconds (0 to keep)",
-        "help": "Defaults to 60 seconds. Maximum 86,400 seconds."
+        "label": "Bildirimi silmeden önce beklenecek saniye",
+        "help": "Varsayılan 60 saniye, en fazla 86.400 saniye."
       },
       "unlockHtml": {
-        "label": "Format the announcement as Telegram HTML"
+        "label": "Kutlama metninde biçimlendirme kullan"
       },
       "unlockText": {
-        "label": "Achievement card caption",
-        "help": "Available placeholders are {name}, {title}, {description}, {opened}, and {total}."
+        "label": "Kutlama mesajı",
+        "help": "{name}, {title}, {description}, {opened} ve {total} alanlarını kullanabilirsin."
       },
       "unlockButton": {
-        "label": "Collection button label"
+        "label": "Başarı düğmesi"
       },
       "launchUrl": {
-        "label": "Telegram Mini App link"
+        "label": "Açılacak bağlantı"
       }
-    }
+    },
+    "searchTerms": "Başarımlar rozet başarım"
   },
   "social-rating": {
-    "name": "Sosyal puan",
-    "description": "Teşekkür yanıtlarına ve tepkilere puan ver.",
+    "name": "Teşekkür puanları",
+    "description": "Üyelere aldıkları teşekkürler ve tepkiler için puan ver.",
     "docs": {
       "overview": [
         "A member can award one point per message by replying with gratitude or reacting."
       ],
       "setup": [
-        "Enable the module in a group and configure gratitude phrases and the reaction emoji."
+        "Grubu seç. Örneğin Ece, Ali’nin mesajına “teşekkürler” diye yanıt verdiğinde Ali puan kazanabilir."
       ],
       "troubleshooting": ["Repeated gratitude and self-awards are ignored."]
     },
     "fields": {
       "reactionEmoji": {
-        "label": "Gratitude reaction"
+        "label": "Puan veren emoji"
       },
       "minusText": {
-        "label": "Penalty message for /minus",
-        "help": "Available placeholders are {name} and {reason}."
+        "label": "Puan azaldığında mesaj",
+        "help": "{name} ve {reason} alanlarını kullanabilirsin."
       },
       "undoMinusText": {
-        "label": "Reversal message for /undo_minus",
-        "help": "Available placeholders are {name} and {reason}."
+        "label": "Puan geri alındığında mesaj",
+        "help": "{name} ve {reason} alanlarını kullanabilirsin."
       },
       "notifyReactionAward": {
-        "label": "Announce points earned by reaction"
+        "label": "Puan kazanınca bildir"
       },
       "noticeDeleteSeconds": {
-        "label": "Delete notices after this many seconds (0 to keep)",
-        "help": "Defaults to 60 seconds. Maximum 86,400 seconds."
+        "label": "Bildirimi silmeden önce beklenecek saniye",
+        "help": "Varsayılan 60 saniye, en fazla 86.400 saniye."
       },
       "awardText": {
-        "label": "Point award message"
+        "label": "Puan kazanma mesajı"
       },
       "balanceText": {
-        "label": "Reply to /rating"
+        "label": "Puan bakiyesi mesajı"
       },
       "topTitle": {
-        "label": "Leaderboard heading"
+        "label": "Sıralama başlığı"
       },
       "topRow": {
-        "label": "Leaderboard row"
+        "label": "Sıralama satırı"
       },
       "rankMedals": {
-        "label": "Rank medals separated by spaces"
+        "label": "Sıralama madalyaları"
       },
       "emptyText": {
-        "label": "Empty leaderboard message"
+        "label": "Henüz puan yokken gösterilecek metin"
       },
       "thanksWords": {
-        "label": "Gratitude words and phrases",
-        "help": "Separate the phrases with commas or line breaks."
+        "label": "Teşekkür olarak sayılacak ifadeler",
+        "help": "İfadeleri virgülle veya ayrı satırlara yazarak ekle."
       }
-    }
+    },
+    "searchTerms": "Sosyal puan sosyal puan"
   }
 }

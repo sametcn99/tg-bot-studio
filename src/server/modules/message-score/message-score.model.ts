@@ -1,3 +1,4 @@
+import { SIMULATOR_GROUP_ID } from '../../common/utils/chat-targets.util';
 import { Injectable } from '@nestjs/common';
 import type { ScoreSchedule } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
@@ -81,7 +82,7 @@ export class MessageScoreModel {
       where: {
         botId,
         day: { gte: sinceDay },
-        ...(chatId ? { chatId } : {}),
+        chatId: chatId ?? { not: String(SIMULATOR_GROUP_ID) },
       },
       _sum: {
         messageCount: true,

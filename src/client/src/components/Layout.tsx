@@ -174,6 +174,7 @@ function DashboardLayout(): React.ReactElement {
             <Box
               component={RouterLink}
               to="/"
+              aria-label={t('nav.overview')}
               sx={{
                 display: 'flex',
                 alignItems: 'center',
@@ -190,6 +191,7 @@ function DashboardLayout(): React.ReactElement {
                 sx={{
                   fontWeight: 700,
                   letterSpacing: '-0.01em',
+                  display: { xs: activeBot ? 'none' : 'block', sm: 'block' },
                 }}
               >
                 {t('app.title')}
@@ -216,8 +218,8 @@ function DashboardLayout(): React.ReactElement {
                   </BotPortrait>
                 }
                 sx={{
-                  display: { xs: 'none', sm: 'inline-flex' },
-                  maxWidth: 140,
+                  display: 'inline-flex',
+                  maxWidth: { xs: 108, sm: 140 },
                   fontWeight: 600,
                   fontSize: '0.75rem',
                   bgcolor: (th) => alpha(th.palette.text.primary, 0.04),

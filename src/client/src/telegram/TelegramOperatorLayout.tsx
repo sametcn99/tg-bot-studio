@@ -1,3 +1,10 @@
+import {
+  sectionFor,
+  featureOrder,
+  featureSections,
+  matchesFeature,
+  featurePath,
+} from '../registry/featureNavigation';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -44,7 +51,7 @@ import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import { useTranslation } from 'react-i18next';
 import { useBots } from '../context/BotContext';
 import { apiFetch } from '../services/api';
-import { localizedCategory, useLocalizedModules } from '../registry/localize';
+import { useRegistrationFeature, useLocalizedModules } from '../registry/localize';
 import BotSimulatorDrawer from '../components/BotSimulatorDrawer';
 import { getOperatorWebApp, telegramSelectionFeedback } from './operator-webapp';
 
@@ -98,6 +105,8 @@ export default function TelegramOperatorLayout(): React.ReactElement {
     refresh,
   } = useBots();
   const localizedModules = useLocalizedModules();
+  const registration = useRegistrationFeature();
+  const [expandedSection, setExpandedSection] = useState('');
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -253,24 +262,22 @@ export default function TelegramOperatorLayout(): React.ReactElement {
   );
 
   const grouped = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase();
     const groups = new Map<string, LiveModule[]>();
     for (const module of liveModules) {
-      const name = nameByKey.get(module.key) ?? module.name;
-      if (
-        query &&
-        ![name, module.name, module.key, module.category, module.description]
-          .join(' ')
-          .toLocaleLowerCase()
-          .includes(query)
-      ) {
-        continue;
-      }
-      const category = module.category || 'Other';
-      groups.set(category, [...(groups.get(category) ?? []), module]);
+      if (!matchesFeature(moduleMeta.get(module.key) ?? module, search)) continue;
+      const category = sectionFor(module.key);
+      const bucket = groups.get(category) ?? [];
+      bucket.push(module);
+      groups.set(category, bucket);
     }
-    return [...groups.entries()];
-  }, [liveModules, search, nameByKey]);
+    return featureSections
+      .filter((key) => groups.has(key))
+      .map((key): [string, LiveModule[]] => [
+        key,
+        groups.get(key)!.sort((a, b) => featureOrder(a.key) - featureOrder(b.key)),
+      ]);
+  }, [liveModules, search, moduleMeta]);
+  const showRegistration = !!botId && matchesFeature(registration, search);
 
   const favoriteModules = liveModules.filter((module) =>
     preferences.favoriteModules.includes(module.key),
@@ -291,6 +298,7 @@ export default function TelegramOperatorLayout(): React.ReactElement {
   const go = (path: string): void => {
     telegramSelectionFeedback();
     setDrawerOpen(false);
+    setSearch('');
     navigate(path);
   };
 
@@ -521,7 +529,7 @@ export default function TelegramOperatorLayout(): React.ReactElement {
             fullWidth
             size="small"
             placeholder={t('operator.searchModules')}
-            aria-label={t('operator.searchModules')}
+            label={t('features.searchLabel')}
             slotProps={{
               input: {
                 startAdornment: (
@@ -554,6 +562,11 @@ export default function TelegramOperatorLayout(): React.ReactElement {
               <Divider />
             </List>
           )}
+          {showRegistration && (
+            <Button sx={{ mx: 2, my: 1 }} onClick={() => go(featurePath(botId!, 'mini-apps'))}>
+              {registration.name}
+            </Button>
+          )}
           {!botId ? (
             <Alert severity="info" sx={{ m: 2 }}>
               {t('operator.createOrSelectABotFirst')}
@@ -570,7 +583,7 @@ export default function TelegramOperatorLayout(): React.ReactElement {
             >
               {modulesError}
             </Alert>
-          ) : grouped.length === 0 ? (
+          ) : grouped.length === 0 && !showRegistration ? (
             <Typography color="text.secondary" variant="body2" sx={{ px: 2, py: 3 }}>
               {t('operator.noMatchingModules')}
             </Typography>
@@ -578,72 +591,83 @@ export default function TelegramOperatorLayout(): React.ReactElement {
             <List dense disablePadding>
               {grouped.map(([category, modules]) => (
                 <React.Fragment key={category}>
-                  <ListSubheader sx={{ bgcolor: 'background.paper', fontWeight: 700 }}>
-                    {localizedCategory(t, category)} · {modules.length}
-                  </ListSubheader>
-                  {modules.map((module) => (
-                    <Box
-                      key={module.key}
-                      sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}
+                  {search.trim() ? (
+                    <ListSubheader>{t('features.groups.' + category)}</ListSubheader>
+                  ) : (
+                    <ListItemButton
+                      aria-expanded={category === expandedSection}
+                      onClick={() =>
+                        setExpandedSection(category === expandedSection ? '' : category)
+                      }
                     >
-                      <ListItemButton
-                        onClick={() => go(modulePath(module.key))}
-                        sx={{
-                          py: preferences.compactMode ? 0.5 : 1.1,
-                          gap: 1,
-                          minWidth: 0,
-                          flex: 1,
-                        }}
+                      <ListItemText primary={t('features.groups.' + category)} />
+                      <span aria-hidden="true">{category === expandedSection ? '−' : '+'}</span>
+                    </ListItemButton>
+                  )}
+                  {(search.trim() || category === expandedSection) &&
+                    modules.map((module) => (
+                      <Box
+                        key={module.key}
+                        sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}
                       >
-                        <ListItemText
-                          disableTypography
-                          primary={
-                            <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
-                              {nameByKey.get(module.key) ?? module.name}
-                            </Typography>
-                          }
-                          secondary={
-                            <Typography
-                              variant="caption"
-                              noWrap
-                              color="text.secondary"
-                              sx={{ display: 'block' }}
-                            >
-                              {moduleMeta.get(module.key)?.description ?? module.description}
-                            </Typography>
-                          }
-                        />
-                        <Chip
-                          size="small"
-                          color={module.isEnabled ? 'success' : 'default'}
-                          variant="outlined"
-                          label={module.isEnabled ? t('operator.on') : t('operator.off')}
-                          sx={{ fontSize: '0.67rem', height: 22 }}
-                        />
-                      </ListItemButton>
-                      {canFavoriteModule(module.key) && (
-                        <IconButton
-                          sx={{ mx: 0.5 }}
-                          disabled={preferencesBusy || !preferencesAvailable}
-                          aria-label={
-                            (preferences.favoriteModules.includes(module.key)
-                              ? t('operator.removeFavorite')
-                              : t('operator.addFavorite')) +
-                            ': ' +
-                            (nameByKey.get(module.key) ?? module.name)
-                          }
-                          aria-pressed={preferences.favoriteModules.includes(module.key)}
-                          onClick={() => toggleFavorite(module.key)}
+                        <ListItemButton
+                          onClick={() => go(modulePath(module.key))}
+                          sx={{
+                            py: preferences.compactMode ? 0.5 : 1.1,
+                            gap: 1,
+                            minWidth: 0,
+                            flex: 1,
+                          }}
                         >
-                          {preferences.favoriteModules.includes(module.key) ? (
-                            <StarIcon color="warning" fontSize="small" />
-                          ) : (
-                            <StarOutlineIcon fontSize="small" />
-                          )}
-                        </IconButton>
-                      )}
-                    </Box>
-                  ))}
+                          <ListItemText
+                            disableTypography
+                            primary={
+                              <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+                                {nameByKey.get(module.key) ?? module.name}
+                              </Typography>
+                            }
+                            secondary={
+                              <Typography
+                                variant="caption"
+                                noWrap
+                                color="text.secondary"
+                                sx={{ display: 'block' }}
+                              >
+                                {moduleMeta.get(module.key)?.description ?? module.description}
+                              </Typography>
+                            }
+                          />
+                          <Chip
+                            size="small"
+                            color={module.isEnabled ? 'success' : 'default'}
+                            variant="outlined"
+                            label={module.isEnabled ? t('operator.on') : t('operator.off')}
+                            sx={{ fontSize: '0.67rem', height: 22 }}
+                          />
+                        </ListItemButton>
+                        {canFavoriteModule(module.key) && (
+                          <IconButton
+                            sx={{ mx: 0.5 }}
+                            disabled={preferencesBusy || !preferencesAvailable}
+                            aria-label={
+                              (preferences.favoriteModules.includes(module.key)
+                                ? t('operator.removeFavorite')
+                                : t('operator.addFavorite')) +
+                              ': ' +
+                              (nameByKey.get(module.key) ?? module.name)
+                            }
+                            aria-pressed={preferences.favoriteModules.includes(module.key)}
+                            onClick={() => toggleFavorite(module.key)}
+                          >
+                            {preferences.favoriteModules.includes(module.key) ? (
+                              <StarIcon color="warning" fontSize="small" />
+                            ) : (
+                              <StarOutlineIcon fontSize="small" />
+                            )}
+                          </IconButton>
+                        )}
+                      </Box>
+                    ))}
                 </React.Fragment>
               ))}
             </List>
