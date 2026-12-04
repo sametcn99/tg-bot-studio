@@ -1,3 +1,4 @@
+import { DeliveryReceiptsService } from '../database/delivery-receipts.service';
 import { ChatConnectionModel } from '../modules/connections/chat-connection.model';
 import { BroadcastModel } from '../modules/broadcast/broadcast.model';
 import { BotUserModel } from '../modules/users-crm/bot-user.model';
@@ -117,6 +118,48 @@ describe('bot export/import round-trip', () => {
     } catch {
       // Windows may keep the file briefly locked; the temp dir is disposable.
     }
+  });
+
+  it('keeps concurrent and replayed deliveries idempotent across service instances', async () => {
+    const bot = await prisma.bot.create({
+      data: { name: 'Receipts', token: 'offline-delivery', isActive: 0 },
+    });
+    const receipts = new DeliveryReceiptsService(prisma);
+    const restarted = new DeliveryReceiptsService(prisma);
+    let started = () => {},
+      release = () => {},
+      count = 0;
+    const entered = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const deliver = async () => {
+      count++;
+      started();
+      await pending;
+      return { messageId: 42 };
+    };
+    const first = receipts.send(bot.id, 'support', 'retry-key', ['hello'], deliver);
+    await entered;
+    try {
+      expect((await restarted.status(bot.id, 'support', 'retry-key')).state).toBe('pending');
+      await expect(
+        restarted.send(bot.id, 'support', 'retry-key', ['hello'], deliver),
+      ).rejects.toThrow('Check delivery');
+    } finally {
+      release();
+    }
+    expect(await first).toEqual({ messageId: 42 });
+    expect(await restarted.send(bot.id, 'support', 'retry-key', ['hello'], deliver)).toEqual({
+      messageId: 42,
+    });
+    await expect(
+      restarted.send(bot.id, 'support', 'retry-key', ['other text'], deliver),
+    ).rejects.toThrow('different message');
+    expect(count).toBe(1);
+    expect((await restarted.status(bot.id, 'support', 'retry-key')).state).toBe('sent');
   });
 
   it('snapshots reviewed recipients and only enqueues once when the same request is retried', async () => {

@@ -278,7 +278,11 @@
     "NO_PRIZES": "Bu çark için ödül tanımlanmamış.",
     "ALREADY_SPUN": "Çarkı bugün zaten döndünüz.",
     "ALREADY_CHECKED_IN": "Bugün zaten check-in yaptınız.",
-    "SESSION_EXPIRED": "Oturumun sona erdi. Taslağın burada duruyor."
+    "SESSION_EXPIRED": "Oturumun sona erdi. Taslağın burada duruyor.",
+    "DELIVERY_UNCONFIRMED": "Gönderimin sonucu henüz kesinleşmedi. Aynı işlem tekrarlandığında ikinci bir mesaj gönderilmez.",
+    "SCHEDULE_FUTURE": "Gelecekte bir gün ve saat seç.",
+    "APP_NAME_REQUIRED": "Uygulaman için bir ad yaz.",
+    "FORM_CHANGED": "Form başka bir sekmede değişti. Güncel formu açabilir veya kendi taslağını koruyup yeniden kaydedebilirsin."
   },
   "common": {
     "search": "Ara",
@@ -1379,6 +1383,20 @@
       "points_updated": "Puan değişince"
     },
     "followup": "Yarınki buluşmanın ayrıntılarını paylaşalım.",
-    "giveawaySummary": "Katılım kanalları: {{groups}} · Kazanan sayısı: {{count}}"
+    "giveawaySummary": "Katılım kanalları: {{groups}} · Kazanan sayısı: {{count}}",
+    "useLatest": "Güncel formu aç",
+    "keepDraft": "Kendi taslağımı koru",
+    "sent": "Gönderildi",
+    "waiting": "Gönderim bekliyor",
+    "retryRemaining": "Bekleyenlere tekrar gönder",
+    "endBatch": "Bu gönderimi kapat",
+    "listFailed": "Liste yüklenemedi. Bağlantını kontrol edip yeniden dene.",
+    "editPerson": "{{name}} kişisini düzenle",
+    "botMissing": "Bu bot artık burada bulunmuyor.",
+    "featureMissing": "Bu özellik bulunamadı.",
+    "pageMissing": "Bu sayfa bulunamadı.",
+    "connectionFailed": "Bağlantı kurulamadı. Biraz sonra yeniden dene.",
+    "sendNow": "Şimdi gönder",
+    "sendNowConfirm": "Bu gönderi seçtiğin sohbetlere hemen gönderilsin mi?"
   }
 }

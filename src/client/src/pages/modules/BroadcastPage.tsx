@@ -370,6 +370,7 @@ export default function BroadcastPage({
                 )}
                 <Chip
                   size="small"
+                  variant="outlined"
                   color={
                     row.status === 'done'
                       ? 'success'

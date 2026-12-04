@@ -6,7 +6,19 @@ generator client {
   provider = "prisma-client-js"
 }
 
+model DeliveryReceipt {
+  botId String @map("bot_id")
+  scope String
+  requestId String @map("request_id")
+  fingerprint String
+  messageId Int? @map("message_id")
+  bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+  @@id([botId, scope, requestId])
+  @@map("delivery_receipts")
+}
+
 model Bot {
+  deliveryReceipts DeliveryReceipt[]
   id        String  @id @default(uuid())
   name      String
   token     String  @unique

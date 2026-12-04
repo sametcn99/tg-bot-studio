@@ -6,6 +6,7 @@ import {
   type AiConfig,
   type ChatMessage,
 } from '../ai-assistant/ai-assistant.service';
+import { DeliveryReceiptsService } from '../../database/delivery-receipts.service';
 import { SupportModel } from './support.model';
 import { BotModel } from '../../bots/bot.model';
 import { SystemSettingsService } from '../../database/system-settings.service';
@@ -24,6 +25,7 @@ export class SupportController {
     private readonly ai: AiAssistantService,
     private readonly settings: SystemSettingsService,
     private readonly live: LiveEventsService,
+    private readonly receipts: DeliveryReceiptsService,
   ) {}
 
   /**
@@ -114,8 +116,16 @@ export class SupportController {
   /**
    * Sends an admin reply to a user directly from the web dashboard.
    */
+  @Get('reply/:requestId')
+  replyStatus(@Param('botId') botId: string, @Param('requestId') requestId: string) {
+    return this.receipts.status(botId, 'support', requestId);
+  }
+
   @Post('reply')
-  async reply(@Param('botId') botId: string, @Body() body: { telegramId: number; text: string }) {
+  async reply(
+    @Param('botId') botId: string,
+    @Body() body: { telegramId: number; text: string; requestId?: string },
+  ) {
     const bot = this.pool.getBot(botId);
     if (!bot) {
       throw new StudioException(
@@ -129,34 +139,43 @@ export class SupportController {
       throw new StudioException('REPLY_EMPTY', 'Reply text cannot be empty', 404);
     }
 
-    // 1. Send via Telegram Bot API directly to the user
-    const sent = await bot.api.sendMessage(body.telegramId, text);
-
-    // 2. Lookup existing forum topic to relay back to the admin group if configured
-    const topic = await this.supportModel.findLatestTopicForUser(botId, body.telegramId);
-
-    if (topic?.admin_chat_id && topic?.forum_topic_id) {
-      await bot.api
-        .sendMessage(topic.admin_chat_id, `[Web Admin]: ${text}`, {
-          message_thread_id: topic.forum_topic_id,
-        })
-        .catch(() => undefined);
-    }
-
-    // 3. Record in support_messages table with direction = 'out'
-    await this.supportModel.createMessage({
+    const result = await this.receipts.send(
       botId,
-      telegramId: body.telegramId,
-      userMessageId: sent.message_id,
-      adminChatId: topic?.admin_chat_id ?? null,
-      forumTopicId: topic?.forum_topic_id ?? null,
-      direction: 'out',
-      senderName: 'Admin (Web)',
-      messageText: text,
-      mediaType: 'text',
-    });
+      'support',
+      body.requestId,
+      [body.telegramId, text],
+      async () => {
+        // 1. Send via Telegram Bot API directly to the user
+        const sent = await bot.api.sendMessage(body.telegramId, text);
 
-    return { success: true, messageId: sent.message_id };
+        // 2. Lookup existing forum topic to relay back to the admin group if configured
+        const topic = await this.supportModel.findLatestTopicForUser(botId, body.telegramId);
+
+        if (topic?.admin_chat_id && topic?.forum_topic_id) {
+          await bot.api
+            .sendMessage(topic.admin_chat_id, `[Web Admin]: ${text}`, {
+              message_thread_id: topic.forum_topic_id,
+            })
+            .catch(() => undefined);
+        }
+
+        // 3. Record in support_messages table with direction = 'out'
+        await this.supportModel.createMessage({
+          botId,
+          telegramId: body.telegramId,
+          userMessageId: sent.message_id,
+          adminChatId: topic?.admin_chat_id ?? null,
+          forumTopicId: topic?.forum_topic_id ?? null,
+          direction: 'out',
+          senderName: 'Admin (Web)',
+          messageText: text,
+          mediaType: 'text',
+        });
+
+        return { messageId: sent.message_id };
+      },
+    );
+    return { success: true, ...result };
   }
 
   /**

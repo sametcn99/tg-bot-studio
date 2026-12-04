@@ -5,6 +5,7 @@ import {
   NotFoundException,
   OnApplicationShutdown,
 } from '@nestjs/common';
+import { DeliveryReceiptsService } from '../../database/delivery-receipts.service';
 import { PrismaService } from '../../database/prisma.service';
 import { MonetizationModel } from './monetization.model';
 import { type VipSubscriptionEntity } from './monetization.entity';
@@ -38,6 +39,7 @@ export class MonetizationService implements OnApplicationShutdown {
     private readonly monetizationModel: MonetizationModel,
     private readonly prisma: PrismaService,
     private readonly pool: BotPoolService,
+    private readonly receipts: DeliveryReceiptsService,
   ) {
     this.ticker = setInterval(() => {
       void this.sweepExpired().catch((error: Error) =>
@@ -78,18 +80,14 @@ export class MonetizationService implements OnApplicationShutdown {
       parse_mode: 'HTML',
     };
 
-    try {
+    return this.receipts.send(botId, 'paid-media', data.requestId, params, async () => {
       const result = (await (
         bot.api.raw as unknown as {
           sendPaidMedia: (params: Record<string, unknown>) => Promise<{ message_id: number }>;
         }
       ).sendPaidMedia(params)) as { message_id: number };
       return { messageId: result.message_id };
-    } catch (error) {
-      throw new BadRequestException(
-        `sendPaidMedia failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+    });
   }
 
   /**

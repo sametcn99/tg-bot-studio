@@ -5,6 +5,7 @@ import {
   NotFoundException,
   OnApplicationShutdown,
 } from '@nestjs/common';
+import { StudioException } from '../../common/errors/studio-error';
 import { InlineKeyboard, InputFile, type Api } from 'grammy';
 import { BotPoolService } from '../../bot-engine/bot-pool.service';
 import { renderTemplate } from '../../common/utils/template.util';
@@ -148,11 +149,12 @@ export class SchedulerService implements OnApplicationShutdown {
    * retries, and reports independently.
    */
   async create(botId: string, data: Record<string, unknown>): Promise<ScheduledPostRow[]> {
-    const scheduledAt = await this.toUtcInstant(
-      botId,
-      String(data.scheduledAt ?? new Date().toISOString()),
-    );
-
+    const sendNow = data.sendNow === true && data.scheduledAt === undefined;
+    const scheduledAt = sendNow
+      ? new Date().toISOString()
+      : await this.toUtcInstant(botId, String(data.scheduledAt ?? ''));
+    if (!sendNow && !(Date.parse(scheduledAt) > Date.now()))
+      throw new StudioException('SCHEDULE_FUTURE', 'Choose a future time');
     const targets = normalizeChatTargets(data.targetChatId);
     if (targets.length === 0) {
       throw new BadRequestException('At least one target chat is required');
@@ -182,6 +184,8 @@ export class SchedulerService implements OnApplicationShutdown {
         ? await this.toUtcInstant(botId, String(data.scheduledAt))
         : existing.scheduled_at;
 
+    if (data.scheduledAt !== undefined && !(Date.parse(scheduledAt) > Date.now()))
+      throw new StudioException('SCHEDULE_FUTURE', 'Choose a future time');
     const targets = normalizeChatTargets(
       data.targetChatId !== undefined ? data.targetChatId : existing.target_chat_id,
     );

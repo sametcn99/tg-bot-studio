@@ -76,7 +76,14 @@ export class UsersCrmService {
    */
   async listPage(
     botId: string,
-    query: { search?: string; tag?: string; page?: number; pageSize?: number },
+    query: {
+      search?: string;
+      tag?: string;
+      page?: number;
+      pageSize?: number;
+      sort?: string;
+      direction?: string;
+    },
   ): Promise<{ items: CrmUser[]; total: number; page: number; pageSize: number }> {
     const result = await this.userModel.listUsersPage(botId, query);
     const items: CrmUser[] = result.items.map((row) => this.decode(row as unknown as BotUserRow));

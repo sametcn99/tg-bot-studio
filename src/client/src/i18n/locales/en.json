@@ -278,7 +278,11 @@
     "NO_PRIZES": "No prizes are configured for this wheel.",
     "ALREADY_SPUN": "You already spun the wheel today.",
     "ALREADY_CHECKED_IN": "You already checked in today.",
-    "SESSION_EXPIRED": "Your session expired. Your draft is still here."
+    "SESSION_EXPIRED": "Your session expired. Your draft is still here.",
+    "DELIVERY_UNCONFIRMED": "Delivery is not confirmed yet. Retrying this operation will not send a second copy.",
+    "SCHEDULE_FUTURE": "Choose a future date and time.",
+    "APP_NAME_REQUIRED": "Enter a name for your app.",
+    "FORM_CHANGED": "This form changed in another tab. Open the latest form or keep your draft to save again."
   },
   "common": {
     "search": "Search",
@@ -1379,6 +1383,20 @@
       "points_updated": "Points changed"
     },
     "followup": "Here are the details for tomorrow’s meetup.",
-    "giveawaySummary": "Required channels: {{groups}} · Winners: {{count}}"
+    "giveawaySummary": "Required channels: {{groups}} · Winners: {{count}}",
+    "useLatest": "Open latest form",
+    "keepDraft": "Keep my draft",
+    "sent": "Sent",
+    "waiting": "Awaiting delivery",
+    "retryRemaining": "Retry remaining recipients",
+    "endBatch": "Close this delivery",
+    "listFailed": "The list could not load. Check your connection and try again.",
+    "editPerson": "Edit {{name}}",
+    "botMissing": "This bot is no longer here.",
+    "featureMissing": "This feature could not be found.",
+    "pageMissing": "Page not found.",
+    "connectionFailed": "Connection unavailable. Please try again shortly.",
+    "sendNow": "Send now",
+    "sendNowConfirm": "Send this post to the selected chats now?"
   }
 }

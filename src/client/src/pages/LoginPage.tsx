@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
 import HubIcon from '@mui/icons-material/Hub';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 /**
@@ -12,7 +11,6 @@ import { useAuth } from '../context/AuthContext';
 export default function LoginPage(): React.ReactElement {
   const { t } = useTranslation();
   const { login } = useAuth();
-  const navigate = useNavigate();
   const [masterKey, setMasterKey] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,7 +26,6 @@ export default function LoginPage(): React.ReactElement {
     setError(null);
     try {
       await login(masterKey);
-      navigate('/', { replace: true });
     } catch {
       setError(t('login.invalid'));
     } finally {

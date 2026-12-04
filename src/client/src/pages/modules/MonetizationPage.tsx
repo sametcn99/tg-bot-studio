@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import PaidIcon from '@mui/icons-material/Paid';
 import { useTranslation } from 'react-i18next';
+import { operationId } from '../../utils/operationId';
 import { apiFetch } from '../../services/api';
 import PageHeader from '../../components/PageHeader';
 import { useModuleDocs } from '../../context/ModuleDocsContext';
@@ -75,13 +76,29 @@ export default function MonetizationPage({
   const { openDocs } = useModuleDocs();
   const [vip, setVip] = useState<VipRow[]>([]);
 
-  const [mediaForm, setMediaForm] = useState({
+  const batchKey = 'studio-delivery/paid/' + botId;
+  const emptyForm = {
     chatIds: [] as string[],
     mediaType: 'photo',
     mediaUrl: '',
     caption: '',
     starCount: 25,
-  });
+  };
+  type Batch = {
+    form: typeof emptyForm;
+    targets: { id: string; requestId: string; sent: boolean }[];
+  };
+  const [batch, setBatch] = useState<Batch | null>(() =>
+    JSON.parse(sessionStorage.getItem(batchKey) ?? 'null'),
+  );
+  const [mediaForm, setMediaForm] = useState(batch?.form ?? emptyForm);
+  function remember(next: Batch | null) {
+    if (next) sessionStorage.setItem(batchKey, JSON.stringify(next));
+    else sessionStorage.removeItem(batchKey);
+    setBatch(next);
+  }
+  const targetName = (id: string) =>
+    connections.find((c) => (c.chat_id ?? c.chatId) === id)?.title ?? id;
   const [vipForm, setVipForm] = useState({
     telegramId: '',
     channelChatId: '',
@@ -99,38 +116,48 @@ export default function MonetizationPage({
    * Sends a Stars-locked paid media message to every selected chat.
    * @returns {void}
    */
-  function sendPaidMedia(): void {
+  async function sendPaidMedia(): Promise<void> {
+    if (sendingPaid || !mediaForm.chatIds.length) return;
+    setSendingPaid(true);
     setError(null);
     setStatus(null);
-    if (mediaForm.chatIds.length === 0) {
-      setError(t('monetization.pickTargetChat'));
-      return;
-    }
-    const chatIds = [...mediaForm.chatIds];
-    setSendingPaid(true);
-    const sendNext = (index: number): void => {
-      if (index >= chatIds.length) {
-        setSendingPaid(false);
-        setStatus(t('monetization.paidMediaSent'));
-        return;
-      }
-      apiFetch(`/api/bots/${botId}/monetization/paid-media/send`, {
-        method: 'POST',
-        body: JSON.stringify({
-          chatId: chatIds[index],
-          mediaType: mediaForm.mediaType,
-          mediaUrl: mediaForm.mediaUrl,
-          caption: mediaForm.caption,
-          starCount: Number(mediaForm.starCount),
-        }),
-      })
-        .then(() => sendNext(index + 1))
-        .catch((err: Error) => {
-          setSendingPaid(false);
-          setError(`${chatIds[index]}: ${localizedErrorMessage(err)}`);
-        });
+    let current = batch ?? {
+      form: mediaForm,
+      targets: mediaForm.chatIds.map((id) => ({ id, requestId: operationId(), sent: false })),
     };
-    sendNext(0);
+    remember(current);
+    try {
+      for (const target of current.targets.filter((target) => !target.sent)) {
+        try {
+          const { mediaType, mediaUrl, caption, starCount } = current.form;
+          await apiFetch(`/api/bots/${botId}/monetization/paid-media/send`, {
+            method: 'POST',
+            body: JSON.stringify({
+              chatId: target.id,
+              requestId: target.requestId,
+              mediaType,
+              mediaUrl,
+              caption,
+              starCount,
+            }),
+          });
+        } catch (err) {
+          setError(targetName(target.id) + ' · ' + localizedErrorMessage(err));
+          return;
+        }
+        current = {
+          ...current,
+          targets: current.targets.map((row) =>
+            row.id === target.id ? { ...row, sent: true } : row,
+          ),
+        };
+        remember(current);
+      }
+      remember(null);
+      setStatus(t('monetization.paidMediaSent'));
+    } finally {
+      setSendingPaid(false);
+    }
   }
 
   /**
@@ -202,48 +229,68 @@ export default function MonetizationPage({
                 >
                   {module.description}
                 </Typography>
-                <ConnectionMultiSelect
-                  label={t('monetization.targetChat')}
-                  value={mediaForm.chatIds}
-                  onChange={(chatIds) => setMediaForm({ ...mediaForm, chatIds })}
-                  helperText={t('monetization.targetChatHelp')}
-                />
-                <TextField
-                  select
-                  label={t('monetization.mediaType')}
-                  size="small"
-                  value={mediaForm.mediaType}
-                  onChange={(event) =>
-                    setMediaForm({ ...mediaForm, mediaType: event.target.value })
-                  }
+                <Box
+                  component="fieldset"
+                  disabled={Boolean(batch) || sendingPaid}
+                  inert={Boolean(batch) || sendingPaid}
+                  sx={{ border: 0, p: 0, m: 0, display: 'grid', gap: 2 }}
                 >
-                  <MenuItem value="photo">{t('monetization.photo')}</MenuItem>
-                  <MenuItem value="video">{t('monetization.video')}</MenuItem>
-                </TextField>
-                <TextField
-                  label={t('monetization.mediaUrl')}
-                  size="small"
-                  value={mediaForm.mediaUrl}
-                  onChange={(event) => setMediaForm({ ...mediaForm, mediaUrl: event.target.value })}
-                />
-                <TextField
-                  label={t('monetization.caption')}
-                  size="small"
-                  multiline
-                  minRows={2}
-                  value={mediaForm.caption}
-                  onChange={(event) => setMediaForm({ ...mediaForm, caption: event.target.value })}
-                />
-                <TextField
-                  label={t('monetization.priceStars')}
-                  type="number"
-                  size="small"
-                  value={mediaForm.starCount}
-                  onChange={(event) =>
-                    setMediaForm({ ...mediaForm, starCount: Number(event.target.value) })
-                  }
-                />
+                  <ConnectionMultiSelect
+                    label={t('monetization.targetChat')}
+                    value={mediaForm.chatIds}
+                    onChange={(chatIds) => setMediaForm({ ...mediaForm, chatIds })}
+                    helperText={t('monetization.targetChatHelp')}
+                  />
+                  <TextField
+                    select
+                    label={t('monetization.mediaType')}
+                    size="small"
+                    value={mediaForm.mediaType}
+                    onChange={(event) =>
+                      setMediaForm({ ...mediaForm, mediaType: event.target.value })
+                    }
+                  >
+                    <MenuItem value="photo">{t('monetization.photo')}</MenuItem>
+                    <MenuItem value="video">{t('monetization.video')}</MenuItem>
+                  </TextField>
+                  <TextField
+                    label={t('monetization.mediaUrl')}
+                    size="small"
+                    value={mediaForm.mediaUrl}
+                    onChange={(event) =>
+                      setMediaForm({ ...mediaForm, mediaUrl: event.target.value })
+                    }
+                  />
+                  <TextField
+                    label={t('monetization.caption')}
+                    size="small"
+                    multiline
+                    minRows={2}
+                    value={mediaForm.caption}
+                    onChange={(event) =>
+                      setMediaForm({ ...mediaForm, caption: event.target.value })
+                    }
+                  />
+                  <TextField
+                    label={t('monetization.priceStars')}
+                    type="number"
+                    size="small"
+                    value={mediaForm.starCount}
+                    onChange={(event) =>
+                      setMediaForm({ ...mediaForm, starCount: Number(event.target.value) })
+                    }
+                  />
+                </Box>
                 <Box>
+                  {batch && (
+                    <ul>
+                      {batch.targets.map((row) => (
+                        <li key={row.id}>
+                          {targetName(row.id)} · {t(row.sent ? 'ux.sent' : 'ux.waiting')}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {mediaForm.chatIds.length > 0 && (
                     <Typography>
                       {t('ux.paidSummary', {
@@ -263,8 +310,20 @@ export default function MonetizationPage({
                     onClick={sendPaidMedia}
                     disabled={sendingPaid || mediaForm.chatIds.length === 0}
                   >
-                    {sendingPaid ? t('common.saving') : t('monetization.sendPaidMedia')}
+                    {sendingPaid
+                      ? t('common.saving')
+                      : t(batch ? 'ux.retryRemaining' : 'monetization.sendPaidMedia')}
                   </Button>
+                  {batch && !sendingPaid && (
+                    <Button
+                      onClick={() => {
+                        remember(null);
+                        setError(null);
+                      }}
+                    >
+                      {t('ux.endBatch')}
+                    </Button>
+                  )}
                 </Box>
               </Stack>
             </CardContent>

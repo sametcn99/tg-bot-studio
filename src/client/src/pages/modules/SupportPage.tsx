@@ -24,6 +24,7 @@ import { useModuleDocs } from '../../context/ModuleDocsContext';
 import { formatDateTime } from '../../utils/format';
 import ModuleConfigPage from '../ModuleConfigPage';
 import { useLiveStream } from '../../hooks/useLiveStream';
+import { operationId } from '../../utils/operationId';
 import { useApi } from '../../hooks/useApi';
 import type { ModuleEntry } from '../../registry/modules';
 import { localizedErrorMessage } from '../../utils/errors';
@@ -119,18 +120,26 @@ export default function SupportPage({
   } = useApi<Escalation[]>(`/api/bots/${botId}/support/escalations`, [botId]);
   const escalations = escalationsData ?? [];
 
+  const [listError, setListError] = useState(false);
+  const [listReady, setListReady] = useState(false);
   const generation = useRef(0);
   const loadData = useCallback((): void => {
     const request = ++generation.current;
-    apiFetch<SupportThread[]>(`/api/bots/${botId}/support/threads`)
-      .then(setThreads)
-      .catch((err: unknown) => setError(localizedErrorMessage(err)));
     const path = selectedUser ? `threads/${selectedUser}/messages` : 'messages?limit=100';
-    apiFetch<SupportMessage[]>(`/api/bots/${botId}/support/${path}`)
-      .then((rows) => {
-        if (request === generation.current) setMessages(rows);
+    Promise.all([
+      apiFetch<SupportThread[]>(`/api/bots/${botId}/support/threads`),
+      apiFetch<SupportMessage[]>(`/api/bots/${botId}/support/${path}`),
+    ])
+      .then(([people, rows]) => {
+        if (request !== generation.current) return;
+        setThreads(people);
+        setMessages(rows);
+        setListReady(true);
+        setListError(false);
       })
-      .catch((err: Error) => setError(localizedErrorMessage(err)));
+      .catch(() => {
+        if (request === generation.current) setListError(true);
+      });
   }, [botId, selectedUser]);
 
   /** Refetches everything (threads, messages, escalations). */
@@ -160,18 +169,40 @@ export default function SupportPage({
 
   const handleSendReply = async (): Promise<void> => {
     if (!selectedUser || !replyText.trim() || sending) return;
+    const key = 'studio-delivery/support/' + draftKey;
+    const previous = JSON.parse(sessionStorage.getItem(key) ?? 'null') as {
+      text: string;
+      id: string;
+    } | null;
+    const text = replyText.trim();
+    const requestId = previous?.text === text ? previous.id : operationId();
+    sessionStorage.setItem(key, JSON.stringify({ text, id: requestId }));
+    const delivered = () => {
+      sessionStorage.removeItem(key);
+      setDrafts((previous) =>
+        previous[draftKey] === replyText ? { ...previous, [draftKey]: '' } : previous,
+      );
+      refreshAll();
+    };
     setSending(true);
     setError(null);
     try {
       await apiFetch(`/api/bots/${botId}/support/reply`, {
         method: 'POST',
-        body: JSON.stringify({ telegramId: selectedUser, text: replyText.trim() }),
+        body: JSON.stringify({ telegramId: selectedUser, text, requestId }),
       });
-      setDrafts((previous) =>
-        previous[draftKey] === replyText ? { ...previous, [draftKey]: '' } : previous,
-      );
+      delivered();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
+      const receipt = await apiFetch<{ state: string }>(
+        `/api/bots/${botId}/support/reply/${requestId}`,
+      ).catch(() => null);
+      if (receipt?.state === 'sent') delivered();
+      else
+        setError(
+          receipt?.state === 'pending' || !receipt
+            ? t('errors.DELIVERY_UNCONFIRMED')
+            : localizedErrorMessage(err),
+        );
     } finally {
       setSending(false);
     }
@@ -323,256 +354,272 @@ export default function SupportPage({
         </Card>
       )}
 
-      <Stack
-        direction={{ xs: 'column', md: 'row' }}
-        spacing={2}
-        sx={{
-          alignItems: 'stretch',
-        }}
-      >
-        {/* Threads list */}
-        <Card sx={{ width: { xs: '100%', md: 320 }, flexShrink: 0 }}>
-          <CardContent>
-            <Typography variant="subtitle2" sx={{ mb: 1 }} component="h3">
-              {t('support.conversations', { count: threads.length })}
-            </Typography>
-            <Stack spacing={1} sx={{ maxHeight: 600, overflowY: 'auto', pr: 0.5 }}>
-              {threads.map((thread) => (
+      {!listReady && !listError && <Typography role="status">{t('common.loading')}</Typography>}
+      {listError && (
+        <Alert
+          severity="error"
+          action={<Button onClick={refreshAll}>{t('actions.refresh')}</Button>}
+        >
+          {t('ux.listFailed')}
+        </Alert>
+      )}
+      {listReady && !listError && (
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          spacing={2}
+          sx={{
+            alignItems: 'stretch',
+          }}
+        >
+          {/* Threads list */}
+          <Card sx={{ width: { xs: '100%', md: 320 }, flexShrink: 0 }}>
+            <CardContent>
+              <Typography variant="subtitle2" sx={{ mb: 1 }} component="h3">
+                {t('support.conversations', { count: threads.length })}
+              </Typography>
+              <Stack spacing={1} sx={{ maxHeight: 600, overflowY: 'auto', pr: 0.5 }}>
+                {threads.map((thread) => (
+                  <Box
+                    key={thread.telegram_id}
+                    component="button"
+                    type="button"
+                    onClick={() => setSelectedUser(thread.telegram_id)}
+                    sx={{
+                      p: 1.25,
+                      textAlign: 'left',
+                      color: 'inherit',
+                      borderRadius: 1.5,
+                      cursor: 'pointer',
+                      border: '1px solid',
+                      borderColor: selectedUser === thread.telegram_id ? 'primary.main' : 'divider',
+                      bgcolor:
+                        selectedUser === thread.telegram_id
+                          ? 'action.selected'
+                          : 'background.paper',
+                      '&:hover': { bgcolor: 'action.hover' },
+                    }}
+                  >
+                    <Typography
+                      variant="body2"
+                      noWrap
+                      sx={{
+                        fontWeight: 600,
+                      }}
+                    >
+                      {thread.sender_name ?? t('support.userFallback', { id: thread.telegram_id })}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      noWrap
+                      sx={{
+                        color: 'text.secondary',
+                        display: 'block',
+                      }}
+                    >
+                      {thread.last_message ?? t('support.mediaPlaceholder')}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: 'text.secondary',
+                      }}
+                    >
+                      {t('support.msgsCount', { count: thread.message_count })} •{' '}
+                      {formatDateTime(thread.last_activity)}
+                    </Typography>
+                  </Box>
+                ))}
+                {threads.length === 0 && (
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: 'text.secondary',
+                    }}
+                  >
+                    {t('common.empty')}
+                  </Typography>
+                )}
+              </Stack>
+            </CardContent>
+          </Card>
+
+          {/* Messages and Web Reply Composer */}
+          <Card sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+              <Stack
+                direction="row"
+                sx={{
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  mb: 2,
+                }}
+              >
+                <Typography variant="subtitle2" component="h3">
+                  {selectedUser ? recipient : t('support.allMessages')}
+                </Typography>
+                {selectedUser && (
+                  <Chip
+                    size="small"
+                    label={t('support.clearFilter')}
+                    onClick={() => setSelectedUser(null)}
+                  />
+                )}
+              </Stack>
+
+              {/* Message bubble stream */}
+              <Stack
+                tabIndex={0}
+                role="region"
+                aria-label={t('support.allMessages')}
+                spacing={1}
+                sx={{
+                  flexGrow: 1,
+                  maxHeight: 450,
+                  overflowY: 'auto',
+                  p: 1.5,
+                  bgcolor: (th) =>
+                    th.palette.mode === 'dark' ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.02)',
+                  borderRadius: 2,
+                  mb: 2,
+                }}
+              >
+                {visible.slice(0, 150).map((message) => (
+                  <Box
+                    key={message.id}
+                    sx={{
+                      alignSelf: message.direction === 'out' ? 'flex-end' : 'flex-start',
+                      maxWidth: '80%',
+                      p: 1.5,
+                      borderRadius: 2,
+                      bgcolor: message.direction === 'out' ? 'primary.main' : 'background.paper',
+                      color: message.direction === 'out' ? 'primary.contrastText' : 'text.primary',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ opacity: 0.8, display: 'block' }}>
+                      {message.direction === 'out'
+                        ? t('support.admin')
+                        : (message.sender_name ?? t('support.user'))}{' '}
+                      • {formatDateTime(message.created_at)}
+                    </Typography>
+                    <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
+                      {message.message_text ??
+                        t('support.mediaTypePlaceholder', { type: message.media_type })}
+                    </Typography>
+                  </Box>
+                ))}
+                {visible.length === 0 && (
+                  <Typography
+                    variant="body2"
+                    align="center"
+                    sx={{
+                      color: 'text.secondary',
+                      py: 4,
+                    }}
+                  >
+                    {selectedUser ? t('support.noMessages') : t('common.empty')}
+                  </Typography>
+                )}
+              </Stack>
+
+              {/* Web Reply Box (Enabled when a conversation is selected) */}
+              {selectedUser ? (
+                <Box sx={{ mt: 'auto', pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+                  {/* Copilot and Canned Replies bar */}
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{
+                      alignItems: 'center',
+                      mb: 1.5,
+                      flexWrap: 'wrap',
+                      gap: 0.5,
+                    }}
+                  >
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color="secondary"
+                      startIcon={
+                        copilotLoading ? <CircularProgress size={14} /> : <AutoAwesomeIcon />
+                      }
+                      onClick={handleCopilotDraft}
+                      disabled={copilotLoading}
+                      sx={{ textTransform: 'none', fontWeight: 600 }}
+                    >
+                      {copilotLoading ? t('support.copilotLoading') : t('support.copilot')}
+                    </Button>
+                    <Chip
+                      size="small"
+                      label={t('support.quickHello')}
+                      onClick={() => setReplyText(t('support.cannedGreeting'))}
+                    />
+                    <Chip
+                      size="small"
+                      label={t('support.quickThanks')}
+                      onClick={() => setReplyText(t('support.cannedThanks'))}
+                    />
+                    <Chip
+                      size="small"
+                      label={t('support.quickEscalate')}
+                      onClick={() => setReplyText(t('support.cannedEscalate'))}
+                    />
+                  </Stack>
+
+                  {/* Input area */}
+                  <TextField
+                    fullWidth
+                    multiline
+                    minRows={2}
+                    maxRows={5}
+                    size="small"
+                    label={t('ux.replyTo', { name: recipient })}
+                    placeholder={t('support.replyPlaceholder')}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                        void handleSendReply();
+                      }
+                    }}
+                    helperText={t('support.replyHelper')}
+                    slotProps={{
+                      input: {
+                        endAdornment: (
+                          <InputAdornment position="end">
+                            <IconButton
+                              color="primary"
+                              onClick={() => void handleSendReply()}
+                              disabled={!replyText.trim() || sending}
+                              title={t('ux.sendTo', { name: recipient })}
+                              aria-label={t('ux.sendTo', { name: recipient })}
+                            >
+                              {sending ? <CircularProgress size={20} /> : <SendIcon />}
+                            </IconButton>
+                          </InputAdornment>
+                        ),
+                      },
+                    }}
+                  />
+                </Box>
+              ) : (
                 <Box
-                  key={thread.telegram_id}
-                  component="button"
-                  type="button"
-                  onClick={() => setSelectedUser(thread.telegram_id)}
-                  sx={{
-                    p: 1.25,
-                    textAlign: 'left',
-                    color: 'inherit',
-                    borderRadius: 1.5,
-                    cursor: 'pointer',
-                    border: '1px solid',
-                    borderColor: selectedUser === thread.telegram_id ? 'primary.main' : 'divider',
-                    bgcolor:
-                      selectedUser === thread.telegram_id ? 'action.selected' : 'background.paper',
-                    '&:hover': { bgcolor: 'action.hover' },
-                  }}
+                  sx={{ p: 2, textAlign: 'center', bgcolor: 'background.default', borderRadius: 2 }}
                 >
                   <Typography
                     variant="body2"
-                    noWrap
-                    sx={{
-                      fontWeight: 600,
-                    }}
-                  >
-                    {thread.sender_name ?? t('support.userFallback', { id: thread.telegram_id })}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    noWrap
-                    sx={{
-                      color: 'text.secondary',
-                      display: 'block',
-                    }}
-                  >
-                    {thread.last_message ?? t('support.mediaPlaceholder')}
-                  </Typography>
-                  <Typography
-                    variant="caption"
                     sx={{
                       color: 'text.secondary',
                     }}
                   >
-                    {t('support.msgsCount', { count: thread.message_count })} •{' '}
-                    {formatDateTime(thread.last_activity)}
+                    {t('support.selectConversationHint')}
                   </Typography>
                 </Box>
-              ))}
-              {threads.length === 0 && (
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: 'text.secondary',
-                  }}
-                >
-                  {t('common.empty')}
-                </Typography>
               )}
-            </Stack>
-          </CardContent>
-        </Card>
-
-        {/* Messages and Web Reply Composer */}
-        <Card sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
-            <Stack
-              direction="row"
-              sx={{
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                mb: 2,
-              }}
-            >
-              <Typography variant="subtitle2" component="h3">
-                {selectedUser ? recipient : t('support.allMessages')}
-              </Typography>
-              {selectedUser && (
-                <Chip
-                  size="small"
-                  label={t('support.clearFilter')}
-                  onClick={() => setSelectedUser(null)}
-                />
-              )}
-            </Stack>
-
-            {/* Message bubble stream */}
-            <Stack
-              spacing={1}
-              sx={{
-                flexGrow: 1,
-                maxHeight: 450,
-                overflowY: 'auto',
-                p: 1.5,
-                bgcolor: (th) =>
-                  th.palette.mode === 'dark' ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.02)',
-                borderRadius: 2,
-                mb: 2,
-              }}
-            >
-              {visible.slice(0, 150).map((message) => (
-                <Box
-                  key={message.id}
-                  sx={{
-                    alignSelf: message.direction === 'out' ? 'flex-end' : 'flex-start',
-                    maxWidth: '80%',
-                    p: 1.5,
-                    borderRadius: 2,
-                    bgcolor: message.direction === 'out' ? 'primary.main' : 'background.paper',
-                    color: message.direction === 'out' ? 'primary.contrastText' : 'text.primary',
-                    boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
-                  }}
-                >
-                  <Typography variant="caption" sx={{ opacity: 0.8, display: 'block' }}>
-                    {message.direction === 'out'
-                      ? t('support.admin')
-                      : (message.sender_name ?? t('support.user'))}{' '}
-                    • {formatDateTime(message.created_at)}
-                  </Typography>
-                  <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-                    {message.message_text ??
-                      t('support.mediaTypePlaceholder', { type: message.media_type })}
-                  </Typography>
-                </Box>
-              ))}
-              {visible.length === 0 && (
-                <Typography
-                  variant="body2"
-                  align="center"
-                  sx={{
-                    color: 'text.secondary',
-                    py: 4,
-                  }}
-                >
-                  {selectedUser ? t('support.noMessages') : t('common.empty')}
-                </Typography>
-              )}
-            </Stack>
-
-            {/* Web Reply Box (Enabled when a conversation is selected) */}
-            {selectedUser ? (
-              <Box sx={{ mt: 'auto', pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
-                {/* Copilot and Canned Replies bar */}
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  sx={{
-                    alignItems: 'center',
-                    mb: 1.5,
-                    flexWrap: 'wrap',
-                    gap: 0.5,
-                  }}
-                >
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="secondary"
-                    startIcon={
-                      copilotLoading ? <CircularProgress size={14} /> : <AutoAwesomeIcon />
-                    }
-                    onClick={handleCopilotDraft}
-                    disabled={copilotLoading}
-                    sx={{ textTransform: 'none', fontWeight: 600 }}
-                  >
-                    {copilotLoading ? t('support.copilotLoading') : t('support.copilot')}
-                  </Button>
-                  <Chip
-                    size="small"
-                    label={t('support.quickHello')}
-                    onClick={() => setReplyText(t('support.cannedGreeting'))}
-                  />
-                  <Chip
-                    size="small"
-                    label={t('support.quickThanks')}
-                    onClick={() => setReplyText(t('support.cannedThanks'))}
-                  />
-                  <Chip
-                    size="small"
-                    label={t('support.quickEscalate')}
-                    onClick={() => setReplyText(t('support.cannedEscalate'))}
-                  />
-                </Stack>
-
-                {/* Input area */}
-                <TextField
-                  fullWidth
-                  multiline
-                  minRows={2}
-                  maxRows={5}
-                  size="small"
-                  label={t('ux.replyTo', { name: recipient })}
-                  placeholder={t('support.replyPlaceholder')}
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                      void handleSendReply();
-                    }
-                  }}
-                  helperText={t('support.replyHelper')}
-                  slotProps={{
-                    input: {
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <IconButton
-                            color="primary"
-                            onClick={() => void handleSendReply()}
-                            disabled={!replyText.trim() || sending}
-                            title={t('ux.sendTo', { name: recipient })}
-                            aria-label={t('ux.sendTo', { name: recipient })}
-                          >
-                            {sending ? <CircularProgress size={20} /> : <SendIcon />}
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    },
-                  }}
-                />
-              </Box>
-            ) : (
-              <Box
-                sx={{ p: 2, textAlign: 'center', bgcolor: 'background.default', borderRadius: 2 }}
-              >
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: 'text.secondary',
-                  }}
-                >
-                  {t('support.selectConversationHint')}
-                </Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-      </Stack>
+            </CardContent>
+          </Card>
+        </Stack>
+      )}
     </Box>
   );
 }

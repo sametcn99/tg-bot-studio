@@ -1,3 +1,4 @@
+import ConfirmDialog from '../../components/ConfirmDialog';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -105,6 +106,8 @@ export default function UsersCrmPage({
   const queryParams = new URLSearchParams({
     page: String(page + 1),
     pageSize: String(rowsPerPage),
+    sort: orderBy,
+    direction: order,
   });
   if (search) queryParams.set('search', search);
   if (tag) queryParams.set('tag', tag);
@@ -115,7 +118,15 @@ export default function UsersCrmPage({
     error: loadError,
     loading,
     reload,
-  } = useApi<unknown>(`/api/bots/${botId}/users?${query}`, [botId, search, tag, page, rowsPerPage]);
+  } = useApi<unknown>(`/api/bots/${botId}/users?${query}`, [
+    botId,
+    search,
+    tag,
+    page,
+    rowsPerPage,
+    orderBy,
+    order,
+  ]);
 
   // Distinct tag inventory for the filter dropdown (single page, tiny).
   const { data: tagsData } = useApi<string[]>(`/api/bots/${botId}/users/tags/distinct`, [botId]);
@@ -150,26 +161,16 @@ export default function UsersCrmPage({
       });
   }
 
-  const sorted = React.useMemo(() => {
-    if (!users) return [];
-    return [...users].sort((a, b) => {
-      if (orderBy === 'points') {
-        const diff = a.points - b.points;
-        return order === 'desc' ? -diff : diff;
-      }
-      if (orderBy === 'last_seen_at') {
-        const aVal = a.last_seen_at ?? '';
-        const bVal = b.last_seen_at ?? '';
-        const diff = aVal.localeCompare(bVal);
-        return order === 'desc' ? -diff : diff;
-      }
-      const aName = `${a.first_name ?? ''} ${a.last_name ?? ''}`.trim();
-      const bName = `${b.first_name ?? ''} ${b.last_name ?? ''}`.trim();
-      const diff = aName.localeCompare(bName);
-      return order === 'desc' ? -diff : diff;
-    });
-  }, [users, orderBy, order]);
-
+  const initialUser = React.useRef('');
+  const [discard, setDiscard] = useState(false);
+  const openUser = (user: CrmUser) => {
+    initialUser.current = JSON.stringify(user);
+    setEditing(user);
+  };
+  const closeUser = () => {
+    if (editing && initialUser.current !== JSON.stringify(editing)) setDiscard(true);
+    else setEditing(null);
+  };
   return (
     <Box>
       <PageHeader
@@ -177,45 +178,52 @@ export default function UsersCrmPage({
         subtitle={module.description}
         onDocs={() => openDocs(module)}
         actions={
-          <Stack direction="row" spacing={1}>
-            <Button
-              size="small"
-              disabled={loading || searchInput.trim() !== search || !usersPage.total}
-              startIcon={<DownloadIcon />}
-              onClick={() =>
-                void apiDownload(
-                  `/api/bots/${botId}/users/export/csv?${queryParams}`,
-                  'audience.csv',
-                ).catch((err) => setError(localizedErrorMessage(err)))
-              }
-            >
-              {t('ux.exportScope', { count: usersPage.total, format: 'CSV' })}
-            </Button>
-            <Button
-              size="small"
-              disabled={loading || searchInput.trim() !== search || !usersPage.total}
-              startIcon={<DownloadIcon />}
-              onClick={() =>
-                void apiDownload(
-                  `/api/bots/${botId}/users/export/json?${queryParams}`,
-                  'audience.json',
-                ).catch((err) => setError(localizedErrorMessage(err)))
-              }
-            >
-              {t('ux.exportScope', { count: usersPage.total, format: 'JSON' })}
-            </Button>
-          </Stack>
+          !loadError &&
+          !loading && (
+            <Stack direction="row" spacing={1}>
+              <Button
+                size="small"
+                disabled={loading || searchInput.trim() !== search || !usersPage.total}
+                startIcon={<DownloadIcon />}
+                onClick={() =>
+                  void apiDownload(
+                    `/api/bots/${botId}/users/export/csv?${queryParams}`,
+                    'audience.csv',
+                  ).catch((err) => setError(localizedErrorMessage(err)))
+                }
+              >
+                {t('ux.exportScope', { count: usersPage.total, format: 'CSV' })}
+              </Button>
+              <Button
+                size="small"
+                disabled={loading || searchInput.trim() !== search || !usersPage.total}
+                startIcon={<DownloadIcon />}
+                onClick={() =>
+                  void apiDownload(
+                    `/api/bots/${botId}/users/export/json?${queryParams}`,
+                    'audience.json',
+                  ).catch((err) => setError(localizedErrorMessage(err)))
+                }
+              >
+                {t('ux.exportScope', { count: usersPage.total, format: 'JSON' })}
+              </Button>
+            </Stack>
+          )
         }
       />
 
       {(loadError || error) && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {loadError ?? error}
+        <Alert
+          severity="error"
+          sx={{ mb: 2 }}
+          action={loadError ? <Button onClick={reload}>{t('actions.refresh')}</Button> : undefined}
+        >
+          {loadError ? t('ux.listFailed') : error}
         </Alert>
       )}
 
       <Card>
-        {loading && data === null ? (
+        {loadError ? null : loading && data === null ? (
           <LoadingState label={t('common.loading')} />
         ) : (
           <>
@@ -281,6 +289,7 @@ export default function UsersCrmPage({
                         onClick={() => {
                           const isAsc = orderBy === 'name' && order === 'asc';
                           setOrder(isAsc ? 'desc' : 'asc');
+                          setPage(0);
                           setOrderBy('name');
                         }}
                       >
@@ -295,6 +304,7 @@ export default function UsersCrmPage({
                         onClick={() => {
                           const isAsc = orderBy === 'points' && order === 'asc';
                           setOrder(isAsc ? 'desc' : 'asc');
+                          setPage(0);
                           setOrderBy('points');
                         }}
                       >
@@ -309,19 +319,32 @@ export default function UsersCrmPage({
                         onClick={() => {
                           const isAsc = orderBy === 'last_seen_at' && order === 'asc';
                           setOrder(isAsc ? 'desc' : 'asc');
+                          setPage(0);
                           setOrderBy('last_seen_at');
                         }}
                       >
                         {t('crm.lastSeen')}
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell align="right">{t('common.actions')}</TableCell>
+                    <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                      {t('common.actions')}
+                    </TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {sorted.map((user) => (
+                  {users.map((user) => (
                     <TableRow key={user.telegram_id}>
                       <TableCell>
+                        <IconButton
+                          aria-label={t('ux.editPerson', {
+                            name: user.first_name || user.username || user.telegram_id,
+                          })}
+                          size="small"
+                          sx={{ display: { xs: 'inline-flex', sm: 'none' } }}
+                          onClick={() => openUser(user)}
+                        >
+                          <EditIcon fontSize="small" />
+                        </IconButton>
                         <Typography
                           variant="body2"
                           sx={{
@@ -350,14 +373,20 @@ export default function UsersCrmPage({
                         </Stack>
                       </TableCell>
                       <TableCell>{formatDateTime(user.last_seen_at)}</TableCell>
-                      <TableCell align="right">
-                        <IconButton size="small" onClick={() => setEditing(user)}>
+                      <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                        <IconButton
+                          aria-label={t('ux.editPerson', {
+                            name: user.first_name || user.username || user.telegram_id,
+                          })}
+                          size="small"
+                          onClick={() => openUser(user)}
+                        >
                           <EditIcon fontSize="small" />
                         </IconButton>
                       </TableCell>
                     </TableRow>
                   ))}
-                  {sorted.length === 0 && (
+                  {users.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={6}>
                         <Typography
@@ -396,7 +425,19 @@ export default function UsersCrmPage({
         )}
       </Card>
 
-      <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} maxWidth="sm" fullWidth>
+      <ConfirmDialog
+        open={discard}
+        title={t('common.unsavedTitle')}
+        message={t('common.unsaved')}
+        confirmLabel={t('ux.leave')}
+        cancelLabel={t('ux.keepEditing')}
+        onCancel={() => setDiscard(false)}
+        onConfirm={() => {
+          setDiscard(false);
+          setEditing(null);
+        }}
+      />
+      <Dialog open={Boolean(editing)} onClose={closeUser} maxWidth="sm" fullWidth>
         <DialogTitle>
           {editing?.first_name ?? t('crm.subscriber')} - {editing?.telegram_id}
         </DialogTitle>
@@ -437,7 +478,7 @@ export default function UsersCrmPage({
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setEditing(null)}>{t('actions.cancel')}</Button>
+          <Button onClick={closeUser}>{t('actions.cancel')}</Button>
           <Button variant="contained" onClick={saveEditing}>
             {t('actions.save')}
           </Button>

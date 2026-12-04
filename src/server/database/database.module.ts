@@ -29,7 +29,10 @@ import { RetentionService } from './retention.service';
 import { AuditService } from './audit.service';
 import { LiveEventsService } from '../common/live/live-events.service';
 
+import { DeliveryReceiptsService } from './delivery-receipts.service';
+
 const MODELS = [
+  DeliveryReceiptsService,
   BotModel,
   BotUserModel,
   MiniAppModel,

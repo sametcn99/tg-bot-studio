@@ -16,6 +16,31 @@ import { StudioException } from '../../common/errors/studio-error';
  */
 export type MiniAppRow = MiniApp;
 
+// Assign deterministic IDs to legacy questions on read. The editor carries
+// them through reordering and renaming and persists them on the next save.
+function formConfig(template: string, config: unknown): unknown {
+  if (
+    template !== 'forms' ||
+    !config ||
+    typeof config !== 'object' ||
+    !('fields' in config) ||
+    !Array.isArray(config.fields)
+  )
+    return config;
+  const used = new Set<string>();
+  const reserved = new Set(config.fields.map((field) => field?.id));
+  const fields = config.fields.map((field, index) => {
+    let id = field?.id;
+    if (typeof id !== 'string' || !id || used.has(id)) {
+      id = 'field-' + (index + 1);
+      while (used.has(id) || reserved.has(id)) id += '-';
+    }
+    used.add(id);
+    return { ...field, id };
+  });
+  return { ...config, fields };
+}
+
 /** Allowed Mini App template types. */
 const TEMPLATE_TYPES = [
   'ecommerce',
@@ -58,7 +83,10 @@ export class MiniAppsService {
     const rows = await this.miniAppModel.list(botId);
     return rows.map((row) => ({
       ...row,
-      config: safeJsonObjectParse(row.configJson, {}, 'mini-app:config'),
+      config: formConfig(
+        row.templateType,
+        safeJsonObjectParse(row.configJson, {}, 'mini-app:config'),
+      ),
       theme: safeJsonObjectParse(row.themeJson, {}, 'mini-app:theme'),
     }));
   }
@@ -84,21 +112,24 @@ export class MiniAppsService {
     if (templateType === 'profile' || templateType === 'achievements') {
       await this.validateProfileChat(botId, data.config);
     }
+    const name = String(data.name ?? '').trim();
+    if (!name) throw new StudioException('APP_NAME_REQUIRED', 'Enter an app name');
+    const config = formConfig(templateType, data.config ?? {});
     const created = await this.miniAppModel.create({
       botId,
-      name: String(data.name ?? 'Untitled app'),
+      name,
       slug,
       templateType,
       title: String(data.title ?? data.name ?? 'Mini App'),
       description: (data.description as string) ?? null,
       iconUrl: (data.iconUrl as string) ?? null,
-      configJson: JSON.stringify(data.config ?? {}),
+      configJson: JSON.stringify(config),
       themeJson: JSON.stringify(data.theme ?? {}),
     });
 
     return {
       ...created,
-      config: data.config ?? {},
+      config,
       theme: data.theme ?? {},
     };
   }
@@ -122,12 +153,20 @@ export class MiniAppsService {
     ) {
       await this.validateProfileChat(botId, data.config);
     }
+    if (data.name !== undefined && !String(data.name).trim())
+      throw new StudioException('APP_NAME_REQUIRED', 'Enter an app name');
     const updated = await this.miniAppModel.update(botId, id, {
-      name: data.name !== undefined ? String(data.name) : undefined,
+      name: data.name !== undefined ? String(data.name).trim() : undefined,
       title: data.title !== undefined ? String(data.title) : undefined,
       description: data.description !== undefined ? (data.description as string) : undefined,
       iconUrl: data.iconUrl !== undefined ? (data.iconUrl as string) : undefined,
-      configJson: data.config ? JSON.stringify(data.config) : undefined,
+      configJson: data.config
+        ? JSON.stringify(formConfig(existing.templateType, data.config))
+        : undefined,
+      expectedConfigJson:
+        typeof data.expectedConfigJson === 'string' || data.expectedConfigJson === null
+          ? data.expectedConfigJson
+          : undefined,
       themeJson: data.theme ? JSON.stringify(data.theme) : undefined,
       isActive: data.isActive === undefined ? undefined : data.isActive ? 1 : 0,
     });
@@ -208,7 +247,7 @@ export class MiniAppsService {
       templateType: app.templateType,
       title: app.title,
       description: app.description,
-      config: app.configJson ? JSON.parse(app.configJson) : {},
+      config: formConfig(app.templateType, app.configJson ? JSON.parse(app.configJson) : {}),
       theme: app.themeJson ? JSON.parse(app.themeJson) : {},
     };
   }
@@ -590,12 +629,23 @@ export class MiniAppsService {
     appId: string,
     telegramId: number,
     answers: Record<string, unknown>,
+    fields?: Array<{ id: string; label: string; value: string }>,
   ): { received: true } {
     const key = `forms_${appId}`;
     const submissions = this.settings.getBotJson<Array<Record<string, unknown>>>(botId, key) ?? [];
-    submissions.unshift({ telegramId, answers, at: new Date().toISOString() });
+    submissions.unshift({
+      telegramId,
+      ...(fields ? { fields } : {}),
+      answers,
+      at: new Date().toISOString(),
+    });
     this.settings.setBotJson(botId, key, submissions.slice(0, 1000));
-    void this.webhooks.dispatch(botId, 'form_submitted', { appId, telegramId, answers });
+    void this.webhooks.dispatch(botId, 'form_submitted', {
+      appId,
+      telegramId,
+      answers,
+      ...(fields ? { fields } : {}),
+    });
     return { received: true };
   }
 

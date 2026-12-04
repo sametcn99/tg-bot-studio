@@ -298,7 +298,14 @@ export class BotUserModel {
 
   async listUsersPage(
     botId: string,
-    query: { search?: string; tag?: string; page?: number; pageSize?: number },
+    query: {
+      search?: string;
+      tag?: string;
+      page?: number;
+      pageSize?: number;
+      sort?: string;
+      direction?: string;
+    },
   ): Promise<{
     items: BotUserEntity[];
     total: number;
@@ -308,10 +315,17 @@ export class BotUserModel {
     const page = Math.max(1, Math.floor(Number(query.page ?? 1)) || 1);
     const pageSize = Math.min(200, Math.max(1, Math.floor(Number(query.pageSize ?? 50)) || 50));
     const where = this.filteredUsers(botId, query);
+    const dir = query.direction === 'asc' ? ('asc' as const) : ('desc' as const);
+    const sort =
+      query.sort === 'points'
+        ? [{ points: dir }]
+        : query.sort === 'name'
+          ? [{ firstName: dir }, { lastName: dir }]
+          : [{ lastSeenAt: dir }];
     const [rows, total] = await Promise.all([
       this.prisma.botUser.findMany({
         where: where as never,
-        orderBy: { lastSeenAt: 'desc' },
+        orderBy: [...sort, { telegramId: 'asc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),

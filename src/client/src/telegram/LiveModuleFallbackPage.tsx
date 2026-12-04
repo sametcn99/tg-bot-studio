@@ -1,3 +1,4 @@
+import { Link as RouterLink } from 'react-router-dom';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -71,6 +72,19 @@ export default function LiveModuleFallbackPage({
     };
   }, [botId, moduleKey, reload, t]);
 
+  if (!loading && !module && !error)
+    return (
+      <Alert
+        severity="info"
+        action={
+          <Button component={RouterLink} to={`/bots/${botId}/modules`}>
+            {t('nav.modules')}
+          </Button>
+        }
+      >
+        {t('ux.featureMissing')}
+      </Alert>
+    );
   const saveToggle = async (): Promise<void> => {
     if (!module) return;
     setBusy(true);

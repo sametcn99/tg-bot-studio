@@ -63,11 +63,21 @@ async function setup(name: string, watermarkText = '') {
   return { botId: owner.id, scheduler, calls };
 }
 
+test('rejects past and empty times without queuing any deliveries', async () => {
+  const { botId, scheduler, calls } = await setup('past-schedule');
+  for (const scheduledAt of [due, '', undefined])
+    await expect(scheduler.create(botId, { targetChatId: '@target', scheduledAt })).rejects.toThrow(
+      'future time',
+    );
+  expect(await scheduler.list(botId)).toHaveLength(0);
+  expect(calls).toHaveLength(0);
+});
+
 test('schedules one ordered document album per channel and sends stored bytes when due', async () => {
   const { botId, scheduler, calls } = await setup('scheduler-album', 'Studio');
   const rows = await scheduler.create(botId, {
     targetChatId: ['@examchannel', '-1001234567890'],
-    scheduledAt: due,
+    sendNow: true,
     messageText: 'Dosyalar',
     albumFiles: files,
   });
@@ -101,7 +111,7 @@ test('preserves uploads on text edits and supports replacing an album with a sin
   const { botId, scheduler, calls } = await setup('scheduler-edit');
   const [row] = await scheduler.create(botId, {
     targetChatId: '@firstchannel',
-    scheduledAt: due,
+    sendNow: true,
     albumFiles: files,
   });
   const edited = await scheduler.update(botId, row.id, {
@@ -144,7 +154,7 @@ test('serves only the owning bot’s previews and keeps existing video URL posts
   const { botId, scheduler, calls } = await setup('scheduler-preview');
   const [photo] = await scheduler.create(botId, {
     targetChatId: '@firstchannel',
-    scheduledAt: due,
+    sendNow: true,
     mediaFileName: 'Kapak.png',
     mediaData: 'data:image/png;base64,iVBORw0KGgo=',
   });
@@ -161,7 +171,7 @@ test('serves only the owning bot’s previews and keeps existing video URL posts
   );
   await scheduler.create(botId, {
     targetChatId: '@secondchannel',
-    scheduledAt: due,
+    sendNow: true,
     mediaUrl: 'https://example.com/video.mp4',
   });
   await scheduler['dispatchDue']();

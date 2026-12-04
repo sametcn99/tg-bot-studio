@@ -116,7 +116,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     setToken(null);
     setAuthenticated(false);
     for (const key of Object.keys(sessionStorage))
-      if (key.startsWith('studio-support-drafts/') || key.startsWith('studio-group-draft/'))
+      if (
+        key.startsWith('studio-delivery/') ||
+        key.startsWith('studio-support-drafts/') ||
+        key.startsWith('studio-group-draft/')
+      )
         sessionStorage.removeItem(key);
     window.location.href = '/login';
   }, []);

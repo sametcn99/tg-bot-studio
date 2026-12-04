@@ -278,7 +278,11 @@
     "NO_PRIZES": "Für dieses Glücksrad sind keine Preise konfiguriert.",
     "ALREADY_SPUN": "Du hast das Rad heute schon gedreht.",
     "ALREADY_CHECKED_IN": "Du hast heute schon eingecheckt.",
-    "SESSION_EXPIRED": "Sitzung abgelaufen. Dein Entwurf bleibt erhalten."
+    "SESSION_EXPIRED": "Sitzung abgelaufen. Dein Entwurf bleibt erhalten.",
+    "DELIVERY_UNCONFIRMED": "Die Zustellung ist noch unbestätigt. Ein erneuter Versuch sendet keine zweite Kopie.",
+    "SCHEDULE_FUTURE": "Wähle ein Datum und eine Uhrzeit in der Zukunft.",
+    "APP_NAME_REQUIRED": "Gib deiner App einen Namen.",
+    "FORM_CHANGED": "Das Formular wurde in einem anderen Tab geändert. Öffne die neue Version oder behalte deinen Entwurf zum erneuten Speichern."
   },
   "common": {
     "search": "Suche",
@@ -1379,6 +1383,20 @@
     "flowConflict": "„{{name}}“ und „{{other}}“ beginnen mit {{command}}. Ändere den Auslöser oder deaktiviere das andere Gespräch.",
     "savedPreview": "Zuletzt gespeicherte Version. Speichere, um die Vorschau zu aktualisieren.",
     "followup": "Hier sind die Details für das morgige Treffen.",
-    "giveawaySummary": "Teilnahmekanäle: {{groups}} · Gewinner: {{count}}"
+    "giveawaySummary": "Teilnahmekanäle: {{groups}} · Gewinner: {{count}}",
+    "useLatest": "Aktuelles Formular öffnen",
+    "keepDraft": "Meinen Entwurf behalten",
+    "sent": "Gesendet",
+    "waiting": "Zustellung ausstehend",
+    "retryRemaining": "Ausstehende erneut senden",
+    "endBatch": "Diesen Versand schließen",
+    "listFailed": "Liste konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.",
+    "editPerson": "{{name}} bearbeiten",
+    "botMissing": "Dieser Bot ist hier nicht mehr verfügbar.",
+    "featureMissing": "Diese Funktion wurde nicht gefunden.",
+    "pageMissing": "Seite nicht gefunden.",
+    "connectionFailed": "Keine Verbindung. Versuche es gleich erneut.",
+    "sendNow": "Jetzt senden",
+    "sendNowConfirm": "Diesen Beitrag jetzt an die gewählten Chats senden?"
   }
 }

@@ -136,12 +136,18 @@ export default function Sidebar({
   );
   const showSearch = Boolean(activeBot) && !collapsed;
 
+  const returnFocus = useRef<HTMLElement | null>(null);
   // Global Ctrl/⌘+K focuses module search (expanding the rail first if needed).
   useEffect(() => {
     if (!enableShortcut || !activeBot) return;
     const handler = (event: KeyboardEvent): void => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
+        if (
+          document.activeElement instanceof HTMLElement &&
+          document.activeElement !== searchRef.current
+        )
+          returnFocus.current = document.activeElement;
         if (collapsed && onToggleCollapsed) {
           focusAfterExpand.current = true;
           onToggleCollapsed();
@@ -170,12 +176,10 @@ export default function Sidebar({
    */
   function handleSearchKey(event: React.KeyboardEvent<HTMLInputElement>): void {
     if (event.key === 'Escape') {
-      if (query) {
-        event.stopPropagation();
-        setQuery('');
-      } else {
-        searchRef.current?.blur();
-      }
+      event.stopPropagation();
+      setQuery('');
+      if (returnFocus.current?.isConnected) returnFocus.current.focus();
+      returnFocus.current = null;
       return;
     }
     if (event.key === 'Enter' && botBase) {

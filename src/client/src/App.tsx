@@ -6,8 +6,11 @@ import {
   RouterProvider,
   Routes,
   useParams,
+  useLocation,
+  Link,
 } from 'react-router-dom';
-import { Box, CircularProgress } from '@mui/material';
+import { useTranslation } from 'react-i18next';
+import { Alert, Button, Box, CircularProgress } from '@mui/material';
 import { StudioThemeProvider } from './theme';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SnackbarProvider } from './context/SnackbarContext';
@@ -125,6 +128,16 @@ function ModulePageDispatcher({
  */
 function AppRoutes(): React.ReactElement {
   const { authenticated, checking } = useAuth();
+  const location = useLocation();
+  const { t } = useTranslation();
+  const from = location.state?.returnTo;
+  const returnTo =
+    typeof from === 'string' &&
+    from.startsWith('/') &&
+    !from.startsWith('//') &&
+    !from.includes('\\')
+      ? from
+      : '/';
 
   if (checking) {
     return <RouteFallback />;
@@ -134,7 +147,16 @@ function AppRoutes(): React.ReactElement {
     return (
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route
+          path="*"
+          element={
+            <Navigate
+              to="/login"
+              replace
+              state={{ returnTo: location.pathname + location.search + location.hash }}
+            />
+          }
+        />
       </Routes>
     );
   }
@@ -149,7 +171,7 @@ function AppRoutes(): React.ReactElement {
         }
       >
         <Route path="/" element={<BotsOverviewPage />} />
-        <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route path="/login" element={<Navigate to={returnTo} replace />} />
         <Route path="/security" element={<SecurityPage />} />
         <Route path="/bots/:botId" element={<BotDashboardPage />} />
         <Route path="/bots/:botId/reply" element={<QuickReplyPage />} />
@@ -164,7 +186,21 @@ function AppRoutes(): React.ReactElement {
           element={<ChatWorkspacePage />}
         />
         <Route path="/bots/:botId/m/:moduleKey" element={<ModuleRoute />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route
+          path="*"
+          element={
+            <Alert
+              severity="info"
+              action={
+                <Button component={Link} to="/">
+                  {t('nav.allBots')}
+                </Button>
+              }
+            >
+              {t('ux.pageMissing')}
+            </Alert>
+          }
+        />
       </Route>
     </Routes>
   );

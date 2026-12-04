@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.4
+
+- Reject scheduled posts dated in the past and offer a separate confirmation for sending immediately. The history shows the destination name, local time and delivery status. Expand a destination to see its chat ID.
+- Check delivery receipts when a support reply loses its connection and keep track of which groups have received paid media. Retrying a partial send skips groups that already received it. Startup applies the SQLite migration for delivery receipts.
+- Keep form answers separate when questions share a label. When two tabs edit the same form, owners can open the saved version with its updated preview or keep their draft.
+- Sort subscribers across the full list before pagination. Keep row actions within reach on narrow screens and offer a retry when a list fails to load.
+- Preserve unsaved edits when closing dialogs, return to the requested page after sign-in, and retain catalog searches when navigating back. Improve keyboard focus, form labels, menu contrast and page titles.
+
 ## 1.0.3
 
 - Guide first-time owners from connecting a Telegram bot to testing their first automatic reply. Find features by task, including Turkish everyday phrases, and open the correct workflow on desktop or mobile.

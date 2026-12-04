@@ -31,6 +31,7 @@ import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import { useTranslation } from 'react-i18next';
+import { useConnections } from '../context/ConnectionsContext';
 import { apiFetch } from '../services/api';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import PageHeader from './PageHeader';
@@ -120,6 +121,10 @@ export default function CrudPage({
   const endpoint = resource.endpoint.replace('{botId}', String(botId));
 
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(null);
+  const { connections } = useConnections();
+  const baseline = React.useRef('');
+  const [confirmImmediate, setConfirmImmediate] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [form, setForm] = useState<Record<string, unknown> | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Record<string, unknown> | null>(null);
@@ -159,7 +164,13 @@ export default function CrudPage({
 
   // Warn before leaving with an open dialog or unsaved module config — both
   // on tab close/reload (beforeunload) and on in-app route changes (blocker).
-  const unsavedGuard = useUnsavedGuard(Boolean(form) || configDirty);
+  const changed = Boolean(form && JSON.stringify(form) !== baseline.current);
+  const unsavedGuard = useUnsavedGuard(changed || configDirty);
+  function closeForm() {
+    if (submitBusy || uploadBusy) return;
+    if (changed) setConfirmDiscard(true);
+    else setForm(null);
+  }
 
   /** The form field driving row order, when the resource is ordered. */
   const orderField = useMemo(
@@ -188,6 +199,7 @@ export default function CrudPage({
   function openCreate(): void {
     setAdvanced(false);
     setEditingId(null);
+    baseline.current = JSON.stringify(resource.initialForm);
     setForm({ ...resource.initialForm });
   }
 
@@ -241,6 +253,7 @@ export default function CrudPage({
         }
       }
     }
+    baseline.current = JSON.stringify(seeded);
     setForm(seeded);
   }
 
@@ -278,9 +291,21 @@ export default function CrudPage({
    * Submits the create/edit dialog.
    * @returns {void}
    */
-  function submit(): void {
+  function submit(sendNow = false): void {
     if (!form || submitBusy || uploadBusy) return;
+    if (
+      module.key === 'scheduler' &&
+      !sendNow &&
+      !(Date.parse(String(form.scheduledAt)) > Date.now())
+    ) {
+      showError(t('errors.SCHEDULE_FUTURE'));
+      return;
+    }
     const payload: Record<string, unknown> = { ...form };
+    if (sendNow) {
+      payload.sendNow = true;
+      delete payload.scheduledAt;
+    }
     delete payload.albumFileNames;
     delete payload.albumUploadIds;
     delete payload.mediaSize;
@@ -401,21 +426,49 @@ export default function CrudPage({
         label: column.label,
         align: column.type === 'number' ? 'right' : 'left',
         getValue: (row) => row[column.key],
-        render: (row) => (
-          <CellValue
-            value={
-              column.type === 'media' ? (row.mediaPreviewUrl ?? row[column.key]) : row[column.key]
+        render: (row) => {
+          if (module.key === 'scheduler') {
+            const value = String(row[column.key] ?? '');
+            if (column.key === 'target_chat_id') {
+              const chat = connections.find((c) => String(c.chat_id ?? c.chatId) === value);
+              if (!chat?.title) return value;
+              return (
+                <Box component="details">
+                  <Box component="summary" sx={{ cursor: 'pointer' }}>
+                    {chat.title}
+                  </Box>
+                  <Typography variant="caption">
+                    {t('connections.chatId')} · {value}
+                  </Typography>
+                </Box>
+              );
             }
-            type={column.type}
-            mediaMime={String(row.media_mime ?? '')}
-            mediaFileName={String(row.media_file_name ?? '')}
-            albumFiles={albumAttachments(
-              row.albumFileNames,
-              row.albumUploadIds,
-              `/api${endpoint}/${row.id}/album`,
-            )}
-          />
-        ),
+            if (column.key === 'scheduled_at' && Number.isFinite(Date.parse(value)))
+              return new Date(value).toLocaleString(undefined, {
+                dateStyle: 'medium',
+                timeStyle: 'long',
+              });
+            if (column.key === 'status')
+              return value === 'done'
+                ? t('ux.sent')
+                : t('status.' + value, { defaultValue: value });
+          }
+          return (
+            <CellValue
+              value={
+                column.type === 'media' ? (row.mediaPreviewUrl ?? row[column.key]) : row[column.key]
+              }
+              type={column.type}
+              mediaMime={String(row.media_mime ?? '')}
+              mediaFileName={String(row.media_file_name ?? '')}
+              albumFiles={albumAttachments(
+                row.albumFileNames,
+                row.albumUploadIds,
+                `/api${endpoint}/${row.id}/album`,
+              )}
+            />
+          );
+        },
       })),
       {
         id: 'actions',
@@ -497,7 +550,7 @@ export default function CrudPage({
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [endpoint, resource.columns, orderField, orderedRows, reorderBusy, t],
+    [module.key, connections, endpoint, resource.columns, orderField, orderedRows, reorderBusy, t],
   );
 
   return (
@@ -681,9 +734,7 @@ export default function CrudPage({
 
       <Dialog
         open={Boolean(form)}
-        onClose={() => {
-          if (!uploadBusy) setForm(null);
-        }}
+        onClose={closeForm}
         maxWidth="md"
         fullWidth
         fullScreen={compactDialogs}
@@ -794,10 +845,23 @@ export default function CrudPage({
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setForm(null)} disabled={uploadBusy}>
+          <Button onClick={closeForm} disabled={uploadBusy || submitBusy}>
             {t('actions.cancel')}
           </Button>
-          <Button variant="contained" onClick={submit} disabled={submitBusy || uploadBusy}>
+          {module.key === 'scheduler' && !editingId && (
+            <Button
+              onClick={() => setConfirmImmediate(true)}
+              disabled={
+                uploadBusy ||
+                submitBusy ||
+                !Array.isArray(form?.targetChatId) ||
+                !form.targetChatId.length
+              }
+            >
+              {t('ux.sendNow')}
+            </Button>
+          )}
+          <Button variant="contained" onClick={() => submit()} disabled={submitBusy || uploadBusy}>
             {submitBusy ? t('common.saving') : t('actions.save')}
           </Button>
         </DialogActions>
@@ -811,6 +875,29 @@ export default function CrudPage({
         onCancel={() => setDeleting(null)}
       />
 
+      <ConfirmDialog
+        open={confirmDiscard}
+        title={t('common.unsavedTitle')}
+        message={t('common.unsaved')}
+        confirmLabel={t('ux.leave')}
+        cancelLabel={t('ux.keepEditing')}
+        onConfirm={() => {
+          setConfirmDiscard(false);
+          setForm(null);
+        }}
+        onCancel={() => setConfirmDiscard(false)}
+      />
+      <ConfirmDialog
+        open={confirmImmediate}
+        title={t('ux.sendNow')}
+        message={t('ux.sendNowConfirm')}
+        confirmLabel={t('ux.sendNow')}
+        onCancel={() => setConfirmImmediate(false)}
+        onConfirm={() => {
+          setConfirmImmediate(false);
+          submit(true);
+        }}
+      />
       {unsavedGuard}
     </Box>
   );
@@ -903,6 +990,7 @@ function CrudFormField({
   onUploadBusyChange: (busy: boolean) => void;
 }): React.ReactElement {
   const { t } = useTranslation();
+  const [openedAt] = useState(() => Date.now());
   const common = {
     label: field.label,
     fullWidth: true,
@@ -1024,7 +1112,16 @@ function CrudFormField({
             {...common}
             type="datetime-local"
             value={toLocalInput(value)}
-            helperText={t('common.datetimeTzHint', { tz: timezone })}
+            error={
+              field.key === 'scheduledAt' &&
+              Boolean(value) &&
+              !(Date.parse(String(value)) > openedAt)
+            }
+            helperText={
+              field.key === 'scheduledAt' && value && !(Date.parse(String(value)) > openedAt)
+                ? t('errors.SCHEDULE_FUTURE')
+                : t('common.datetimeTzHint', { tz: timezone })
+            }
             onChange={(event) => {
               const input = event.target.value;
               if (!input) {
@@ -1038,7 +1135,9 @@ function CrudFormField({
             }}
           />
           <Stack direction="row" spacing={0.5} sx={{ pt: 0.5 }}>
-            <Chip size="small" label={t('common.now')} onClick={() => setOffset(0)} />
+            {field.key !== 'scheduledAt' && (
+              <Chip size="small" label={t('common.now')} onClick={() => setOffset(0)} />
+            )}
             <Chip size="small" label={t('common.plus1h')} onClick={() => setOffset(60)} />
             <Chip size="small" label={t('common.plus24h')} onClick={() => setOffset(1440)} />
             <Chip size="small" label={t('common.plus7d')} onClick={() => setOffset(10080)} />

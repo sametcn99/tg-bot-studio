@@ -78,25 +78,25 @@
     },
     "docs": {
       "overview": [
-        "Birleşik başlangıç menüsü: botunuzun /start üzerinde sunduğu her hedef burada yaşar — sohbet klasörü paylaşım bağlantıları (t.me/addlist/...), kanallar, gruplar ve dış web bağlantıları.",
-        "Düz stil tek bir buton listesi oluşturur; kategorize stil hedefleri türüne göre gruplandırır ve mesaj metninde bölüm başlıkları gösterir.",
-        "Buton düzeni satır başına kontrol edilir (1-4 sütun) ve kullanıcılar menüyü istedikleri an /menu ile yeniden açabilir.",
-        "Takip etkinleştirildiğinde tıklama sayaçları menü öğesi başına etkileşimi ölçer.",
-        "Etkin olduğunda Start Menu /start komutunun sahibidir — Autoresponder varsayılan /start mesajı geri çekilir, drip otomatik kaydı sessizce çalışmaya devam eder."
+        "Bu menüyü açarsan /start yazan kişi hazırladığın menüyü görür. Ayrı bir karşılama yanıtı gönderilmez. Ayarladığın mesaj dizisine kayıt devam eder.",
+        "Kanal, grup, web sitesi veya sohbet klasörü için ayrı düğmeler ekleyebilirsin.",
+        "Düğmeler tek bir listede veya türlerine göre başlıklar altında görünebilir.",
+        "Bir satıra en fazla dört düğme yerleştirebilirsin. /menu açıksa kişi menüyü tekrar açabilir.",
+        "Tıklamaları saymayı açarsan hangi bağlantının kaç kez seçildiğini görebilirsin."
       ],
       "setup": [
-        "Telegram'da bir sohbet klasörü oluşturun ve paylaşım bağlantısını (t.me/addlist/...) türü folder olan bir menü öğesi olarak kullanın.",
-        "Kanalları, grupları ve web hedeflerini kendi türlerinde öğe olarak ekleyin; sıra, buton konumunu belirler.",
-        "Kişiselleştirilmiş bir başlık için yer tutuculu bir başlangıç mesajı belirleyin ({first_name}, {mention}).",
-        "İsteğe bağlı olarak butonları yerleşik tıklama takibinden geçirmek için genel temel URL belirleyin.",
-        "Menünün göründüğünü doğrulamak için bota /start (veya /menu) gönderin.",
-        "Drip Sequences ile birleştirin (/start otomatik aboneliği): yeni kullanıcılar menüyü görürken besleme akışına da girer."
+        "İlk düğmeye anlaşılır bir ad ver. Örneğin “Okuma grubuna katıl”.",
+        "Düğme türünü seç ve açılacak bağlantıyı yapıştır. Sohbet klasörü için Telegram’dan aldığın t.me/addlist/ bağlantısını kullan.",
+        "Karşılama metninde kişiye adıyla seslenmek için {first_name}, hesabına bağlantı vermek için {mention} yaz.",
+        "Tıklamaları saymak istiyorsan stüdyonun dışarıdan açılabilen adresini gir.",
+        "Bota /start gönder ve düğmenin istediğin yeri açtığını kontrol et.",
+        "Bir mesaj dizisi kullanıyorsan /start ile kaydı açabilirsin. Kişi menüyü gördükten sonra dizideki mesajları da alır."
       ],
       "troubleshooting": [
-        "Tıklama takibi, stüdyonun herkese açık bir HTTPS adresinden erişilebilir olmasını gerektirir.",
-        "Telegram inline klavyeleri kısa süre önbelleğe alır; düzenlemeler yeni gönderilen menülere uygulanır.",
-        "Hem bu modül hem de Özel Komutlar bir /start yanıtı tanımladığında Başlangıç Menüsü öncelik alır.",
-        "Menü bir kullanıcıda görünmüyorsa bir autoresponder komut kuralının da /start talep etmediğini kontrol edin."
+        "Tıklamalar sayılmıyorsa stüdyonun HTTPS adresini başka bir cihazdan açmayı dene.",
+        "Değişikliği görmek için bota yeniden /start gönder. Daha önce gönderilmiş menüde eski düğmeler kalabilir.",
+        "Menü açıkken /start için ayrı bir otomatik karşılama yanıtı gönderilmez.",
+        "Beklediğin menü açılmıyorsa /start ile çalışan diğer kuralları kontrol et."
       ]
     },
     "searchTerms": "Başlangıç Menüsü karşılama menüsü başlangıç düğmeleri"
@@ -1302,32 +1302,32 @@
     "description": "Birden fazla grupta aynı yasaklı üye listesini kullan.",
     "fields": {
       "quietFed": {
-        "label": "Fed-ban duyurularını kapat"
+        "label": "Ortak listeye eklenen yasakları gruplarda duyurma"
       },
       "fedNotif": {
-        "label": "Fed sahibini aksiyonlarda bilgilendir"
+        "label": "Yasak listesi değiştiğinde liste sahibine haber ver"
       },
       "fedReasonRequired": {
-        "label": "/fban için sebep zorunlu"
+        "label": "Birini ortak listede yasaklarken neden belirtmek zorunlu olsun"
       }
     },
     "docs": {
       "overview": [
-        "Tek ban listesi, tüm gruplar: /fban kullanıcıyı federasyondaki tüm sohbetlerden çıkarır.",
-        "Sadece bir botu değil, stüdyodaki tüm botları kapsar.",
-        "Fed yöneticileri, abonelikler (maks 5), günlükler ve CSV/JSON içe aktarma.",
-        "Federasyon banları kilitlerden ve blacklist'ten önce uygulanır — fed-banlı kullanıcı katıldığı ilk sohbette çıkarılır."
+        "Listene eklediğin gruplarda aynı yasağı birlikte uygulayabilirsin. Örneğin /fban ile engellenen kişi bağlı gruplardan çıkarılır.",
+        "Aynı stüdyodaki farklı botların yönettiği gruplar bir listeyi paylaşabilir.",
+        "Yönetici ekleyebilir, en fazla beş listeyi takip edebilir ve kayıtları dosyadan aktarabilirsin.",
+        "Listede engellenen kişi bir gruba katıldığında bot önce ortak yasağı uygular."
       ],
       "setup": [
-        "Botun PM'inde /newfed <ad> ile federasyon oluşturun.",
-        "Grupları /joinfed <fedId> ile katın (grup sahibi çalıştırır).",
-        "Banları ve içe aktarmaları aşağıdaki yöneticiden yapın.",
-        "Federasyonlar stüdyodaki her botta çalışır: tek bir ban listesi için iki botun gruplarını aynı fed'e katın."
+        "Botla özel sohbet aç ve /newfed ardından bir ad yaz. Örneğin /newfed Okurlar.",
+        "Grubun sahibi, grup sohbetinde /joinfed ardından botun verdiği liste kimliğini yazmalı.",
+        "Aşağıdaki yönetim bölümünden yasak ekleyebilir veya mevcut listeyi dosyadan alabilirsin.",
+        "İki botun aynı yasakları uygulaması için her ikisinin yönettiği grupları aynı listeye bağla."
       ],
       "troubleshooting": [
-        "Pasif uygulama chat_member güncellemesi ister (zaten etkin).",
-        "/leavefed, banlar kaldırılana kadar geçmiş banları korur.",
-        "Bot-ötesi uygulama her botun çevrimiçi olmasını gerektirir; çevrimdışı botlar kullanıcıyı yeniden gördüğünde uygular."
+        "Yeni gelen biri engellenmiyorsa botun gruba katılım bildirimlerini alabildiğini kontrol et.",
+        "Grubu listeden /leavefed ile ayırsan da daha önce verilen yasaklar kaldırılana kadar sürer.",
+        "Her botun çevrimiçi olması gerekir. Çevrimdışı bot bir üyeyi tekrar gördüğünde yasağı uygular."
       ]
     },
     "searchTerms": "Ban Federasyonları ban federasyonu"

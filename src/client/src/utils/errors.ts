@@ -9,6 +9,11 @@ import { ApiError } from '../services/api';
  * @returns {string} Display message in the active UI language.
  */
 export function localizedErrorMessage(err: unknown): string {
+  if (
+    err instanceof TypeError ||
+    (err instanceof ApiError && (err.status === 503 || err.status === 0))
+  )
+    return i18n.t('ux.connectionFailed');
   if (err instanceof ApiError && err.code === 'FLOW_TRIGGER_CONFLICT') {
     try {
       const [name, other, command] = JSON.parse(err.message);

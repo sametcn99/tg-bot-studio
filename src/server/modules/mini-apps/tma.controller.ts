@@ -141,10 +141,20 @@ export class TmaController {
   async formSubmit(
     @Param('slug') slug: string,
     @Req() req: Request & { tmaUser?: TmaUser },
-    @Body() body: { answers?: Record<string, unknown> },
+    @Body()
+    body: {
+      answers?: Record<string, unknown>;
+      fields?: Array<{ id: string; label: string; value: string }>;
+    },
   ) {
     const app = await this.appForSlug(slug);
-    return this.service.submitForm(app.bot_id, app.id, req.tmaUser!.id, body.answers ?? {});
+    return this.service.submitForm(
+      app.bot_id,
+      app.id,
+      req.tmaUser!.id,
+      body.answers ?? {},
+      body.fields,
+    );
   }
 
   /**

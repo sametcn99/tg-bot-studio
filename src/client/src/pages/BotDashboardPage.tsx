@@ -217,7 +217,12 @@ export default function BotDashboardPage(): React.ReactElement {
             {botsError}
           </Alert>
         ) : (
-          <Typography sx={{ color: 'text.secondary' }}>{t('common.empty')}</Typography>
+          <Alert
+            severity="info"
+            action={<Button onClick={() => navigate('/')}>{t('nav.allBots')}</Button>}
+          >
+            {t('ux.botMissing')}
+          </Alert>
         )}
       </Box>
     );
@@ -938,6 +943,7 @@ export default function BotDashboardPage(): React.ReactElement {
                   {stat.progress !== undefined ? (
                     <Box sx={{ mt: 1 }}>
                       <LinearProgress
+                        aria-label={stat.label}
                         variant="determinate"
                         value={stat.progress}
                         sx={{

@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useLocalizedModule } from '../registry/localize';
 import TelegramOperatorLayout from '../telegram/TelegramOperatorLayout';
 import { isOperatorWebApp } from '../telegram/operator-webapp';
 import { Outlet, useLocation, Link as RouterLink } from 'react-router-dom';
 import {
+  Alert,
+  Button,
   Box,
   Chip,
   Drawer,
@@ -40,7 +43,33 @@ function DashboardLayout(): React.ReactElement {
   const { t } = useTranslation();
   const theme = useTheme();
   const location = useLocation();
-  const { activeBot, setActiveBotId } = useBots();
+  const { activeBot, setActiveBotId, bots, loading: botsLoading, error: botsError } = useBots();
+  const [, root, routeBot, area, key] = location.pathname.split('/');
+  const missingBot =
+    root === 'bots' &&
+    Boolean(routeBot) &&
+    !botsLoading &&
+    !botsError &&
+    !bots.some((bot) => bot.id === routeBot);
+  const feature = useLocalizedModule(area === 'm' ? key : '');
+  const routeLabels: Record<string, string> = {
+    reply: 'guide.reply',
+    modules: 'nav.modules',
+    'mini-apps': 'nav.miniApps',
+    connections: 'guide.group',
+    chats: 'guide.group',
+  };
+  const title =
+    root === 'bots'
+      ? (feature?.name ??
+        t(area === 'm' ? 'ux.featureMissing' : (routeLabels[area] ?? 'nav.botDashboard')))
+      : t(root === 'security' ? 'nav.security' : root ? 'ux.pageMissing' : 'nav.overview');
+  const botName = routeBot === activeBot?.id ? activeBot?.name : undefined;
+  useEffect(() => {
+    document.title = [missingBot ? t('ux.botMissing') : title, botName, 'Telegram Bot Studio']
+      .filter(Boolean)
+      .join(' · ');
+  }, [title, botName, missingBot, t]);
   const isCompact = useMediaQuery(theme.breakpoints.down('md'));
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(
@@ -120,6 +149,7 @@ function DashboardLayout(): React.ReactElement {
       <Box
         component="main"
         id="main-content"
+        tabIndex={-1}
         sx={{
           flexGrow: 1,
           minWidth: 0,
@@ -260,7 +290,20 @@ function DashboardLayout(): React.ReactElement {
             flexGrow: 1,
           }}
         >
-          <Outlet />
+          {missingBot ? (
+            <Alert
+              severity="info"
+              action={
+                <Button to="/" component={RouterLink}>
+                  {t('nav.allBots')}
+                </Button>
+              }
+            >
+              {t('ux.botMissing')}
+            </Alert>
+          ) : (
+            <Outlet />
+          )}
         </Box>
         <BotSimulatorDrawer />
       </Box>

@@ -360,6 +360,7 @@ export function ChatModuleConfigsSection({
                       <React.Fragment key={chatId}>
                         {index > 0 && <Divider />}
                         <ListItem
+                          component="div"
                           disablePadding
                           secondaryAction={
                             <Tooltip title={t('chatConfigs.remove')}>

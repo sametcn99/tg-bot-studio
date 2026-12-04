@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { StudioException } from '../../common/errors/studio-error';
 import type { MiniApp, MiniAppOrder } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import type { MiniAppOrderEntity } from './mini-app.entity';
@@ -99,21 +101,32 @@ export class MiniAppModel {
       configJson?: string | null;
       themeJson?: string | null;
       isActive?: number;
+      expectedConfigJson?: string | null;
     },
   ): Promise<MiniApp> {
-    return this.prisma.miniApp.update({
-      where: { id },
-      data: {
-        ...(data.name !== undefined ? { name: data.name } : {}),
-        ...(data.title !== undefined ? { title: data.title } : {}),
-        ...(data.description !== undefined ? { description: data.description } : {}),
-        ...(data.iconUrl !== undefined ? { iconUrl: data.iconUrl } : {}),
-        ...(data.configJson !== undefined ? { configJson: data.configJson } : {}),
-        ...(data.themeJson !== undefined ? { themeJson: data.themeJson } : {}),
-        ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
-        updatedAt: new Date().toISOString(),
-      },
-    });
+    return this.prisma.miniApp
+      .update({
+        where: { id, botId, configJson: data.expectedConfigJson },
+        data: {
+          ...(data.name !== undefined ? { name: data.name } : {}),
+          ...(data.title !== undefined ? { title: data.title } : {}),
+          ...(data.description !== undefined ? { description: data.description } : {}),
+          ...(data.iconUrl !== undefined ? { iconUrl: data.iconUrl } : {}),
+          ...(data.configJson !== undefined ? { configJson: data.configJson } : {}),
+          ...(data.themeJson !== undefined ? { themeJson: data.themeJson } : {}),
+          ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+          updatedAt: new Date().toISOString(),
+        },
+      })
+      .catch((err: unknown) => {
+        if (
+          data.expectedConfigJson !== undefined &&
+          err instanceof Prisma.PrismaClientKnownRequestError &&
+          err.code === 'P2025'
+        )
+          throw new StudioException('FORM_CHANGED', 'This form changed in another tab', 409);
+        throw err;
+      });
   }
 
   /**

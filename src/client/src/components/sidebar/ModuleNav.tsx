@@ -50,49 +50,51 @@ export function NavItem({
   onNavigate?: () => void;
 }): React.ReactElement {
   return (
-    <RailTooltip collapsed={collapsed} title={label}>
-      <ListItemButton
-        component={RouterLink}
-        to={to}
-        onClick={onNavigate}
-        selected={selected}
-        aria-current={selected ? 'page' : undefined}
-        aria-label={collapsed ? label : undefined}
-        sx={(theme) => itemSx(theme, collapsed)}
-      >
-        <ListItemIcon aria-hidden="true">{icon}</ListItemIcon>
-        {!collapsed && (
-          <ListItemText
-            primary={label}
-            slotProps={{ primary: { variant: 'body2', noWrap: true, sx: { fontWeight: 500 } } }}
-          />
-        )}
-        {!collapsed && badge !== undefined && badge > 0 && (
-          <Box
-            component="span"
-            sx={(theme) => ({
-              ml: 1,
-              px: 0.75,
-              minWidth: 22,
-              height: 20,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: '6px',
-              fontSize: '0.6875rem',
-              fontWeight: 600,
-              fontVariantNumeric: 'tabular-nums',
-              color: selected ? 'inherit' : 'text.secondary',
-              bgcolor: selected
-                ? alpha(theme.palette.primary.main, 0.18)
-                : alpha(theme.palette.text.primary, 0.07),
-            })}
-          >
-            {badge}
-          </Box>
-        )}
-      </ListItemButton>
-    </RailTooltip>
+    <li style={{ listStyle: 'none' }}>
+      <RailTooltip collapsed={collapsed} title={label}>
+        <ListItemButton
+          component={RouterLink}
+          to={to}
+          onClick={onNavigate}
+          selected={selected}
+          aria-current={selected ? 'page' : undefined}
+          aria-label={collapsed ? label : undefined}
+          sx={(theme) => itemSx(theme, collapsed)}
+        >
+          <ListItemIcon aria-hidden="true">{icon}</ListItemIcon>
+          {!collapsed && (
+            <ListItemText
+              primary={label}
+              slotProps={{ primary: { variant: 'body2', noWrap: true, sx: { fontWeight: 500 } } }}
+            />
+          )}
+          {!collapsed && badge !== undefined && badge > 0 && (
+            <Box
+              component="span"
+              sx={(theme) => ({
+                ml: 1,
+                px: 0.75,
+                minWidth: 22,
+                height: 20,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: '6px',
+                fontSize: '0.6875rem',
+                fontWeight: 600,
+                fontVariantNumeric: 'tabular-nums',
+                color: selected ? 'inherit' : 'text.secondary',
+                bgcolor: selected
+                  ? alpha(theme.palette.primary.main, 0.18)
+                  : alpha(theme.palette.text.primary, 0.07),
+              })}
+            >
+              {badge}
+            </Box>
+          )}
+        </ListItemButton>
+      </RailTooltip>
+    </li>
   );
 }
 
@@ -231,7 +233,7 @@ export function ModuleNavSections({
         const open = collapsed || Boolean(needle) || !closed.has(category);
         const containsActive = modules.some((module) => module.key === activeModuleKey);
         const list = (
-          <List dense disablePadding role="group" aria-label={categoryLabel}>
+          <List dense disablePadding aria-label={categoryLabel}>
             {modules.map((module) => {
               const Icon = moduleIcon(module.key);
               return (
@@ -296,7 +298,7 @@ export function ModuleNavSections({
               )}
               <Typography
                 component="span"
-                sx={{ fontSize: '0.6875rem', fontWeight: 600, color: 'text.disabled' }}
+                sx={{ fontSize: '0.6875rem', fontWeight: 600, color: 'text.secondary' }}
               >
                 {modules.length}
               </Typography>

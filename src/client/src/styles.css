@@ -97,3 +97,19 @@ html[data-telegram-operator='true'] #root {
     font-size: 0.67rem;
   }
 }
+
+@media (max-width: 599px) {
+  .MuiTablePagination-root .MuiTablePagination-toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    column-gap: 6px;
+    padding: 4px 8px;
+  }
+  .MuiTablePagination-toolbar .MuiTablePagination-spacer {
+    display: none;
+  }
+  .MuiTablePagination-toolbar .MuiTablePagination-actions,
+  .MuiTablePagination-toolbar .MuiTablePagination-input {
+    margin: 0;
+  }
+}

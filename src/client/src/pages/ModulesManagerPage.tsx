@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, useNavigationType } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -207,12 +207,39 @@ export default function ModulesManagerPage(): React.ReactElement {
   const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(() => new Set());
 
   // Toolbar state: live search, status segment, category chip, sort, view.
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
-  const [sortOrder, setSortOrder] = useState<SortOrder>('registry');
+  const [params, setParams] = useSearchParams();
+  const search = params.get('q') ?? '';
+  const rawStatus = params.get('status');
+  const statusFilter: StatusFilter =
+    rawStatus === 'enabled' || rawStatus === 'disabled' ? rawStatus : 'all';
+  const categoryFilter = params.get('category');
+  const sortOrder: SortOrder = params.get('sort') === 'name' ? 'name' : 'registry';
+  function changeFilter(key: string, value: string | null) {
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (value) next.set(key, value);
+        else next.delete(key);
+        return next;
+      },
+      { replace: true },
+    );
+  }
+  const setSearch = (value: string) => changeFilter('q', value);
+  const setStatusFilter = (value: StatusFilter) =>
+    changeFilter('status', value === 'all' ? null : value);
+  const setCategoryFilter = (value: string | null) => changeFilter('category', value);
+  const setSortOrder = (value: SortOrder) =>
+    changeFilter('sort', value === 'registry' ? null : value);
   const [view, setView] = useState<ViewMode>('grid');
   const searchRef = useRef<HTMLInputElement>(null);
+  const initialFocus = useRef(useNavigationType() === 'POP' && Boolean(search));
+  useEffect(() => {
+    if (initialFocus.current && searchRef.current) {
+      searchRef.current.focus();
+      initialFocus.current = false;
+    }
+  }, [states]);
   const [closedSections, setClosedSections] = useState<ReadonlySet<string>>(
     () => new Set(featureSections),
   );
@@ -368,9 +395,14 @@ export default function ModulesManagerPage(): React.ReactElement {
 
   /** Clears search, status, and category filters in one action. */
   function resetFilters(): void {
-    setSearch('');
-    setStatusFilter('all');
-    setCategoryFilter(null);
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        for (const key of ['q', 'category', 'status']) next.delete(key);
+        return next;
+      },
+      { replace: true },
+    );
   }
 
   const formAction = (

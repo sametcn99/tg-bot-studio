@@ -1,3 +1,4 @@
+import { operationId } from '../utils/operationId';
 import React, { useEffect, useState } from 'react';
 import {
   Box,
@@ -77,7 +78,10 @@ export default function VisualMiniAppConfigBuilder({
     onChange({ ...config, fields: next });
   };
   const addField = () => {
-    updateFields([...fields, { label: t('visual.fieldLabel'), type: 'text', required: true }]);
+    updateFields([
+      ...fields,
+      { id: operationId(), label: t('visual.fieldLabel'), type: 'text', required: true },
+    ]);
   };
   const removeField = (idx: number) => {
     updateFields(fields.filter((_, i) => i !== idx));
@@ -262,7 +266,7 @@ export default function VisualMiniAppConfigBuilder({
               </Typography>
               {fields.map((f, idx) => (
                 <Paper
-                  key={idx}
+                  key={String(f.id ?? idx)}
                   variant="outlined"
                   sx={{ p: 1.5, borderRadius: 2, bgcolor: 'background.default' }}
                 >

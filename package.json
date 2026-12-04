@@ -1,6 +1,6 @@
 {
   "name": "tg-bot-studio",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Enterprise Telegram Bot & Mini App Management Studio",
   "private": true,
   "type": "commonjs",

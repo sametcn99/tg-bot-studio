@@ -13,6 +13,7 @@ import type { TmaAppConfig } from '../App';
  * @property {string[]} [options] - Choices for select fields.
  */
 interface FormField {
+  id: string;
   label: string;
   type: 'text' | 'phone' | 'file' | 'select';
   required?: boolean;
@@ -40,7 +41,7 @@ export default function Forms({ config }: { config: TmaAppConfig }): React.React
    */
   async function submit(): Promise<void> {
     for (const field of fields) {
-      if (field.required && !answers[field.label]) {
+      if (field.required && !answers[field.id]?.trim()) {
         setStatus(t('forms.fieldRequired', '"{field}" is required.', { field: field.label }));
         return;
       }
@@ -48,9 +49,17 @@ export default function Forms({ config }: { config: TmaAppConfig }): React.React
     setBusy(true);
     setStatus(null);
     try {
+      // Keep the historical label-keyed payload for forms with distinct
+      // labels; duplicate labels require field IDs to preserve every answer.
+      const labelsAreUnique = new Set(fields.map((field) => field.label)).size === fields.length;
       await tmaFetch(`/api/tma/${config.slug}/form-submit`, {
         method: 'POST',
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify({
+          answers: Object.fromEntries(
+            fields.map((f) => [labelsAreUnique ? f.label : f.id, answers[f.id] ?? '']),
+          ),
+          fields: fields.map((f) => ({ id: f.id, label: f.label, value: answers[f.id] ?? '' })),
+        }),
       });
       haptic('medium');
       setAnswers({});
@@ -66,16 +75,18 @@ export default function Forms({ config }: { config: TmaAppConfig }): React.React
     <>
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {fields.map((field) => (
-          <div key={field.label} className="field">
-            <label>
+          <div key={field.id} className="field">
+            <label htmlFor={field.id}>
               {field.label}
               {field.required ? ' *' : ''}
             </label>
             {field.type === 'select' ? (
               <select
-                value={answers[field.label] ?? ''}
+                id={field.id}
+                required={field.required}
+                value={answers[field.id] ?? ''}
                 onChange={(event) =>
-                  setAnswers((current) => ({ ...current, [field.label]: event.target.value }))
+                  setAnswers((current) => ({ ...current, [field.id]: event.target.value }))
                 }
               >
                 <option value="">{t('forms.selectOption', 'Select an option')}</option>
@@ -87,15 +98,17 @@ export default function Forms({ config }: { config: TmaAppConfig }): React.React
               </select>
             ) : (
               <input
+                id={field.id}
+                required={field.required}
                 type={field.type === 'phone' ? 'tel' : 'text'}
                 placeholder={
                   field.type === 'file'
                     ? t('forms.filePlaceholder', 'Paste a file link (https://...)')
                     : undefined
                 }
-                value={answers[field.label] ?? ''}
+                value={answers[field.id] ?? ''}
                 onChange={(event) =>
-                  setAnswers((current) => ({ ...current, [field.label]: event.target.value }))
+                  setAnswers((current) => ({ ...current, [field.id]: event.target.value }))
                 }
               />
             )}

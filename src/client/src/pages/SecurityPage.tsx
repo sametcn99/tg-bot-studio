@@ -185,7 +185,19 @@ export default function SecurityPage(): React.ReactElement {
               <TableBody>
                 {sessions.map((session) => (
                   <TableRow key={session.id}>
-                    <TableCell>{session.browser}</TableCell>
+                    <TableCell>
+                      {session.browser}
+                      {!session.is_revoked && (
+                        <Button
+                          sx={{ display: { xs: 'block', sm: 'none' } }}
+                          size="small"
+                          color="error"
+                          onClick={() => revoke(session.id)}
+                        >
+                          {t('security.revoke')}
+                        </Button>
+                      )}
+                    </TableCell>
                     <TableCell>{session.os}</TableCell>
                     <TableCell>{session.device_type}</TableCell>
                     <TableCell>{session.ip}</TableCell>
@@ -199,7 +211,12 @@ export default function SecurityPage(): React.ReactElement {
                     </TableCell>
                     <TableCell>
                       {!session.is_revoked && (
-                        <Button size="small" color="error" onClick={() => revoke(session.id)}>
+                        <Button
+                          sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
+                          size="small"
+                          color="error"
+                          onClick={() => revoke(session.id)}
+                        >
                           {t('security.revoke')}
                         </Button>
                       )}

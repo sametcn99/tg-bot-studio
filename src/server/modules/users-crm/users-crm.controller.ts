@@ -38,10 +38,14 @@ export class UsersCrmController {
     @Query('tag') tag?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
+    @Query('sort') sort?: string,
+    @Query('direction') direction?: string,
   ) {
     return this.crmService.listPage(botId, {
       search,
       tag,
+      sort,
+      direction,
       page: Number(page) || 1,
       pageSize: Number(pageSize) || 50,
     });

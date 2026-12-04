@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useApi } from '../../hooks/useApi';
+import React, { useState } from 'react';
 import {
   Alert,
   Box,
@@ -97,9 +98,6 @@ export default function WebhooksPage({
   const { showSuccess, showError } = useSnackbar();
   const { connections, loading: connectionsLoading } = useConnections();
   const [tab, setTab] = useState(0);
-  const [endpoints, setEndpoints] = useState<WebhookEndpoint[]>([]);
-  const [inbound, setInbound] = useState<InboundHook[]>([]);
-  const [log, setLog] = useState<DeliveryLog[]>([]);
   const [error, setError] = useState<string | null>(null);
   const { openDocs } = useModuleDocs();
 
@@ -126,22 +124,18 @@ export default function WebhooksPage({
     setOutForm({ ...outForm, events: updated.join(', ') });
   }
 
-  const reload = useCallback((): void => {
-    apiFetch<WebhookEndpoint[]>(`/api/bots/${botId}/webhooks/endpoints`)
-      .then(setEndpoints)
-      .catch(() => undefined);
-    apiFetch<InboundHook[]>(`/api/bots/${botId}/webhooks/inbound`)
-      .then(setInbound)
-      .catch(() => undefined);
-    apiFetch<DeliveryLog[]>(`/api/bots/${botId}/webhooks/log`)
-      .then(setLog)
-      .catch(() => undefined);
-  }, [botId]);
-
-  useEffect(() => {
-    reload();
-  }, [reload]);
-
+  const deliveries = useApi<DeliveryLog[]>(`/api/bots/${botId}/webhooks/log`, [botId]);
+  const log = deliveries.data ?? [];
+  const incoming = useApi<InboundHook[]>(`/api/bots/${botId}/webhooks/inbound`, [botId]);
+  const inbound = incoming.data ?? [];
+  const outgoing = useApi<WebhookEndpoint[]>(`/api/bots/${botId}/webhooks/endpoints`, [botId]);
+  const endpoints = outgoing.data ?? [];
+  const queryState = [outgoing, incoming, deliveries][tab];
+  const reload = () => {
+    outgoing.reload();
+    incoming.reload();
+    deliveries.reload();
+  };
   /**
    * Creates an outgoing endpoint.
    * @returns {void}
@@ -238,7 +232,16 @@ export default function WebhooksPage({
         <Tab label={t('webhooks.tabDeliveryLog')} />
       </Tabs>
 
-      {tab === 0 && (
+      {queryState.error && (
+        <Alert
+          severity="error"
+          action={<Button onClick={queryState.reload}>{t('actions.refresh')}</Button>}
+        >
+          {t('ux.listFailed')}
+        </Alert>
+      )}
+      {queryState.loading && <Typography role="status">{t('common.loading')}</Typography>}
+      {tab === 0 && !queryState.error && !queryState.loading && (
         <Stack spacing={2}>
           <Card>
             <CardContent>
@@ -367,7 +370,7 @@ export default function WebhooksPage({
         </Stack>
       )}
 
-      {tab === 1 && (
+      {tab === 1 && !queryState.error && !queryState.loading && (
         <Stack spacing={2}>
           {!connectionsLoading && connections.length === 0 && <NoConnectionsNotice />}
           <Card>
@@ -473,7 +476,7 @@ export default function WebhooksPage({
         </Stack>
       )}
 
-      {tab === 2 && (
+      {tab === 2 && !queryState.error && !queryState.loading && (
         <Card sx={{ p: 1 }}>
           <DataTable<DeliveryLog & { id: number }>
             rows={log.map((entry, index) => ({ ...entry, id: index }))}

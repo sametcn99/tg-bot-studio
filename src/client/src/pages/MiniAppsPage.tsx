@@ -34,7 +34,7 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import PublishIcon from '@mui/icons-material/Publish';
 import { useTranslation } from 'react-i18next';
-import { apiFetch } from '../services/api';
+import { ApiError, apiFetch } from '../services/api';
 import PageHeader from '../components/PageHeader';
 import PhonePreview from '../components/PhonePreview';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -56,6 +56,7 @@ import { useModuleDocs } from '../context/ModuleDocsContext';
  * @property {Record<string, unknown>} config - Parsed configuration.
  */
 interface MiniApp {
+  configJson: string | null;
   id: string;
   name: string;
   slug: string;
@@ -107,6 +108,9 @@ function MiniAppsEditor({ botId }: { botId: string }) {
   );
 
   const [drafts, setDrafts] = useState<Record<string, Record<string, unknown>>>({});
+  const baseConfig = React.useRef<Record<string, string | null>>({});
+  const [conflict, setConflict] = useState<MiniApp | null>(null);
+  const [listState, setListState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [savingConfig, setSavingConfig] = useState(false);
   const [published, setPublished] = useState<{ id: string; url: string } | null>(null);
   const draft = selected ? drafts[selected.id] : undefined;
@@ -118,7 +122,10 @@ function MiniAppsEditor({ botId }: { botId: string }) {
     try {
       const updated = await apiFetch<MiniApp>(`/api/bots/${botId}/mini-apps/${selected.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ config: draft }),
+        body: JSON.stringify({
+          config: draft,
+          expectedConfigJson: baseConfig.current[selected.id],
+        }),
       });
       setApps((list) => list.map((app) => (app.id === updated.id ? updated : app)));
       setSelected((current) => (current?.id === updated.id ? updated : current));
@@ -128,10 +135,15 @@ function MiniAppsEditor({ botId }: { botId: string }) {
         delete next[updated.id];
         return next;
       });
+      baseConfig.current[updated.id] = updated.configJson;
       setPreviewNonce((n) => n + 1);
       setError(null);
     } catch (err) {
       setError(localizedErrorMessage(err));
+      if (err instanceof ApiError && err.code === 'FORM_CHANGED') {
+        const latest = await apiFetch<MiniApp[]>(`/api/bots/${botId}/mini-apps`).catch(() => []);
+        setConflict(latest.find((row) => row.id === selected.id) ?? null);
+      }
     } finally {
       setSavingConfig(false);
     }
@@ -141,13 +153,14 @@ function MiniAppsEditor({ botId }: { botId: string }) {
     (preferredId?: string): void => {
       apiFetch<MiniApp[]>(`/api/bots/${botId}/mini-apps`)
         .then((list) => {
+          setListState('ready');
           setApps(list);
           setSelected(
             (current) =>
               list.find((app) => app.id === (preferredId ?? current?.id)) ?? list[0] ?? null,
           );
         })
-        .catch((err: Error) => setError(localizedErrorMessage(err)));
+        .catch(() => setListState('error'));
     },
     [botId],
   );
@@ -233,147 +246,193 @@ function MiniAppsEditor({ botId }: { botId: string }) {
         </Alert>
       )}
 
-      <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 7 }}>
-          {apps.length === 0 ? (
-            <Card>
-              <EmptyState message={t('miniApps.empty')} />
-            </Card>
-          ) : (
-            <Stack spacing={2}>
-              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
-                {apps.map((app) => (
-                  <Chip
-                    key={app.id}
-                    component="button"
-                    type="button"
-                    label={app.name}
-                    variant={selected?.id === app.id ? 'filled' : 'outlined'}
-                    color="primary"
-                    aria-pressed={selected?.id === app.id}
-                    onClick={() => setSelected(app)}
-                  />
-                ))}
-              </Stack>
+      {conflict && (
+        <Dialog open onClose={() => setConflict(null)} aria-labelledby="form-changed-title">
+          <DialogTitle id="form-changed-title">{t('errors.FORM_CHANGED')}</DialogTitle>
+          <DialogActions>
+            <Button
+              onClick={() => {
+                setDrafts((old) => {
+                  const next = { ...old };
+                  delete next[conflict.id];
+                  return next;
+                });
+                setSelected(conflict);
+                setPreviewNonce((nonce) => nonce + 1);
+                setApps((list) => list.map((a) => (a.id === conflict.id ? conflict : a)));
+                setConflict(null);
+                setError(null);
+              }}
+            >
+              {t('ux.useLatest')}
+            </Button>
+            <Button
+              onClick={() => {
+                baseConfig.current[conflict.id] = conflict.configJson;
+                setConflict(null);
+                setError(null);
+              }}
+            >
+              {t('ux.keepDraft')}
+            </Button>
+          </DialogActions>
+        </Dialog>
+      )}
+      {listState === 'error' && (
+        <Alert
+          severity="error"
+          action={<Button onClick={() => reload()}>{t('actions.refresh')}</Button>}
+        >
+          {t('ux.listFailed')}
+        </Alert>
+      )}
+      {listState === 'loading' && <Typography role="status">{t('common.loading')}</Typography>}
+      {listState === 'ready' && (
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12, md: 7 }}>
+            {apps.length === 0 ? (
+              <Card>
+                <EmptyState message={t('miniApps.empty')} />
+              </Card>
+            ) : (
+              <Stack spacing={2}>
+                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
+                  {apps.map((app) => (
+                    <Chip
+                      key={app.id}
+                      component="button"
+                      type="button"
+                      label={app.name.trim() || app.slug}
+                      variant={selected?.id === app.id ? 'filled' : 'outlined'}
+                      color="primary"
+                      aria-pressed={selected?.id === app.id}
+                      onClick={() => setSelected(app)}
+                    />
+                  ))}
+                </Stack>
 
-              {selected && (
-                <Card key={selected.id}>
-                  <CardContent>
-                    <Stack spacing={2}>
-                      <Stack
-                        direction="row"
-                        sx={{
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <Typography variant="subtitle2">{selected.title}</Typography>
+                {selected && (
+                  <Card key={selected.id}>
+                    <CardContent>
+                      <Stack spacing={2}>
                         <Stack
                           direction="row"
-                          spacing={1}
                           sx={{
+                            justifyContent: 'space-between',
                             alignItems: 'center',
                           }}
                         >
-                          <Typography
-                            variant="caption"
+                          <Typography variant="subtitle2">{selected.title}</Typography>
+                          <Stack
+                            direction="row"
+                            spacing={1}
                             sx={{
-                              color: 'text.secondary',
+                              alignItems: 'center',
                             }}
                           >
-                            /tma/{selected.slug}
-                          </Typography>
-                          <Switch
-                            size="small"
-                            slotProps={{ input: { 'aria-label': t('status.active') } }}
-                            checked={selected.isActive === 1}
-                            onChange={(event) => save({ isActive: event.target.checked ? 1 : 0 })}
-                          />
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                color: 'text.secondary',
+                              }}
+                            >
+                              /tma/{selected.slug}
+                            </Typography>
+                            <Switch
+                              size="small"
+                              slotProps={{ input: { 'aria-label': t('status.active') } }}
+                              checked={selected.isActive === 1}
+                              onChange={(event) => save({ isActive: event.target.checked ? 1 : 0 })}
+                            />
+                          </Stack>
                         </Stack>
+
+                        <TextField
+                          key={'name/' + selected.name}
+                          label={t('common.name')}
+                          size="small"
+                          defaultValue={selected.name.trim() || selected.slug}
+                          onBlur={(event) => save({ name: event.target.value })}
+                        />
+                        <TextField
+                          key={'title/' + selected.title}
+                          label={t('common.title')}
+                          size="small"
+                          defaultValue={selected.title}
+                          onBlur={(event) => save({ title: event.target.value })}
+                        />
+                        <VisualMiniAppConfigBuilder
+                          templateType={selected.templateType}
+                          config={draft ?? selected.config}
+                          onChange={(config) => {
+                            if (!draft) baseConfig.current[selected.id] = selected.configJson;
+                            setDrafts((current) => ({ ...current, [selected.id]: config }));
+                          }}
+                        />
+                        {draft && (
+                          <Button variant="contained" disabled={savingConfig} onClick={saveConfig}>
+                            {t('actions.save')}
+                          </Button>
+                        )}
+                        {published?.id === selected.id && (
+                          <Alert severity="success">
+                            <a href={published.url} target="_blank" rel="noreferrer">
+                              {t('guide.openApp')}
+                            </a>
+                          </Alert>
+                        )}
+                        <ThemeEditor theme={selected.theme} onChange={(theme) => save({ theme })} />
+                        <TextField
+                          label={t('miniApps.publicBaseUrl')}
+                          size="small"
+                          value={publicBaseUrl}
+                          onChange={(event) => setPublicBaseUrl(event.target.value)}
+                          helperText={t('miniApps.publishHint')}
+                        />
+                        <Stack direction="row" spacing={1}>
+                          <Button
+                            variant="contained"
+                            startIcon={<PublishIcon />}
+                            disabled={Boolean(draft) || savingConfig}
+                            onClick={publish}
+                          >
+                            {t('guide.menuPublish')}
+                          </Button>
+                          <Button
+                            color="error"
+                            startIcon={<DeleteIcon />}
+                            onClick={() => setDeleteOpen(true)}
+                          >
+                            {t('actions.delete')}
+                          </Button>
+                        </Stack>
+
+                        <AppDataViewer botId={botId ?? ''} app={selected} />
                       </Stack>
+                    </CardContent>
+                  </Card>
+                )}
+              </Stack>
+            )}
+          </Grid>
 
-                      <TextField
-                        label={t('common.name')}
-                        size="small"
-                        defaultValue={selected.name}
-                        onBlur={(event) => save({ name: event.target.value })}
-                      />
-                      <TextField
-                        label={t('common.title')}
-                        size="small"
-                        defaultValue={selected.title}
-                        onBlur={(event) => save({ title: event.target.value })}
-                      />
-                      <VisualMiniAppConfigBuilder
-                        templateType={selected.templateType}
-                        config={draft ?? selected.config}
-                        onChange={(config) =>
-                          setDrafts((current) => ({ ...current, [selected.id]: config }))
-                        }
-                      />
-                      {draft && (
-                        <Button variant="contained" disabled={savingConfig} onClick={saveConfig}>
-                          {t('actions.save')}
-                        </Button>
-                      )}
-                      {published?.id === selected.id && (
-                        <Alert severity="success">
-                          <a href={published.url} target="_blank" rel="noreferrer">
-                            {t('guide.openApp')}
-                          </a>
-                        </Alert>
-                      )}
-                      <ThemeEditor theme={selected.theme} onChange={(theme) => save({ theme })} />
-                      <TextField
-                        label={t('miniApps.publicBaseUrl')}
-                        size="small"
-                        value={publicBaseUrl}
-                        onChange={(event) => setPublicBaseUrl(event.target.value)}
-                        helperText={t('miniApps.publishHint')}
-                      />
-                      <Stack direction="row" spacing={1}>
-                        <Button
-                          variant="contained"
-                          startIcon={<PublishIcon />}
-                          disabled={Boolean(draft) || savingConfig}
-                          onClick={publish}
-                        >
-                          {t('guide.menuPublish')}
-                        </Button>
-                        <Button
-                          color="error"
-                          startIcon={<DeleteIcon />}
-                          onClick={() => setDeleteOpen(true)}
-                        >
-                          {t('actions.delete')}
-                        </Button>
-                      </Stack>
-
-                      <AppDataViewer botId={botId ?? ''} app={selected} />
-                    </Stack>
-                  </CardContent>
-                </Card>
-              )}
-            </Stack>
-          )}
+          <Grid size={{ xs: 12, md: 5 }}>
+            <Card>
+              <CardContent sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+                <PhonePreview
+                  key={previewNonce}
+                  url={
+                    selected
+                      ? `${publicBaseUrl}/tma/${selected.slug}/?preview=${previewNonce}&lang=${encodeURIComponent(i18n.language)}`
+                      : ''
+                  }
+                  label={t(draft ? 'ux.savedPreview' : 'miniApps.preview')}
+                />
+              </CardContent>
+            </Card>
+          </Grid>
         </Grid>
-
-        <Grid size={{ xs: 12, md: 5 }}>
-          <Card>
-            <CardContent sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
-              <PhonePreview
-                key={previewNonce}
-                url={
-                  selected
-                    ? `${publicBaseUrl}/tma/${selected.slug}/?preview=${previewNonce}&lang=${encodeURIComponent(i18n.language)}`
-                    : ''
-                }
-                label={t(draft ? 'ux.savedPreview' : 'miniApps.preview')}
-              />
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
+      )}
 
       {unsavedGuard}
       <CreateMiniAppDialog
@@ -504,7 +563,12 @@ function AppDataViewer({ botId, app }: { botId: string; app: MiniApp }): React.R
       .catch(() => setRows([]));
   }, [botId, app.id, tab]);
 
-  const columns = rows.length > 0 ? Object.keys(rows[0]).slice(0, 5) : [];
+  const columns =
+    rows.length > 0
+      ? Object.keys(rows[0])
+          .filter((key) => key !== 'fields')
+          .slice(0, 5)
+      : [];
 
   return (
     <Box sx={{ pt: 1 }}>
@@ -540,6 +604,16 @@ function AppDataViewer({ botId, app }: { botId: string; app: MiniApp }): React.R
               {rows.slice(0, 25).map((row, index) => (
                 <TableRow key={index}>
                   {columns.map((column) => {
+                    if (column === 'answers' && Array.isArray(row.fields))
+                      return (
+                        <TableCell key={column}>
+                          {row.fields.map((field, index) => (
+                            <Typography variant="body2" key={index}>
+                              {String(field?.label ?? '')} · {String(field?.value ?? '')}
+                            </Typography>
+                          ))}
+                        </TableCell>
+                      );
                     const value = row[column];
                     const text =
                       typeof value === 'object' ? JSON.stringify(value) : String(value ?? '');
@@ -649,6 +723,8 @@ function CreateMiniAppDialog({
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField
             label={t('common.name')}
+            error={Boolean(name && !name.trim())}
+            helperText={name && !name.trim() ? t('errors.APP_NAME_REQUIRED') : undefined}
             value={name}
             onChange={(event) => setName(event.target.value)}
             fullWidth
@@ -698,7 +774,9 @@ function CreateMiniAppDialog({
         <Button onClick={onClose}>{t('actions.cancel')}</Button>
         <Button
           variant="contained"
-          disabled={!name || !slug || busy || (templateType === 'profile' && !profileChat)}
+          disabled={
+            !name.trim() || !slug.trim() || busy || (templateType === 'profile' && !profileChat)
+          }
           onClick={create}
         >
           {t('actions.create')}
