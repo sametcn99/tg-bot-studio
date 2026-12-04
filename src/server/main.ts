@@ -70,7 +70,7 @@ async function bootstrap(): Promise<void> {
           'script-src': ["'self'", 'https://telegram.org', 'https://static.cloudflareinsights.com'],
           'style-src': ["'self'", "'unsafe-inline'"],
           'img-src': ["'self'", 'data:', 'blob:', 'https:'],
-          'media-src': ["'self'", 'blob:', 'https:'],
+          'media-src': ["'self'", 'data:', 'blob:', 'https:'],
           'connect-src': ["'self'", 'https:', 'https://cloudflareinsights.com'],
           'font-src': ["'self'", 'data:'],
           'frame-src': ["'self'", 'https:'],

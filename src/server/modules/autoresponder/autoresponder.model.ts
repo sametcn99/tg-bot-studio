@@ -57,6 +57,13 @@ export class AutoresponderModel {
     });
   }
 
+  async getAlbumFile(botId: string, id: string, position: number) {
+    return this.prisma.autoresponderAlbumFile.findFirst({
+      where: { autoresponderId: id, position, autoresponder: { botId } },
+      select: { fileName: true, data: true },
+    });
+  }
+
   /**
    * Fetches binary media data for an autoresponder on demand.
    */

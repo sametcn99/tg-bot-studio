@@ -144,9 +144,8 @@ export default function ModuleHelpDialog({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#fff',
-            background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)',
-            boxShadow: `0 6px 16px ${alpha(theme.palette.primary.main, 0.35)}`,
+            color: 'primary.contrastText',
+            bgcolor: 'primary.main',
             flexShrink: 0,
           }}
         >

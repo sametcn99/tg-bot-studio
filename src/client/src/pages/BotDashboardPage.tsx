@@ -28,7 +28,6 @@ import {
   Tooltip,
   Typography,
   alpha,
-  useTheme,
 } from '@mui/material';
 import HealthAndSafetyIcon from '@mui/icons-material/HealthAndSafety';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
@@ -98,7 +97,6 @@ const TIMEZONE_OPTIONS = [
  */
 export default function BotDashboardPage(): React.ReactElement {
   const { t } = useTranslation();
-  const theme = useTheme();
   const { botId } = useParams<{ botId: string }>();
   const navigate = useNavigate();
   const localizedModules = useLocalizedModules();
@@ -476,15 +474,6 @@ export default function BotDashboardPage(): React.ReactElement {
           p: { xs: 2.5, md: 3 },
           mb: 3,
           borderRadius: 3,
-          background:
-            theme.palette.mode === 'dark'
-              ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(17, 23, 38, 0.98) 100%)'
-              : 'linear-gradient(135deg, rgba(37, 99, 235, 0.04) 0%, #ffffff 100%)',
-          border: `1px solid ${theme.palette.divider}`,
-          boxShadow:
-            theme.palette.mode === 'dark'
-              ? '0 4px 20px -2px rgba(0, 0, 0, 0.5)'
-              : '0 4px 20px -2px rgba(15, 23, 42, 0.06)',
         }}
       >
         <Stack
@@ -503,11 +492,11 @@ export default function BotDashboardPage(): React.ReactElement {
                   width: { xs: 56, sm: 64 },
                   height: { xs: 56, sm: 64 },
                   borderRadius: 2.5,
-                  background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                  boxShadow: '0 8px 16px -4px rgba(37, 99, 235, 0.35)',
+                  bgcolor: 'primary.main',
+                  color: 'primary.contrastText',
                 }}
               >
-                <SmartToyIcon sx={{ fontSize: { xs: 32, sm: 38 }, color: '#fff' }} />
+                <SmartToyIcon sx={{ fontSize: { xs: 32, sm: 38 } }} />
               </Avatar>
               <Box
                 sx={{
@@ -1217,11 +1206,6 @@ export default function BotDashboardPage(): React.ReactElement {
               sx={{
                 p: 2.5,
                 borderRadius: 3,
-                background:
-                  theme.palette.mode === 'dark'
-                    ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(17, 23, 38, 0.9) 100%)'
-                    : 'linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, #ffffff 100%)',
-                border: `1px solid ${theme.palette.divider}`,
               }}
             >
               <Stack spacing={2}>
@@ -1231,7 +1215,7 @@ export default function BotDashboardPage(): React.ReactElement {
                       p: 1,
                       borderRadius: 2,
                       bgcolor: 'primary.main',
-                      color: '#fff',
+                      color: 'primary.contrastText',
                       display: 'flex',
                     }}
                   >

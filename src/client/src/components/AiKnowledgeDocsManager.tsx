@@ -404,7 +404,7 @@ export default function AiKnowledgeDocsManager({ botId }: { botId: string }): Re
                 mb: 1.5,
               }}
             >
-              <AutoAwesomeIcon color="secondary" fontSize="small" />
+              <AutoAwesomeIcon color="action" fontSize="small" />
               <Typography
                 variant="subtitle2"
                 sx={{

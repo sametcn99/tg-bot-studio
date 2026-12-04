@@ -239,6 +239,10 @@ export class AutoresponderService {
     return this.autoresponderModel.getAlbumFiles(botId, id);
   }
 
+  async getAlbumFile(botId: string, id: string, position: number) {
+    return this.autoresponderModel.getAlbumFile(botId, id, position);
+  }
+
   /**
    * Fetches raw media bytes or URL for a rule.
    */

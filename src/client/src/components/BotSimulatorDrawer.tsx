@@ -269,7 +269,9 @@ export default function BotSimulatorDrawer(): React.ReactElement {
               alignItems: 'center',
             }}
           >
-            <Avatar sx={{ bgcolor: 'primary.main', width: 36, height: 36 }}>
+            <Avatar
+              sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', width: 36, height: 36 }}
+            >
               <SmartToyIcon fontSize="small" />
             </Avatar>
             <Box>

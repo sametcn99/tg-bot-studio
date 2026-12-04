@@ -147,7 +147,7 @@ export function RailTooltip({
 }
 
 /**
- * Gradient brand tile used in the sidebar header and the compact top bar.
+ * Brand tile used in the sidebar header and the compact top bar.
  * @param {object} props - Component props.
  * @param {number} [props.size=36] - Tile size in pixels.
  * @returns {React.ReactElement} The brand mark.
@@ -163,9 +163,8 @@ export function BrandMark({ size = 36 }: { size?: number }): React.ReactElement 
         borderRadius: `${Math.round(size * 0.28)}px`,
         display: 'grid',
         placeItems: 'center',
-        color: '#fff',
-        background: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 55%, #8b5cf6 100%)',
-        boxShadow: `0 6px 16px -6px ${alpha('#4f46e5', 0.7)}, inset 0 1px 0 rgba(255,255,255,0.25)`,
+        color: 'primary.contrastText',
+        bgcolor: 'primary.main',
       }}
     >
       <TelegramIcon sx={{ fontSize: Math.round(size * 0.6) }} />

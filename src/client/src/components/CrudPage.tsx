@@ -36,6 +36,7 @@ import ConfirmDialog from './ConfirmDialog';
 import DataTable, { type Column } from './DataTable';
 import { ConnectionSelect, ConnectionMultiSelect } from './ConnectionSelect';
 import MediaUploadField from './MediaUploadField';
+import { AttachmentPreview, AttachmentPreviewList } from './AttachmentPreview';
 import VisualButtonBuilder from './VisualButtonBuilder';
 import VisualDripStepsBuilder from './VisualDripStepsBuilder';
 import { LoadingState } from './Feedback';
@@ -47,7 +48,16 @@ import TemplatePicker from './TemplatePicker';
 import type { CrudField, ModuleEntry } from '../registry/modules';
 import type { ContentTemplateKind } from '../registry/templates';
 import { localizedErrorMessage } from '../utils/errors';
-import { isDocumentAttachment, isDocumentUrl } from '../utils/mediaAttachment';
+import type { Attachment } from '../utils/mediaAttachment';
+
+function albumAttachments(fileNames: unknown, previewBase?: string): Attachment[] {
+  return Array.isArray(fileNames)
+    ? fileNames.map((fileName, index) => ({
+        fileName: String(fileName),
+        src: previewBase ? `${previewBase}/${index}/preview` : undefined,
+      }))
+    : [];
+}
 
 /**
  * Form fields that support "Create with AI", mapped to the generation kind.
@@ -378,7 +388,7 @@ export default function CrudPage({
             type={column.type}
             mediaMime={String(row.media_mime ?? '')}
             mediaFileName={String(row.media_file_name ?? '')}
-            albumFileNames={Array.isArray(row.albumFileNames) ? row.albumFileNames : []}
+            albumFiles={albumAttachments(row.albumFileNames, `/api${endpoint}/${row.id}/album`)}
           />
         ),
       })),
@@ -462,7 +472,7 @@ export default function CrudPage({
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [resource.columns, orderField, orderedRows, reorderBusy, t],
+    [endpoint, resource.columns, orderField, orderedRows, reorderBusy, t],
   );
 
   return (
@@ -670,6 +680,7 @@ export default function CrudPage({
                   field={field}
                   value={form?.[field.key]}
                   form={form}
+                  albumPreviewBase={editingId ? `/api${endpoint}/${editingId}/album` : undefined}
                   onUploadBusyChange={setUploadBusy}
                   onFormChange={(updates) =>
                     setForm((current) => current && { ...current, ...updates })
@@ -717,26 +728,17 @@ function CellValue({
   type,
   mediaMime,
   mediaFileName,
-  albumFileNames,
+  albumFiles,
 }: {
   value: unknown;
   type?: 'bool' | 'text' | 'number' | 'media';
   mediaMime: string;
   mediaFileName: string;
-  albumFileNames: string[];
+  albumFiles: Attachment[];
 }): React.ReactElement {
   const { t } = useTranslation();
   if (type === 'media') {
-    if (albumFileNames.length) {
-      return (
-        <Chip
-          size="small"
-          label={t('mediaLibrary.albumFiles', { count: albumFileNames.length })}
-          title={albumFileNames.join(', ')}
-          variant="outlined"
-        />
-      );
-    }
+    if (albumFiles.length) return <AttachmentPreviewList files={albumFiles} compact />;
     if (!value) {
       return (
         <Typography variant="body2" color="text.secondary">
@@ -744,31 +746,12 @@ function CellValue({
         </Typography>
       );
     }
-    const str = String(value);
-    if (isDocumentAttachment(mediaMime, mediaFileName) || isDocumentUrl(str)) {
-      const label = mediaFileName || str.split(/[?#]/)[0]?.split('/').pop() || str;
-      return <Chip size="small" label={label} title={label} variant="outlined" />;
-    }
-    const isVideo = /\.(mp4|mov|webm)(\?|$)/i.test(str);
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-        {isVideo ? (
-          <Chip size="small" label="Video" variant="outlined" />
-        ) : (
-          <Box
-            component="img"
-            src={str}
-            alt="media"
-            sx={{
-              width: 34,
-              height: 34,
-              objectFit: 'cover',
-              borderRadius: 1,
-              border: '1px solid',
-              borderColor: 'divider',
-            }}
-          />
-        )}
+      <Box sx={{ minWidth: 144, maxWidth: 256 }}>
+        <AttachmentPreview
+          attachment={{ src: String(value), fileName: mediaFileName, mime: mediaMime }}
+          compact
+        />
       </Box>
     );
   }
@@ -799,6 +782,7 @@ function CrudFormField({
   field,
   value,
   form,
+  albumPreviewBase,
   onFormChange,
   onChange,
   onUploadBusyChange,
@@ -807,6 +791,7 @@ function CrudFormField({
   field: CrudField;
   value: unknown;
   form?: Record<string, unknown> | null;
+  albumPreviewBase?: string;
   onFormChange?: (updates: Record<string, unknown>) => void;
   onChange: (value: unknown) => void;
   onUploadBusyChange: (busy: boolean) => void;
@@ -977,7 +962,14 @@ function CrudFormField({
           help={field.help}
           botId={botId}
           allowDocuments={field.allowDocuments}
-          albumFileNames={Array.isArray(form?.albumFileNames) ? form.albumFileNames : []}
+          albumFiles={
+            Array.isArray(form?.albumFiles)
+              ? (form.albumFiles as Array<{ fileName: string; data: string }>).map((file) => ({
+                  fileName: file.fileName,
+                  src: file.data,
+                }))
+              : albumAttachments(form?.albumFileNames, albumPreviewBase)
+          }
           onAlbumChange={
             field.allowDocuments
               ? (files) =>

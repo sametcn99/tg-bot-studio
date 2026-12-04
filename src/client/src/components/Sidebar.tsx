@@ -179,7 +179,6 @@ export default function Sidebar({
         flexDirection: 'column',
         overflow: 'hidden',
         bgcolor: 'background.paper',
-        backgroundImage: `linear-gradient(180deg, ${alpha(theme.palette.primary.main, dark ? 0.07 : 0.04)} 0%, transparent 240px)`,
       }}
     >
       {/* Brand */}
@@ -330,33 +329,21 @@ export default function Sidebar({
                   onNavigate?.();
                 }}
                 aria-label={t('simulator.title')}
-                sx={(th) => ({
+                sx={{
                   width: 42,
                   height: 42,
                   mx: 'auto',
                   display: 'flex',
-                  borderRadius: '10px',
-                  color: '#fff',
-                  background:
-                    th.palette.mode === 'dark'
-                      ? 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)'
-                      : 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)',
-                  boxShadow: `0 2px 8px ${alpha(th.palette.primary.main, 0.3)}`,
-                  '&:hover': {
-                    background:
-                      th.palette.mode === 'dark'
-                        ? 'linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%)'
-                        : 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
-                    boxShadow: `0 4px 12px ${alpha(th.palette.primary.main, 0.45)}`,
-                  },
+                  color: 'primary.contrastText',
+                  bgcolor: 'primary.main',
+                  '&:hover': { bgcolor: 'primary.dark' },
                   '&.Mui-disabled': {
                     background: 'none',
                     color: 'text.disabled',
                     border: '1px solid',
                     borderColor: 'divider',
-                    boxShadow: 'none',
                   },
-                })}
+                }}
               >
                 <SmartToyIcon sx={{ fontSize: 20 }} />
               </IconButton>
@@ -377,40 +364,14 @@ export default function Sidebar({
                   openSimulator();
                   onNavigate?.();
                 }}
-                sx={(th) => ({
+                sx={{
                   minHeight: 40,
                   py: 1,
                   px: 1.75,
-                  borderRadius: '10px',
-                  textTransform: 'none',
-                  fontWeight: 600,
                   fontSize: '0.8125rem',
                   justifyContent: 'flex-start',
                   gap: 1,
-                  background:
-                    th.palette.mode === 'dark'
-                      ? 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)'
-                      : 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)',
-                  boxShadow: `0 2px 10px ${alpha(th.palette.primary.main, 0.28)}`,
-                  transition: th.transitions.create(['background', 'box-shadow', 'transform'], {
-                    duration: th.transitions.duration.shortest,
-                  }),
-                  '&:hover': {
-                    background:
-                      th.palette.mode === 'dark'
-                        ? 'linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%)'
-                        : 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
-                    boxShadow: `0 4px 14px ${alpha(th.palette.primary.main, 0.42)}`,
-                  },
-                  '&:active': {
-                    transform: 'scale(0.98)',
-                  },
-                  '&.Mui-disabled': {
-                    background: alpha(th.palette.text.primary, 0.05),
-                    color: 'text.disabled',
-                    boxShadow: 'none',
-                  },
-                })}
+                }}
               >
                 <Box
                   component="span"

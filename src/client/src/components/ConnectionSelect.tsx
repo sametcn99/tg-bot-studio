@@ -56,9 +56,17 @@ export function NoConnectionsNotice({
   return (
     <Alert
       severity="info"
-      sx={compact ? undefined : { mb: 2 }}
+      sx={
+        compact
+          ? {
+              display: 'grid',
+              gridTemplateColumns: 'auto minmax(0, 1fr)',
+              '& .MuiAlert-action': { gridColumn: 2, m: 0, p: 0 },
+            }
+          : { mb: 2 }
+      }
       action={
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           {onSync && effectiveBotId && (
             <Button
               color="inherit"

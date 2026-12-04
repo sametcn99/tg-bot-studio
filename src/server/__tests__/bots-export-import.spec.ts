@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { execSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { BotModel } from '../bots/bot.model';
 import { BotsService } from '../bots/bots.service';
 import { PrismaService } from '../database/prisma.service';
+import { AutoresponderController } from '../modules/autoresponder/autoresponder.controller';
 import { AutoresponderModel } from '../modules/autoresponder/autoresponder.model';
 import { AutoresponderService } from '../modules/autoresponder/autoresponder.service';
 import { createFakeBot } from './helpers/fake-bot';
@@ -199,6 +200,34 @@ describe('bot export/import round-trip', () => {
     expect(single.albumFileNames).toEqual([]);
     expect(single.media_file_name).toBe('Tek.pdf');
     expect(await service.getAlbumFiles(target.id, imported.id)).toEqual([]);
+  });
+
+  it('serves saved album images inline and scopes the preview to the owning bot', async () => {
+    const service = new AutoresponderService(new AutoresponderModel(prisma));
+    const controller = new AutoresponderController(service);
+    const rule = await service.create(sourceBotId, {
+      command: '/preview',
+      albumFiles: [
+        { fileName: 'Example.PNG', data: 'iVBORw0KGgo=' },
+        { fileName: 'Example.pdf', data: 'JVBERg==' },
+      ],
+    });
+    const headers = new Map<string, string>();
+    const send = mock((_bytes: Buffer) => undefined);
+    const response = {
+      setHeader: (header: string, value: string) => headers.set(header, value),
+      send,
+    } as never;
+    await controller.getAlbumPreview(sourceBotId, rule.id, 0, response);
+    expect(send).toHaveBeenCalledWith(Buffer.from('iVBORw0KGgo=', 'base64'));
+    expect(headers.get('Content-Type')).toBe('image/png');
+    await expect(controller.getAlbumPreview(sourceBotId, rule.id, 1, response)).rejects.toThrow(
+      'Preview not found',
+    );
+    await expect(controller.getAlbumPreview('another-bot', rule.id, 0, response)).rejects.toThrow(
+      'Preview not found',
+    );
+    await service.remove(sourceBotId, rule.id);
   });
 
   it('masks credential-shaped config values on module reads', async () => {

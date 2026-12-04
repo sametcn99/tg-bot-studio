@@ -11,12 +11,12 @@ import {
   Typography,
 } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFileOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import LinkIcon from '@mui/icons-material/Link';
 import LibraryIcon from '@mui/icons-material/PhotoLibraryOutlined';
 import { useTranslation } from 'react-i18next';
-import { isDocumentAttachment, isDocumentUrl } from '../utils/mediaAttachment';
+import type { Attachment } from '../utils/mediaAttachment';
+import { AttachmentPreview, AttachmentPreviewList } from './AttachmentPreview';
 import MediaPicker from './MediaPicker';
 
 /** Uploaded-media side fields used by CRUD forms that store bytes apart. */
@@ -51,7 +51,7 @@ export default function MediaUploadField({
   allowDocuments = false,
   meta,
   onMetaChange,
-  albumFileNames = [],
+  albumFiles = [],
   onAlbumChange,
   onUploadBusyChange,
 }: {
@@ -63,7 +63,7 @@ export default function MediaUploadField({
   allowDocuments?: boolean;
   meta?: MediaUploadMeta;
   onMetaChange?: (meta: MediaUploadMeta) => void;
-  albumFileNames?: string[];
+  albumFiles?: Attachment[];
   onAlbumChange?: (files: MediaUploadMeta[]) => void;
   onUploadBusyChange?: (busy: boolean) => void;
 }): React.ReactElement {
@@ -78,24 +78,7 @@ export default function MediaUploadField({
   const uploadedData = meta?.data ?? (value.startsWith('data:') ? value : null);
   const urlValue = uploadedData ? '' : value.trim();
   const displaySrc = uploadedData ?? urlValue;
-  const mime = (
-    meta?.mime ??
-    (uploadedData?.startsWith('data:') ? uploadedData.slice(5, uploadedData.indexOf(';')) : '') ??
-    ''
-  ).toLowerCase();
-  const isVideo = mime.startsWith('video/') || /\.(mp4|mov|webm)(\?|$)/i.test(displaySrc);
-  const fileName =
-    meta?.fileName ||
-    (urlValue ? urlValue.split(/[?#]/)[0]?.split('/').pop() || '' : '') ||
-    (uploadedData
-      ? `${isVideo ? 'video' : mime === 'image/gif' ? 'animation' : 'photo'}.${mime.split('/')[1]?.split('+')[0] ?? 'bin'}`
-      : '');
-  const isDocument =
-    allowDocuments &&
-    (uploadedData || meta?.fileName || mime
-      ? isDocumentAttachment(mime, meta?.fileName ?? '')
-      : isDocumentUrl(urlValue));
-  const hasAttachment = Boolean(displaySrc || albumFileNames.length);
+  const hasAttachment = Boolean(displaySrc || albumFiles.length);
 
   async function acceptFiles(selection: FileList | null): Promise<void> {
     if (!selection?.length || reading) return;
@@ -186,53 +169,12 @@ export default function MediaUploadField({
         )}
 
         {uploadError && <Alert severity="error">{uploadError}</Alert>}
-        {albumFileNames.length > 0 && (
-          <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 3, overflowWrap: 'anywhere' }}>
-            {albumFileNames.map((name, index) => (
-              <Typography component="li" variant="body2" key={index}>
-                {name}
-              </Typography>
-            ))}
-          </Stack>
+        {albumFiles.length > 0 && <AttachmentPreviewList files={albumFiles} />}
+        {displaySrc && (
+          <AttachmentPreview
+            attachment={{ src: displaySrc, fileName: meta?.fileName, mime: meta?.mime }}
+          />
         )}
-        {displaySrc ? (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-            <Box
-              sx={{
-                maxHeight: 200,
-                borderRadius: 1.5,
-                overflow: 'hidden',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                bgcolor: 'action.hover',
-              }}
-            >
-              {isDocument ? (
-                <InsertDriveFileIcon color="action" sx={{ m: 2, fontSize: 40 }} />
-              ) : isVideo ? (
-                <Box
-                  component="video"
-                  src={displaySrc}
-                  controls
-                  sx={{ maxHeight: 200, maxWidth: '100%' }}
-                />
-              ) : (
-                <Box
-                  component="img"
-                  src={displaySrc}
-                  alt="Preview"
-                  sx={{ maxHeight: 200, maxWidth: '100%', objectFit: 'contain' }}
-                />
-              )}
-            </Box>
-            {fileName && (
-              <Typography variant="caption" sx={{ color: 'text.secondary' }} noWrap>
-                {fileName}
-              </Typography>
-            )}
-          </Box>
-        ) : null}
 
         <input
           type="file"
