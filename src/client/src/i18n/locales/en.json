@@ -855,6 +855,18 @@
     "invalidTelegramId": "Enter a numeric Telegram id.",
     "blockHelp": "Blocks the user studio-wide for this bot: their private messages are dropped and they cannot pass support flows."
   },
+  "updates": {
+    "title": "Software updates",
+    "version": "Version {{version}}",
+    "available": "Update {{version}} available",
+    "installed": "Installed version",
+    "latest": "Latest release",
+    "checking": "Checking GitHub Releases…",
+    "unavailable": "Could not check GitHub Releases.",
+    "current": "Studio is up to date.",
+    "release": "View release",
+    "check": "Check for updates"
+  },
   "mediaLibrary": {
     "attachmentFile": "Attachment",
     "moreFiles": "Show {{count}} more",

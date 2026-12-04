@@ -45,6 +45,7 @@ import {
 } from './sidebar/shared';
 import { BotSwitcherCard } from './sidebar/BotSwitcherCard';
 import { NavItem, SectionLabel, ModuleNavSections } from './sidebar/ModuleNav';
+import { StudioUpdates } from './sidebar/StudioUpdates';
 
 /**
  * Sidebar props.
@@ -487,6 +488,7 @@ export default function Sidebar({
           />
         </List>
 
+        <StudioUpdates collapsed={collapsed} />
         <Divider sx={{ my: 1 }} />
 
         {collapsed ? (

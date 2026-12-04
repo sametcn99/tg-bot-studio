@@ -855,6 +855,18 @@
     "invalidTelegramId": "Gib eine numerische Telegram-ID ein.",
     "blockHelp": "Sperrt den Benutzer studio-weit für diesen Bot: Private Nachrichten werden verworfen und Support-Abläufe bleiben versperrt."
   },
+  "updates": {
+    "title": "Software-Updates",
+    "version": "Version {{version}}",
+    "available": "Update {{version}} verfügbar",
+    "installed": "Installierte Version",
+    "latest": "Neueste Version",
+    "checking": "GitHub-Releases werden geprüft…",
+    "unavailable": "GitHub-Releases konnten nicht geprüft werden.",
+    "current": "Studio ist auf dem neuesten Stand.",
+    "release": "Release ansehen",
+    "check": "Nach Updates suchen"
+  },
   "mediaLibrary": {
     "attachmentFile": "Anhang",
     "moreFiles": "{{count}} weitere anzeigen",

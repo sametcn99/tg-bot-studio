@@ -855,6 +855,18 @@
     "invalidTelegramId": "Sayısal bir Telegram id girin.",
     "blockHelp": "Kullanıcıyı bu bot için stüdyo genelinde engeller: özel mesajları düşer ve destek akışlarından geçemez."
   },
+  "updates": {
+    "title": "Yazılım güncellemeleri",
+    "version": "Sürüm {{version}}",
+    "available": "{{version}} güncellemesi hazır",
+    "installed": "Kurulu sürüm",
+    "latest": "Son yayımlanan sürüm",
+    "checking": "GitHub sürümleri kontrol ediliyor…",
+    "unavailable": "GitHub sürümleri kontrol edilemedi.",
+    "current": "Studio güncel.",
+    "release": "Sürümü görüntüle",
+    "check": "Güncellemeleri kontrol et"
+  },
   "mediaLibrary": {
     "attachmentFile": "Ek dosya",
     "moreFiles": "{{count}} dosya daha",

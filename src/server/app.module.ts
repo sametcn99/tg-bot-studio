@@ -48,6 +48,8 @@ import { FlowsModule } from './modules/flows/flows.module';
 import { HealthMonitorModule } from './modules/health-monitor/health-monitor.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { TemplatesModule } from './templates/templates.module';
+import { UpdatesController } from './updates/updates.controller';
+import { UpdatesService } from './updates/updates.service';
 
 /**
  * Root application module composing the unified single-port deployment:
@@ -118,7 +120,7 @@ import { TemplatesModule } from './templates/templates.module';
     MetricsModule,
     TemplatesModule,
   ],
-  controllers: [HealthController],
-  providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
+  controllers: [HealthController, UpdatesController],
+  providers: [UpdatesService, { provide: APP_GUARD, useClass: JwtAuthGuard }],
 })
 export class AppModule {}

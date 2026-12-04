@@ -45,6 +45,12 @@ Schema changes ship as versioned SQL under `prisma/migrations/`. `bun run start`
 bunx prisma migrate resolve --applied 0_init
 ```
 
+## Releases and updates
+
+Stable versions are published on [GitHub Releases](https://github.com/sametcn99/tg-bot-studio/releases). The dashboard sidebar shows the version installed on the server, checks for a newer stable release, and lets you refresh the check or open the release notes. To upgrade an existing Docker or Coolify installation, deploy the new tag using the same SQLite volume.
+
+To publish a release, update the version in `package.json`, add the matching version heading and notes in `CHANGELOG.md`, and commit the changes. Push a matching `vMAJOR.MINOR.PATCH` tag. GitHub Actions runs CI and builds the production Docker image before publishing the GitHub Release for that tag.
+
 ## Tests & CI
 
 Unit and integration tests (bun test, 160+ cases) cover the critical pure logic: Telegram initData HMAC validation **with replay freshness**, CSV serialization/escaping, message placeholder/template rendering, spin prize weighting, blocklist regex matching, chat-lock evaluation, duration/timezone helpers, locale-pack parity (including `{{placeholder}}` preservation) for both bot replies (14 languages) and the dashboard i18n, broadcast A/B bucketing and winner scoring, Stars cart re-pricing, and a full **export/import round-trip against a scratch SQLite database** (Mini Apps survive, re-import is idempotent). GitHub Actions CI runs the suite on **Linux and Windows**, verifies there is no drift between `schema.prisma` and the versioned migrations, builds the production Docker image, and uploads the build artifact on push.

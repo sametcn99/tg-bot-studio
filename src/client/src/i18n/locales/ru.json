@@ -855,6 +855,18 @@
     "invalidTelegramId": "Введите числовой Telegram-ID.",
     "blockHelp": "Блокирует пользователя во всей студии для этого бота: личные сообщения отклоняются, сценарии поддержки недоступны."
   },
+  "updates": {
+    "title": "Обновления Studio",
+    "version": "Версия {{version}}",
+    "available": "Доступно обновление {{version}}",
+    "installed": "Установленная версия",
+    "latest": "Последний выпуск",
+    "checking": "Проверяем выпуски GitHub…",
+    "unavailable": "Не удалось проверить выпуски GitHub.",
+    "current": "Установлена актуальная версия Studio.",
+    "release": "Открыть выпуск",
+    "check": "Проверить обновления"
+  },
   "mediaLibrary": {
     "attachmentFile": "Вложение",
     "moreFiles": "Показать ещё {{count}}",
