@@ -742,7 +742,7 @@
         "label": "Response text"
       },
       "mediaUrl": {
-        "label": "Photo URL"
+        "label": "Attachment"
       },
       "buttons": {
         "label": "Buttons (JSON array)"

@@ -15,6 +15,7 @@ import { AuditService } from '../database/audit.service';
 import { isValidTimeZone, safeTimeZone } from '../common/utils/tz.util';
 import { safeJsonObjectParse } from '../common/utils/json.util';
 import { listModuleStates } from './module-states';
+import { parseAlbumFiles } from '../modules/autoresponder/album-files';
 
 /**
  * Bot row with runtime enrichment for the dashboard.
@@ -490,7 +491,10 @@ export class BotsService {
       }
 
       // 2. Clone autoresponders
-      const autoresponders = await tx.autoresponder.findMany({ where: { botId } });
+      const autoresponders = await tx.autoresponder.findMany({
+        where: { botId },
+        include: { albumFiles: { orderBy: { position: 'asc' } } },
+      });
       for (const a of autoresponders) {
         await tx.autoresponder.create({
           data: {
@@ -510,6 +514,13 @@ export class BotsService {
             mediaData: a.mediaData,
             mediaMime: a.mediaMime,
             mediaFileName: a.mediaFileName,
+            albumFiles: {
+              create: a.albumFiles.map(({ fileName, data, position }) => ({
+                fileName,
+                data,
+                position,
+              })),
+            },
           },
         });
       }
@@ -582,7 +593,10 @@ export class BotsService {
     if (!bot) this.throwNotFound(botId);
 
     const modules = await this.prisma.botModule.findMany({ where: { botId } });
-    const autoresponders = await this.prisma.autoresponder.findMany({ where: { botId } });
+    const autoresponders = await this.prisma.autoresponder.findMany({
+      where: { botId },
+      include: { albumFiles: { orderBy: { position: 'asc' } } },
+    });
     const drips = await this.prisma.dripCampaign.findMany({
       where: { botId },
     });
@@ -590,7 +604,7 @@ export class BotsService {
     const chatModuleSettings = await this.prisma.chatModuleSetting.findMany({ where: { botId } });
 
     return {
-      version: '1.1',
+      version: autoresponders.some((rule) => rule.albumFiles.length) ? '1.2' : '1.1',
       exportedAt: new Date().toISOString(),
       botName: bot.name,
       modules: modules.map((m) => {
@@ -624,6 +638,10 @@ export class BotsService {
         mediaBase64: a.mediaData ? Buffer.from(a.mediaData).toString('base64') : null,
         mediaMime: a.mediaMime,
         mediaFileName: a.mediaFileName,
+        albumFiles: a.albumFiles.map(({ fileName, data }) => ({
+          fileName,
+          data: Buffer.from(data).toString('base64'),
+        })),
       })),
       dripCampaigns: drips.map((d) => ({
         name: d.name,
@@ -671,7 +689,7 @@ export class BotsService {
     // shape the importer does not understand (a partial import is worse than
     // a loud failure).
     const version = String(bundle.version ?? '');
-    if (!['1.0', '1.1'].includes(version)) {
+    if (!['1.0', '1.1', '1.2'].includes(version)) {
       throw new StudioException(
         'IMPORT_UNSUPPORTED_VERSION',
         `Unsupported export bundle version: ${version || '(missing)'} — re-export the bot with the current studio version`,
@@ -714,9 +732,11 @@ export class BotsService {
           if (!a || typeof a !== 'object' || !('command' in a)) continue;
           const row = a as Record<string, unknown>;
           const command = String(row.command);
+          const albumFiles = parseAlbumFiles(row.albumFiles) ?? [];
+          const hasAlbum = albumFiles.length > 0;
           const data = {
             responseText: String(row.responseText ?? ''),
-            mediaUrl: row.mediaUrl ? String(row.mediaUrl) : null,
+            mediaUrl: !hasAlbum && row.mediaUrl ? String(row.mediaUrl) : null,
             buttonsJson: row.buttonsJson ? String(row.buttonsJson) : null,
             isActive: Number(row.isActive ?? 1),
             chatId: row.chatId ? String(row.chatId) : null,
@@ -735,22 +755,29 @@ export class BotsService {
                 ? 1
                 : 0,
             ),
-            ...(row.mediaBase64
-              ? {
-                  mediaData: Buffer.from(String(row.mediaBase64), 'base64'),
-                  mediaMime: row.mediaMime ? String(row.mediaMime) : null,
-                  mediaFileName: row.mediaFileName ? String(row.mediaFileName) : null,
-                }
-              : {}),
+            ...(hasAlbum
+              ? { mediaData: null, mediaMime: null, mediaFileName: null }
+              : row.mediaBase64
+                ? {
+                    mediaData: Buffer.from(String(row.mediaBase64), 'base64'),
+                    mediaMime: row.mediaMime ? String(row.mediaMime) : null,
+                    mediaFileName: row.mediaFileName ? String(row.mediaFileName) : null,
+                  }
+                : {}),
           };
           const existing = await tx.autoresponder.findFirst({
             where: { botId, command },
             orderBy: { id: 'asc' },
           });
           if (existing) {
-            await tx.autoresponder.update({ where: { id: existing.id }, data });
+            await tx.autoresponder.update({
+              where: { id: existing.id },
+              data: { ...data, albumFiles: { deleteMany: {}, create: albumFiles } },
+            });
           } else {
-            await tx.autoresponder.create({ data: { botId, command, ...data } });
+            await tx.autoresponder.create({
+              data: { botId, command, ...data, albumFiles: { create: albumFiles } },
+            });
           }
           autoresponderCount++;
         }

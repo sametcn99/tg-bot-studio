@@ -1,7 +1,9 @@
 import type { Autoresponder } from '@prisma/client';
 import type { AutoresponderRow } from './autoresponder.entity';
 
-export function toAutoresponderRow(item: Autoresponder): AutoresponderRow {
+export function toAutoresponderRow(
+  item: Autoresponder & { albumFiles?: { fileName: string }[] },
+): AutoresponderRow {
   const hasBytes = Boolean(
     (item.mediaData && (item.mediaData as Buffer).length > 0) || (item.mediaMime && !item.mediaUrl),
   );
@@ -33,6 +35,7 @@ export function toAutoresponderRow(item: Autoresponder): AutoresponderRow {
     mediaData: item.mediaData,
     mediaMime: item.mediaMime,
     mediaFileName: item.mediaFileName,
+    albumFileNames: item.albumFiles?.map((file) => file.fileName) ?? [],
     buttonsJson: item.buttonsJson,
     isActive: item.isActive,
     chatId: item.chatId,

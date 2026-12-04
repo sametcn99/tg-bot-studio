@@ -6,6 +6,8 @@ import { join, resolve } from 'node:path';
 import { BotModel } from '../bots/bot.model';
 import { BotsService } from '../bots/bots.service';
 import { PrismaService } from '../database/prisma.service';
+import { AutoresponderModel } from '../modules/autoresponder/autoresponder.model';
+import { AutoresponderService } from '../modules/autoresponder/autoresponder.service';
 import { createFakeBot } from './helpers/fake-bot';
 
 /**
@@ -154,6 +156,49 @@ describe('bot export/import round-trip', () => {
     await expect(bots.importConfig(target.id, { modules: [] })).rejects.toThrow(
       /Unsupported export bundle version/,
     );
+  });
+
+  it('persists album files, replaces whole albums, and preserves them on re-import', async () => {
+    const model = new AutoresponderModel(prisma);
+    const service = new AutoresponderService(model);
+    const source = await prisma.bot.create({
+      data: { name: 'Album source', token: '555555:album-source', isActive: 0 },
+    });
+    const target = await prisma.bot.create({
+      data: { name: 'Album target', token: '666666:album-target', isActive: 0 },
+    });
+    const payload = [
+      { fileName: 'Örnek.pdf', data: 'data:application/pdf;base64,QQ==' },
+      { fileName: 'Rapor.docx', data: 'Qg==' },
+    ];
+    await expect(
+      service.create(source.id, { command: '/invalid', albumFiles: payload.slice(0, 1) }),
+    ).rejects.toThrow('2 to 10 files');
+    const rule = await service.create(source.id, { command: '/album', albumFiles: payload });
+    expect(rule.albumFileNames).toEqual(['Örnek.pdf', 'Rapor.docx']);
+    const updated = await service.update(source.id, rule.id, {
+      albumFiles: [...payload].reverse(),
+    });
+    expect(updated.albumFileNames).toEqual(['Rapor.docx', 'Örnek.pdf']);
+    await service.update(source.id, rule.id, { responseText: 'New caption' });
+    expect(await service.getAlbumFiles(target.id, rule.id)).toEqual([]);
+    const bundle = await bots.exportConfig(source.id);
+    expect(bundle.version).toBe('1.2');
+
+    await bots.importConfig(target.id, bundle);
+    await bots.importConfig(target.id, bundle);
+    const [imported] = await service.list(target.id);
+    expect(imported.albumFileNames).toEqual(['Rapor.docx', 'Örnek.pdf']);
+    const files = await service.getAlbumFiles(target.id, imported.id);
+    expect(files.map(({ data }) => Buffer.from(data).toString())).toEqual(['B', 'A']);
+
+    const single = await service.update(target.id, imported.id, {
+      mediaData: 'data:application/pdf;base64,QQ==',
+      mediaFileName: 'Tek.pdf',
+    });
+    expect(single.albumFileNames).toEqual([]);
+    expect(single.media_file_name).toBe('Tek.pdf');
+    expect(await service.getAlbumFiles(target.id, imported.id)).toEqual([]);
   });
 
   it('masks credential-shaped config values on module reads', async () => {

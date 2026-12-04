@@ -649,9 +649,22 @@ model Autoresponder {
   mediaFileName String? @map("media_file_name")
 
   bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+  albumFiles AutoresponderAlbumFile[]
 
   @@index([botId])
   @@map("autoresponders")
+}
+
+model AutoresponderAlbumFile {
+  autoresponderId String @map("autoresponder_id")
+  position        Int
+  fileName        String @map("file_name")
+  data            Bytes
+
+  autoresponder Autoresponder @relation(fields: [autoresponderId], references: [id], onDelete: Cascade)
+
+  @@id([autoresponderId, position])
+  @@map("autoresponder_album_files")
 }
 
 model VipSubscription {

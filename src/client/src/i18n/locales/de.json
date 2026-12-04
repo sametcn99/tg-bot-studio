@@ -856,6 +856,10 @@
     "blockHelp": "Sperrt den Benutzer studio-weit für diesen Bot: Private Nachrichten werden verworfen und Support-Abläufe bleiben versperrt."
   },
   "mediaLibrary": {
+    "dropAlbum": "Bis zu 10 Dateien auswählen oder hierher ziehen",
+    "albumLimit": "Wähle bis zu 10 Dateien für ein Album aus.",
+    "readError": "Die Dateien konnten nicht gelesen werden.",
+    "albumFiles": "Album ({{count}})",
     "pickerTitle": "Medienbibliothek",
     "addAsset": "Asset hinzufügen",
     "name": "Name",

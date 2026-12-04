@@ -38,6 +38,7 @@ const MESSAGE_METHODS = new Set([
   'sendAnimation',
   'sendAudio',
   'sendDocument',
+  'sendMediaGroup',
   'sendVoice',
   'sendPoll',
 ]);
@@ -79,6 +80,12 @@ const OBJECT_RESULTS: Record<string, (payload: Record<string, unknown>) => unkno
     date: 0,
     chat: { id: Number(payload.chat_id ?? SIMULATOR_TELEGRAM_ID) },
   }),
+  sendMediaGroup: (payload) =>
+    (Array.isArray(payload.media) ? payload.media : []).map((_, index) => ({
+      message_id: index + 2,
+      date: 0,
+      chat: { id: Number(payload.chat_id ?? SIMULATOR_TELEGRAM_ID) },
+    })),
   sendPoll: (payload) => ({
     message_id: 1,
     date: 0,
@@ -431,6 +438,12 @@ export class SimulatorService {
     }
 
     let replyText = String(payload.caption ?? payload.text ?? '');
+    if (replyCall.method === 'sendMediaGroup' && Array.isArray(payload.media)) {
+      const files = payload.media as Array<{ caption?: string; media?: { filename?: string } }>;
+      replyText = [files[0]?.caption, ...files.map((file) => file.media?.filename)]
+        .filter(Boolean)
+        .join('\n');
+    }
     if (replyCall.method === 'sendPoll') {
       const opts = Array.isArray(payload.options)
         ? payload.options

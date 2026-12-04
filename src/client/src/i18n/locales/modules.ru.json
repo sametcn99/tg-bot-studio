@@ -742,7 +742,7 @@
         "label": "Текст ответа"
       },
       "mediaUrl": {
-        "label": "URL фото"
+        "label": "Вложение"
       },
       "buttons": {
         "label": "Кнопки (JSON-массив)"

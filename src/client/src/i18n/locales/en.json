@@ -856,6 +856,10 @@
     "blockHelp": "Blocks the user studio-wide for this bot: their private messages are dropped and they cannot pass support flows."
   },
   "mediaLibrary": {
+    "dropAlbum": "Upload or drop up to 10 files",
+    "albumLimit": "Choose up to 10 files for a single album.",
+    "readError": "The files could not be read.",
+    "albumFiles": "Album ({{count}})",
     "pickerTitle": "Media library",
     "addAsset": "Add asset",
     "name": "Name",

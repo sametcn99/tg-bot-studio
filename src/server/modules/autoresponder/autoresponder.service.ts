@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { AutoresponderModel } from './autoresponder.model';
 import { toAutoresponderRow } from './autoresponder.mapper';
 import { type AutoresponderRow } from './autoresponder.entity';
+import { parseAlbumFiles } from './album-files';
 
 export { AutoresponderRow };
 
@@ -84,11 +85,13 @@ export class AutoresponderService {
   async create(botId: string, data: Record<string, unknown>): Promise<AutoresponderRow> {
     const rawChatId = data.chatId !== undefined ? data.chatId : data.chat_id;
     const { mediaBuffer, mediaMime, mediaFileName } = parseMediaPayload(data);
+    const albumFiles = parseAlbumFiles(data.albumFiles);
+    const hasAlbum = Boolean(albumFiles?.length);
     const item = await this.autoresponderModel.create({
       botId,
       command: normalizeTriggerList(data.command),
       responseText: String(data.responseText ?? data.response_text ?? ''),
-      mediaUrl: (data.mediaUrl as string) ?? (data.media_url as string) ?? null,
+      mediaUrl: hasAlbum ? null : ((data.mediaUrl as string) ?? (data.media_url as string) ?? null),
       buttonsJson: data.buttons
         ? JSON.stringify(data.buttons)
         : ((data.buttonsJson as string) ?? (data.buttons_json as string) ?? null),
@@ -115,9 +118,10 @@ export class AutoresponderService {
         data.reply_to_message === true
           ? 1
           : 0,
-      mediaData: mediaBuffer ?? null,
-      mediaMime: mediaMime ?? null,
-      mediaFileName: mediaFileName ?? null,
+      mediaData: hasAlbum ? null : (mediaBuffer ?? null),
+      mediaMime: hasAlbum ? null : (mediaMime ?? null),
+      mediaFileName: hasAlbum ? null : (mediaFileName ?? null),
+      albumFiles,
     });
     return toAutoresponderRow(item);
   }
@@ -133,6 +137,8 @@ export class AutoresponderService {
     const existing = await this.findOne(botId, id);
     const rawChatId = data.chatId !== undefined ? data.chatId : data.chat_id;
     const { mediaBuffer, mediaMime, mediaFileName } = parseMediaPayload(data);
+    const albumFiles = parseAlbumFiles(data.albumFiles);
+    const hasAlbum = Boolean(albumFiles?.length);
     const updated = await this.autoresponderModel.update(id, {
       command: data.command !== undefined ? normalizeTriggerList(data.command) : existing.command,
       responseText:
@@ -141,8 +147,9 @@ export class AutoresponderService {
           : data.response_text !== undefined
             ? String(data.response_text)
             : existing.response_text,
-      mediaUrl:
-        data.mediaUrl !== undefined
+      mediaUrl: hasAlbum
+        ? null
+        : data.mediaUrl !== undefined
           ? (data.mediaUrl as string) || null
           : data.media_url !== undefined
             ? (data.media_url as string) || null
@@ -214,15 +221,22 @@ export class AutoresponderService {
               ? 1
               : 0
             : existing.reply_to_message,
-      ...(mediaBuffer !== undefined
-        ? {
-            mediaData: mediaBuffer,
-            mediaMime,
-            mediaFileName,
-          }
-        : {}),
+      ...(hasAlbum
+        ? { mediaData: null, mediaMime: null, mediaFileName: null }
+        : mediaBuffer !== undefined
+          ? {
+              mediaData: mediaBuffer,
+              mediaMime,
+              mediaFileName,
+            }
+          : {}),
+      albumFiles: albumFiles ?? (mediaBuffer !== undefined ? [] : undefined),
     });
     return toAutoresponderRow(updated);
+  }
+
+  async getAlbumFiles(botId: string, id: string) {
+    return this.autoresponderModel.getAlbumFiles(botId, id);
   }
 
   /**

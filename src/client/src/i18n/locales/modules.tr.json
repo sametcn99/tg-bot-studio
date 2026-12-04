@@ -725,7 +725,7 @@
         "label": "Yanıt metni"
       },
       "mediaUrl": {
-        "label": "Fotoğraf URL'si"
+        "label": "Ek dosya"
       },
       "buttons": {
         "label": "Butonlar (JSON dizisi)"

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   Box,
   Button,
   IconButton,
@@ -10,10 +11,12 @@ import {
   Typography,
 } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFileOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import LinkIcon from '@mui/icons-material/Link';
 import LibraryIcon from '@mui/icons-material/PhotoLibraryOutlined';
 import { useTranslation } from 'react-i18next';
+import { isDocumentAttachment, isDocumentUrl } from '../utils/mediaAttachment';
 import MediaPicker from './MediaPicker';
 
 /** Uploaded-media side fields used by CRUD forms that store bytes apart. */
@@ -34,6 +37,7 @@ export interface MediaUploadMeta {
  * @param {string} props.value - Current value: data: URL, http(s) URL, or file_id.
  * @param {(value: string) => void} props.onChange - Value change callback.
  * @param {string} [props.botId] - Active bot id; enables the media library picker.
+ * @param {boolean} [props.allowDocuments] - Enables arbitrary file uploads and a document preview.
  * @param {MediaUploadMeta} [props.meta] - CRUD-form side fields (data/mime/fileName).
  * @param {(meta: MediaUploadMeta) => void} [props.onMetaChange] - Side-field updates.
  * @returns {React.ReactElement} The media field.
@@ -44,22 +48,32 @@ export default function MediaUploadField({
   value,
   onChange,
   botId,
+  allowDocuments = false,
   meta,
   onMetaChange,
+  albumFileNames = [],
+  onAlbumChange,
+  onUploadBusyChange,
 }: {
   label: string;
   help?: string;
   value: string;
   onChange: (value: string) => void;
   botId?: string;
+  allowDocuments?: boolean;
   meta?: MediaUploadMeta;
   onMetaChange?: (meta: MediaUploadMeta) => void;
+  albumFileNames?: string[];
+  onAlbumChange?: (files: MediaUploadMeta[]) => void;
+  onUploadBusyChange?: (busy: boolean) => void;
 }): React.ReactElement {
   const { t } = useTranslation();
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [urlMode, setUrlMode] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   const uploadedData = meta?.data ?? (value.startsWith('data:') ? value : null);
   const urlValue = uploadedData ? '' : value.trim();
@@ -72,31 +86,60 @@ export default function MediaUploadField({
   const isVideo = mime.startsWith('video/') || /\.(mp4|mov|webm)(\?|$)/i.test(displaySrc);
   const fileName =
     meta?.fileName ||
-    (urlValue ? urlValue.split('/').pop()?.split('?')[0] || '' : '') ||
+    (urlValue ? urlValue.split(/[?#]/)[0]?.split('/').pop() || '' : '') ||
     (uploadedData
       ? `${isVideo ? 'video' : mime === 'image/gif' ? 'animation' : 'photo'}.${mime.split('/')[1]?.split('+')[0] ?? 'bin'}`
       : '');
+  const isDocument =
+    allowDocuments &&
+    (uploadedData || meta?.fileName || mime
+      ? isDocumentAttachment(mime, meta?.fileName ?? '')
+      : isDocumentUrl(urlValue));
+  const hasAttachment = Boolean(displaySrc || albumFileNames.length);
 
-  /**
-   * Reads the picked file as a data: URL so its bytes travel inside the
-   * value and runtimes can send them without a public host.
-   * @param {File | undefined} file - Picked or dropped file.
-   * @returns {void}
-   */
-  function acceptFile(file: File | undefined): void {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result as string;
-      onMetaChange?.({
-        data: dataUrl,
-        mime: file.type || 'image/jpeg',
-        fileName: file.name,
-      });
-      onChange(dataUrl);
+  async function acceptFiles(selection: FileList | null): Promise<void> {
+    if (!selection?.length || reading) return;
+    const files = onAlbumChange ? Array.from(selection) : [selection[0]];
+    if (files.length > 10) {
+      setUploadError(t('mediaLibrary.albumLimit'));
+      return;
+    }
+    setUploadError('');
+    setReading(true);
+    onUploadBusyChange?.(true);
+    try {
+      const uploads = await Promise.all(
+        files.map(
+          (file) =>
+            new Promise<MediaUploadMeta>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () =>
+                resolve({
+                  data: String(reader.result),
+                  mime: file.type || (allowDocuments ? 'application/octet-stream' : 'image/jpeg'),
+                  fileName: file.name,
+                });
+              reader.onerror = () => reject(reader.error);
+              reader.readAsDataURL(file);
+            }),
+        ),
+      );
+      if (uploads.length > 1) {
+        onMetaChange?.({ data: null, mime: null, fileName: null });
+        onChange('');
+        onAlbumChange?.(uploads);
+      } else {
+        onAlbumChange?.([]);
+        if (onMetaChange) onMetaChange(uploads[0]);
+        else onChange(uploads[0].data ?? '');
+      }
       setUrlMode(false);
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      setUploadError(t('mediaLibrary.readError'));
+    } finally {
+      setReading(false);
+      onUploadBusyChange?.(false);
+    }
   }
 
   /**
@@ -104,6 +147,8 @@ export default function MediaUploadField({
    * @returns {void}
    */
   function clear(): void {
+    setUploadError('');
+    onAlbumChange?.([]);
     onMetaChange?.({ data: null, mime: null, fileName: null });
     onChange('');
     setUrlMode(false);
@@ -119,12 +164,13 @@ export default function MediaUploadField({
           <Typography variant="subtitle2" noWrap sx={{ fontWeight: 600 }}>
             {label}
           </Typography>
-          {displaySrc && (
+          {hasAttachment && (
             <Tooltip title={t('actions.delete')}>
               <IconButton
                 size="small"
                 color="error"
                 onClick={clear}
+                disabled={reading}
                 aria-label={t('actions.delete')}
               >
                 <DeleteIcon fontSize="small" />
@@ -139,6 +185,16 @@ export default function MediaUploadField({
           </Typography>
         )}
 
+        {uploadError && <Alert severity="error">{uploadError}</Alert>}
+        {albumFileNames.length > 0 && (
+          <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 3, overflowWrap: 'anywhere' }}>
+            {albumFileNames.map((name, index) => (
+              <Typography component="li" variant="body2" key={index}>
+                {name}
+              </Typography>
+            ))}
+          </Stack>
+        )}
         {displaySrc ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
             <Box
@@ -152,7 +208,9 @@ export default function MediaUploadField({
                 bgcolor: 'action.hover',
               }}
             >
-              {isVideo ? (
+              {isDocument ? (
+                <InsertDriveFileIcon color="action" sx={{ m: 2, fontSize: 40 }} />
+              ) : isVideo ? (
                 <Box
                   component="video"
                   src={displaySrc}
@@ -179,10 +237,12 @@ export default function MediaUploadField({
         <input
           type="file"
           ref={fileInputRef}
-          accept="image/*,video/mp4,video/webm"
+          accept={allowDocuments ? undefined : 'image/*,video/mp4,video/webm'}
+          multiple={Boolean(onAlbumChange)}
+          disabled={reading}
           style={{ display: 'none' }}
           onChange={(event) => {
-            acceptFile(event.target.files?.[0]);
+            void acceptFiles(event.target.files);
             event.target.value = '';
           }}
         />
@@ -197,10 +257,10 @@ export default function MediaUploadField({
           onDrop={(event) => {
             event.preventDefault();
             setDragOver(false);
-            acceptFile(event.dataTransfer.files?.[0]);
+            void acceptFiles(event.dataTransfer.files);
           }}
           sx={{
-            py: displaySrc ? 1.25 : 2.5,
+            py: hasAttachment ? 1.25 : 2.5,
             px: 1.5,
             display: 'flex',
             flexDirection: 'column',
@@ -217,7 +277,9 @@ export default function MediaUploadField({
         >
           <CloudUploadIcon sx={{ color: dragOver ? 'primary.main' : 'action.active' }} />
           <Typography variant="body2">
-            {displaySrc ? t('mediaLibrary.dragReplace') : t('mediaLibrary.dropHere')}
+            {hasAttachment
+              ? t('mediaLibrary.dragReplace')
+              : t(onAlbumChange ? 'mediaLibrary.dropAlbum' : 'mediaLibrary.dropHere')}
           </Typography>
         </Box>
 
@@ -230,6 +292,7 @@ export default function MediaUploadField({
             size="small"
             variant="text"
             startIcon={<LinkIcon />}
+            disabled={reading}
             onClick={() => setUrlMode(!urlMode)}
           >
             {t('common.orEnterUrl')}
@@ -239,6 +302,7 @@ export default function MediaUploadField({
               size="small"
               variant="text"
               startIcon={<LibraryIcon />}
+              disabled={reading}
               onClick={() => setPickerOpen(true)}
             >
               {t('mediaLibrary.select')}
@@ -252,8 +316,10 @@ export default function MediaUploadField({
             fullWidth
             label={t('mediaLibrary.url')}
             value={urlValue}
+            disabled={reading}
             onChange={(event) => {
               const url = event.target.value;
+              onAlbumChange?.([]);
               onMetaChange?.({ data: null, mime: null, fileName: null });
               onChange(url);
             }}
@@ -267,6 +333,7 @@ export default function MediaUploadField({
             open={pickerOpen}
             onClose={() => setPickerOpen(false)}
             onSelect={(picked) => {
+              onAlbumChange?.([]);
               onMetaChange?.({ data: null, mime: null, fileName: null });
               onChange(picked);
               setUrlMode(false);

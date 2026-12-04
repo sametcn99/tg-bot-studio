@@ -47,6 +47,7 @@ import TemplatePicker from './TemplatePicker';
 import type { CrudField, ModuleEntry } from '../registry/modules';
 import type { ContentTemplateKind } from '../registry/templates';
 import { localizedErrorMessage } from '../utils/errors';
+import { isDocumentAttachment, isDocumentUrl } from '../utils/mediaAttachment';
 
 /**
  * Form fields that support "Create with AI", mapped to the generation kind.
@@ -104,6 +105,7 @@ export default function CrudPage({
   const [enabled, setEnabled] = useState(false);
   const [config, setConfig] = useState<Record<string, unknown>>({});
   const [submitBusy, setSubmitBusy] = useState(false);
+  const [uploadBusy, setUploadBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [configBusy, setConfigBusy] = useState(false);
   const [configDirty, setConfigDirty] = useState(false);
@@ -173,6 +175,7 @@ export default function CrudPage({
   function openEdit(row: Record<string, unknown>): void {
     setEditingId(String(row.id));
     const seeded: Record<string, unknown> = { ...resource.initialForm };
+    if (Array.isArray(row.albumFileNames)) seeded.albumFileNames = row.albumFileNames;
     if (row.media_mime !== undefined || row.mediaMime !== undefined) {
       seeded.mediaMime = row.media_mime ?? row.mediaMime;
     }
@@ -250,8 +253,9 @@ export default function CrudPage({
    * @returns {void}
    */
   function submit(): void {
-    if (!form || submitBusy) return;
+    if (!form || submitBusy || uploadBusy) return;
     const payload: Record<string, unknown> = { ...form };
+    delete payload.albumFileNames;
     for (const field of resource.formFields) {
       if (field.type === 'json' && typeof payload[field.key] === 'string') {
         const text = String(payload[field.key]).trim();
@@ -368,7 +372,15 @@ export default function CrudPage({
         label: column.label,
         align: column.type === 'number' ? 'right' : 'left',
         getValue: (row) => row[column.key],
-        render: (row) => <CellValue value={row[column.key]} type={column.type} />,
+        render: (row) => (
+          <CellValue
+            value={row[column.key]}
+            type={column.type}
+            mediaMime={String(row.media_mime ?? '')}
+            mediaFileName={String(row.media_file_name ?? '')}
+            albumFileNames={Array.isArray(row.albumFileNames) ? row.albumFileNames : []}
+          />
+        ),
       })),
       {
         id: 'actions',
@@ -599,7 +611,9 @@ export default function CrudPage({
 
       <Dialog
         open={Boolean(form)}
-        onClose={() => setForm(null)}
+        onClose={() => {
+          if (!uploadBusy) setForm(null);
+        }}
         maxWidth="md"
         fullWidth
         fullScreen={compactDialogs}
@@ -656,11 +670,12 @@ export default function CrudPage({
                   field={field}
                   value={form?.[field.key]}
                   form={form}
+                  onUploadBusyChange={setUploadBusy}
                   onFormChange={(updates) =>
-                    setForm((current) => ({ ...(current ?? {}), ...updates }))
+                    setForm((current) => current && { ...current, ...updates })
                   }
                   onChange={(value) =>
-                    setForm((current) => ({ ...(current ?? {}), [field.key]: value }))
+                    setForm((current) => current && { ...current, [field.key]: value })
                   }
                 />
               </Box>
@@ -668,8 +683,10 @@ export default function CrudPage({
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setForm(null)}>{t('actions.cancel')}</Button>
-          <Button variant="contained" onClick={submit} disabled={submitBusy}>
+          <Button onClick={() => setForm(null)} disabled={uploadBusy}>
+            {t('actions.cancel')}
+          </Button>
+          <Button variant="contained" onClick={submit} disabled={submitBusy || uploadBusy}>
             {submitBusy ? t('common.saving') : t('actions.save')}
           </Button>
         </DialogActions>
@@ -698,12 +715,28 @@ export default function CrudPage({
 function CellValue({
   value,
   type,
+  mediaMime,
+  mediaFileName,
+  albumFileNames,
 }: {
   value: unknown;
   type?: 'bool' | 'text' | 'number' | 'media';
+  mediaMime: string;
+  mediaFileName: string;
+  albumFileNames: string[];
 }): React.ReactElement {
   const { t } = useTranslation();
   if (type === 'media') {
+    if (albumFileNames.length) {
+      return (
+        <Chip
+          size="small"
+          label={t('mediaLibrary.albumFiles', { count: albumFileNames.length })}
+          title={albumFileNames.join(', ')}
+          variant="outlined"
+        />
+      );
+    }
     if (!value) {
       return (
         <Typography variant="body2" color="text.secondary">
@@ -712,6 +745,10 @@ function CellValue({
       );
     }
     const str = String(value);
+    if (isDocumentAttachment(mediaMime, mediaFileName) || isDocumentUrl(str)) {
+      const label = mediaFileName || str.split(/[?#]/)[0]?.split('/').pop() || str;
+      return <Chip size="small" label={label} title={label} variant="outlined" />;
+    }
     const isVideo = /\.(mp4|mov|webm)(\?|$)/i.test(str);
     return (
       <Box sx={{ display: 'flex', alignItems: 'center' }}>
@@ -764,6 +801,7 @@ function CrudFormField({
   form,
   onFormChange,
   onChange,
+  onUploadBusyChange,
 }: {
   botId?: string;
   field: CrudField;
@@ -771,6 +809,7 @@ function CrudFormField({
   form?: Record<string, unknown> | null;
   onFormChange?: (updates: Record<string, unknown>) => void;
   onChange: (value: unknown) => void;
+  onUploadBusyChange: (busy: boolean) => void;
 }): React.ReactElement {
   const { t } = useTranslation();
   const common = {
@@ -937,6 +976,18 @@ function CrudFormField({
           label={field.label}
           help={field.help}
           botId={botId}
+          allowDocuments={field.allowDocuments}
+          albumFileNames={Array.isArray(form?.albumFileNames) ? form.albumFileNames : []}
+          onAlbumChange={
+            field.allowDocuments
+              ? (files) =>
+                  onFormChange?.({
+                    albumFiles: files.map(({ data, fileName }) => ({ data, fileName })),
+                    albumFileNames: files.map(({ fileName }) => fileName),
+                  })
+              : undefined
+          }
+          onUploadBusyChange={onUploadBusyChange}
           value={String(value ?? '')}
           onChange={(next) => onChange(next)}
           meta={{

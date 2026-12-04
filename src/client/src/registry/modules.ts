@@ -77,6 +77,7 @@ export interface CrudField {
   options?: string[];
   help?: string;
   connectionTypes?: string[];
+  allowDocuments?: boolean;
 }
 
 /**
@@ -986,7 +987,7 @@ export const MODULES: ModuleEntry[] = [
           type: 'select',
           options: ['keyword', 'exact', 'prefix', 'hashtag'],
         },
-        { key: 'mediaUrl', label: 'Photo URL', type: 'mediaUpload' },
+        { key: 'mediaUrl', label: 'Attachment', type: 'mediaUpload', allowDocuments: true },
         { key: 'buttons', label: 'Buttons (JSON array)', type: 'json' },
         {
           key: 'replyToMessage',

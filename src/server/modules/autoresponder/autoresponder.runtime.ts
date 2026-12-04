@@ -25,6 +25,8 @@ interface ReplyButton {
   url: string;
 }
 
+type SentMessage = { message_id: number };
+
 /**
  * Runtime for the Custom Commands & Auto-Responder module (v2, reference
  * filters/notes parity): rules now work in groups too, scoped globally
@@ -39,7 +41,7 @@ export class AutoresponderRuntime extends BotModuleHandler {
   readonly moduleKey = 'autoresponder';
 
   /** Last sent bot response message id per (botId:ruleId:chatId) for deletePreviousResponse. */
-  private readonly lastResponses = new Map<string, number>();
+  private readonly lastResponses = new Map<string, number[]>();
 
   /**
    * @param {AutoresponderService} service - Rule CRUD service.
@@ -175,25 +177,27 @@ export class AutoresponderRuntime extends BotModuleHandler {
 
     const previousKey = `${ctx.botId}:${matched.id}:${chatId}`;
     if (shouldDeletePrevious) {
-      const prevMsgId = this.lastResponses.get(previousKey);
-      if (prevMsgId) {
-        await update.api.deleteMessage(chatId, prevMsgId).catch(() => undefined);
-      }
+      const previousIds = this.lastResponses.get(previousKey) ?? [];
+      await Promise.all(
+        previousIds.map((messageId) =>
+          update.api.deleteMessage(chatId, messageId).catch(() => undefined),
+        ),
+      );
     } else {
       this.lastResponses.delete(previousKey);
     }
 
     const sent = await this.sendRule(update, matched, templateCtx);
-    if (
-      shouldDeletePrevious &&
-      sent &&
-      typeof (sent as { message_id?: number }).message_id === 'number'
-    ) {
+    if (shouldDeletePrevious && sent) {
       if (this.lastResponses.size > 10_000) {
         const firstKey = this.lastResponses.keys().next().value;
         if (firstKey) this.lastResponses.delete(firstKey);
       }
-      this.lastResponses.set(previousKey, sent.message_id);
+      const messages = Array.isArray(sent) ? sent : [sent];
+      this.lastResponses.set(
+        previousKey,
+        messages.map((message) => message.message_id),
+      );
     }
   }
 
@@ -312,7 +316,7 @@ export class AutoresponderRuntime extends BotModuleHandler {
     update: Context,
     rule: AutoresponderRow,
     templateCtx: TemplateContext,
-  ): Promise<{ message_id: number } | undefined> {
+  ): Promise<SentMessage | SentMessage[] | undefined> {
     const body = renderTemplate(rule.response_text, templateCtx);
     const buttons: ReplyButton[] = safeJsonParse<ReplyButton[]>(
       rule.buttons_json,
@@ -329,18 +333,52 @@ export class AutoresponderRuntime extends BotModuleHandler {
         (rule as unknown as { replyToMessage?: boolean }).replyToMessage === true) &&
       Boolean(update.msg?.message_id);
 
-    const options: Record<string, unknown> = {
-      parse_mode: 'HTML',
-      ...(buttons.length > 0 ? { reply_markup: keyboard } : {}),
-      ...(shouldReply
-        ? {
-            reply_parameters: {
-              message_id: update.msg!.message_id,
-              allow_sending_without_reply: true,
-            },
-          }
-        : {}),
+    const replyParameters = shouldReply
+      ? { message_id: update.msg!.message_id, allow_sending_without_reply: true }
+      : undefined;
+    const options = {
+      parse_mode: 'HTML' as const,
+      reply_markup: buttons.length ? keyboard : undefined,
+      reply_parameters: replyParameters,
     };
+
+    if (rule.albumFileNames?.length) {
+      const files = await this.service.getAlbumFiles(rule.bot_id, rule.id);
+      if (files.length >= 2) {
+        const messages = await update
+          .replyWithMediaGroup(
+            files.map((file, index) => ({
+              type: 'document',
+              media: new InputFile(file.data, file.fileName),
+              caption: index === 0 && !buttons.length ? body || undefined : undefined,
+              parse_mode: 'HTML',
+            })),
+            { reply_parameters: replyParameters },
+          )
+          .catch((err) => {
+            this.logger.warn(`Failed to send autoresponder album: ${err}`);
+            return undefined;
+          });
+
+        if (messages) {
+          if (!buttons.length) return messages;
+          // Telegram accepts inline keyboards on separate messages, not on an album request.
+          const followUp = await update
+            .reply(body.trim() ? body : buttons[0].text, {
+              ...options,
+              parse_mode: body.trim() ? 'HTML' : undefined,
+            })
+            .catch((err) => {
+              this.logger.warn(`Failed to send autoresponder album buttons: ${err}`);
+              return undefined;
+            });
+          return followUp ? [...messages, followUp] : messages;
+        }
+        return body.trim() ? update.reply(body, options) : undefined;
+      }
+      return body.trim() ? update.reply(body, options) : undefined;
+    }
+
     let rawData =
       rule.media_data ?? (rule as unknown as { mediaData?: Buffer | Uint8Array | null }).mediaData;
     if (!rawData && (rule.media_mime || rule.media_url?.startsWith('/api/bots/'))) {
@@ -358,28 +396,35 @@ export class AutoresponderRuntime extends BotModuleHandler {
     const fileName =
       rule.media_file_name ??
       (rule as unknown as { mediaFileName?: string | null }).mediaFileName ??
-      (mime.includes('png')
-        ? 'image.png'
-        : mime.includes('webp')
-          ? 'image.webp'
-          : mime.includes('gif')
-            ? 'image.gif'
-            : mime.includes('mp4')
-              ? 'video.mp4'
-              : 'image.jpg');
+      '';
+
+    const sendDocument = async (document: InputFile | string) =>
+      update
+        .replyWithDocument(document, { caption: body || undefined, ...options })
+        .catch((err) => {
+          this.logger.warn(`Failed to send document autoresponder reply: ${err}`);
+          return body.trim() ? update.reply(body, options) : undefined;
+        });
 
     if (
       rawData &&
       (Buffer.isBuffer(rawData) ? rawData.length > 0 : (rawData as Uint8Array).length > 0)
     ) {
       const buffer = Buffer.isBuffer(rawData) ? rawData : Buffer.from(rawData);
-      const inputFile = new InputFile(buffer, fileName);
       const isVideo = mime.startsWith('video/') || /\.(mp4|mov|webm)(\?|$)/i.test(fileName);
       const isAnimation = mime === 'image/gif' || /\.gif(\?|$)/i.test(fileName);
+      const photoMime = mime.match(/^image\/(avif|bmp|heic|heif|jpe?g|png|webp)$/);
+      const isPhoto =
+        /\.(avif|bmp|heic|heif|jpe?g|png|webp)$/i.test(fileName) ||
+        (!fileName.includes('.') && Boolean(photoMime)) ||
+        (!fileName && !mime);
 
       if (isVideo) {
         return await update
-          .replyWithVideo(inputFile, { caption: body, ...options })
+          .replyWithVideo(new InputFile(buffer, fileName || 'video.mp4'), {
+            caption: body,
+            ...options,
+          })
           .catch((err) => {
             this.logger.warn(`Failed to send video autoresponder reply: ${err}`);
             return update.reply(body, options);
@@ -387,12 +432,24 @@ export class AutoresponderRuntime extends BotModuleHandler {
       }
       if (isAnimation) {
         return await update
-          .replyWithAnimation(inputFile, { caption: body, ...options })
+          .replyWithAnimation(new InputFile(buffer, fileName || 'image.gif'), {
+            caption: body,
+            ...options,
+          })
           .catch((err) => {
             this.logger.warn(`Failed to send animation autoresponder reply: ${err}`);
             return update.reply(body, options);
           });
       }
+      if (!isPhoto) {
+        return sendDocument(
+          new InputFile(
+            buffer,
+            fileName || (mime === 'application/pdf' ? 'document.pdf' : 'document'),
+          ),
+        );
+      }
+      const inputFile = new InputFile(buffer, fileName || `image.${photoMime?.[1] ?? 'jpg'}`);
       return await update.replyWithPhoto(inputFile, { caption: body, ...options }).catch((err) => {
         this.logger.warn(`Failed to send photo autoresponder reply: ${err}`);
         return update.reply(body, options);
@@ -402,6 +459,8 @@ export class AutoresponderRuntime extends BotModuleHandler {
     if (rule.media_url) {
       const url = rule.media_url.trim();
       if (/^https?:\/\//i.test(url)) {
+        if (/\.(pdf|zip)$/i.test(URL.parse(url)?.pathname ?? '')) return sendDocument(url);
+
         const isVideo = /\.(mp4|mov|webm)(\?|$)/i.test(url);
         const isAnimation = /\.gif(\?|$)/i.test(url);
 

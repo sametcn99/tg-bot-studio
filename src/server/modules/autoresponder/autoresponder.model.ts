@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { Autoresponder } from '@prisma/client';
+import type { Autoresponder, Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
+
+const albumNames = {
+  albumFiles: { orderBy: { position: 'asc' }, select: { fileName: true } },
+} satisfies Prisma.AutoresponderInclude;
+type RuleWithAlbumNames = Autoresponder & { albumFiles: { fileName: string }[] };
+type AlbumFileInput = Prisma.AutoresponderAlbumFileCreateWithoutAutoresponderInput;
 
 /**
  * Model managing Autoresponder entities via Prisma.
@@ -12,7 +18,7 @@ export class AutoresponderModel {
   /**
    * Lists rules for a bot ordered by id, excluding mediaData BLOBs for performance.
    */
-  async list(botId: string): Promise<Autoresponder[]> {
+  async list(botId: string): Promise<RuleWithAlbumNames[]> {
     const rows = await this.prisma.autoresponder.findMany({
       where: { botId },
       orderBy: { id: 'asc' },
@@ -34,12 +40,21 @@ export class AutoresponderModel {
         replyToMessage: true,
         mediaMime: true,
         mediaFileName: true,
+        ...albumNames,
       },
     });
     return rows.map((r) => ({
       ...r,
       mediaData: null,
     }));
+  }
+
+  async getAlbumFiles(botId: string, id: string) {
+    return this.prisma.autoresponderAlbumFile.findMany({
+      where: { autoresponderId: id, autoresponder: { botId } },
+      orderBy: { position: 'asc' },
+      select: { fileName: true, data: true },
+    });
   }
 
   /**
@@ -56,9 +71,10 @@ export class AutoresponderModel {
   /**
    * Finds a rule by botId and id.
    */
-  async findById(botId: string, id: string): Promise<Autoresponder | null> {
+  async findById(botId: string, id: string): Promise<RuleWithAlbumNames | null> {
     return this.prisma.autoresponder.findFirst({
       where: { botId, id },
+      include: albumNames,
     });
   }
 
@@ -82,7 +98,8 @@ export class AutoresponderModel {
     mediaData?: Buffer | Uint8Array | null;
     mediaMime?: string | null;
     mediaFileName?: string | null;
-  }): Promise<Autoresponder> {
+    albumFiles?: AlbumFileInput[];
+  }): Promise<RuleWithAlbumNames> {
     return this.prisma.autoresponder.create({
       data: {
         botId: data.botId,
@@ -101,7 +118,9 @@ export class AutoresponderModel {
         mediaData: (data.mediaData as unknown as Uint8Array<ArrayBuffer> | null) ?? null,
         mediaMime: data.mediaMime ?? null,
         mediaFileName: data.mediaFileName ?? null,
+        albumFiles: data.albumFiles?.length ? { create: data.albumFiles } : undefined,
       },
+      include: albumNames,
     });
   }
 
@@ -126,9 +145,10 @@ export class AutoresponderModel {
       mediaData?: Buffer | Uint8Array | null;
       mediaMime?: string | null;
       mediaFileName?: string | null;
+      albumFiles?: AlbumFileInput[];
     },
-  ): Promise<Autoresponder> {
-    const { mediaData, ...rest } = data;
+  ): Promise<RuleWithAlbumNames> {
+    const { mediaData, albumFiles, ...rest } = data;
     return this.prisma.autoresponder.update({
       where: { id },
       data: {
@@ -136,7 +156,9 @@ export class AutoresponderModel {
         ...(mediaData !== undefined
           ? { mediaData: mediaData as unknown as Uint8Array<ArrayBuffer> | null }
           : {}),
+        albumFiles: albumFiles === undefined ? undefined : { deleteMany: {}, create: albumFiles },
       },
+      include: albumNames,
     });
   }
 

@@ -22,6 +22,7 @@ export interface AutoresponderRow {
   mediaData?: Buffer | Uint8Array | null;
   mediaMime?: string | null;
   mediaFileName?: string | null;
+  albumFileNames?: string[];
   buttonsJson: string | null;
   isActive: number;
   chatId: string | null;

@@ -856,6 +856,10 @@
     "blockHelp": "Kullanıcıyı bu bot için stüdyo genelinde engeller: özel mesajları düşer ve destek akışlarından geçemez."
   },
   "mediaLibrary": {
+    "dropAlbum": "En fazla 10 dosya seçin veya buraya sürükleyin",
+    "albumLimit": "Tek albüm için en fazla 10 dosya seçin.",
+    "readError": "Dosyalar okunamadı.",
+    "albumFiles": "Albüm ({{count}})",
     "pickerTitle": "Medya kütüphanesi",
     "addAsset": "Varlık ekle",
     "name": "İsim",

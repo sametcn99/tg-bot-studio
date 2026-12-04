@@ -52,8 +52,12 @@ export class AutoresponderController {
       throw new NotFoundException('Media not found');
     }
     if (media.data) {
-      res.setHeader('Content-Type', media.mime || 'image/jpeg');
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+      const mime = media.mime ?? '';
+      const canPreview =
+        /^(image\/(avif|bmp|gif|jpe?g|png|webp)|video\/(mp4|quicktime|webm))$/i.test(mime);
+      res.setHeader('Content-Type', canPreview ? mime : 'application/octet-stream');
+      res.setHeader('Cache-Control', 'private, no-cache');
+      if (!canPreview) res.setHeader('Content-Disposition', 'attachment');
       return res.end(media.data);
     }
     if (media.url) {

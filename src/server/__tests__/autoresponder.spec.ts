@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { Bot } from 'grammy';
+import { Bot, InputFile } from 'grammy';
 import { AutoresponderRuntime } from '../modules/autoresponder/autoresponder.runtime';
 import {
   AutoresponderService,
@@ -320,8 +320,13 @@ describe('AutoresponderRuntime admin and member message execution', () => {
     }),
   );
 
+  const albumFiles = [
+    { fileName: 'Örnek.pdf', data: Buffer.from('%PDF-1.4') },
+    { fileName: 'Rapor.docx', data: Buffer.from('word document') },
+  ];
   const fakeService = {
     list: async () => rules,
+    getAlbumFiles: async () => albumFiles,
   } as unknown as AutoresponderService;
 
   const fakeBotModel = {
@@ -378,24 +383,12 @@ describe('AutoresponderRuntime admin and member message execution', () => {
           } as never,
         });
       }
-      if (method === 'sendPhoto') {
-        const msgId = ++messageSeq;
-        replies.push({
-          method,
-          text: (payload as { caption?: string }).caption,
-          messageId: msgId,
-          payload: payload as Record<string, unknown>,
-        });
-        return Promise.resolve({
-          ok: true,
-          result: {
-            message_id: msgId,
-            date: 0,
-            chat: { id: (payload as { chat_id?: number }).chat_id ?? -1001234567 },
-          } as never,
-        });
-      }
-      if (method === 'sendVideo' || method === 'sendAnimation') {
+      if (
+        method === 'sendPhoto' ||
+        method === 'sendVideo' ||
+        method === 'sendAnimation' ||
+        method === 'sendDocument'
+      ) {
         const msgId = ++messageSeq;
         replies.push({
           method,
@@ -419,6 +412,15 @@ describe('AutoresponderRuntime admin and member message execution', () => {
           messageId: (payload as { message_id?: number }).message_id ?? 0,
         });
         return Promise.resolve({ ok: true, result: true as never });
+      }
+      if (method === 'sendMediaGroup') {
+        replies.push({ method, payload: payload as Record<string, unknown> });
+        return Promise.resolve({
+          ok: true,
+          result: (payload as { media: unknown[] }).media.map(() => ({
+            message_id: ++messageSeq,
+          })) as never,
+        });
       }
       if (method === 'getChatAdministrators') {
         return Promise.resolve({
@@ -837,6 +839,126 @@ describe('AutoresponderRuntime admin and member message execution', () => {
     expect(replies[0]?.method).toBe('sendPhoto');
     expect(replies[0]?.text).toBe('uploaded photo caption');
     expect(replies[0]?.payload?.photo).toBeDefined();
+  });
+
+  test.each([
+    ['Örnek.pdf', 'application/pdf', ''],
+    [
+      'Örnek.docx',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'Word',
+    ],
+    ['README', 'application/octet-stream', ''],
+    ['Eski.pdf', 'image/jpeg', ''],
+  ])('sends uploaded %s as an original document on a keyword match', async (name, mime, text) => {
+    const bytes = Buffer.from('uploaded document bytes');
+    const command = `ornek belge ${name}`;
+    const service = new AutoresponderService({
+      create: async (data: Record<string, unknown>) => ({ id: command, ...data }),
+    } as never);
+    rules.push(
+      await service.create(botId, {
+        command,
+        responseText: text,
+        mediaData: `data:${mime};base64,${bytes.toString('base64')}`,
+        mediaFileName: name,
+        replyToMessage: true,
+      }),
+    );
+    const { bot, replies } = createTestBot();
+    await bot.handleUpdate({
+      update_id: 10004,
+      message: {
+        message_id: 994,
+        from: { id: 12345, is_bot: false, first_name: 'Alice' },
+        chat: { id: -1001234567, type: 'supergroup', title: 'Community Group' },
+        date: 1000,
+        text: command,
+      },
+    } as never);
+
+    expect(replies).toHaveLength(1);
+    expect(replies[0]?.method).toBe('sendDocument');
+    expect(replies[0]?.text).toBe(text || undefined);
+    expect(replies[0]?.payload?.reply_parameters).toEqual({
+      message_id: 994,
+      allow_sending_without_reply: true,
+    });
+    const document = replies[0]?.payload?.document as InputFile;
+    expect(document).toBeInstanceOf(InputFile);
+    expect(document.filename).toBe(name);
+    expect(await document.toRaw()).toEqual(bytes);
+  });
+
+  test('sends a direct PDF URL as a document', async () => {
+    const url = 'https://example.com/sample.PDF?download=1#page=2';
+    rules.push(
+      makeRule({
+        id: 'rule-linked-document',
+        command: '/pdf-link',
+        response_text: '',
+        media_url: url,
+      }),
+    );
+    const { bot, replies } = createTestBot();
+    await bot.handleUpdate({
+      update_id: 10005,
+      message: {
+        message_id: 995,
+        from: { id: 12345, is_bot: false, first_name: 'Alice' },
+        chat: { id: 12345, type: 'private' },
+        date: 1000,
+        text: '/pdf-link',
+      },
+    } as never);
+
+    expect(replies).toHaveLength(1);
+    expect(replies[0]?.method).toBe('sendDocument');
+    expect(replies[0]?.payload?.document).toBe(url);
+  });
+
+  test('sends all documents in one album and deletes every message of the previous album', async () => {
+    rules.push(
+      makeRule({
+        id: 'rule-album',
+        command: 'ornek arsiv',
+        response_text: 'Dosyalar',
+        albumFileNames: albumFiles.map((file) => file.fileName),
+        reply_to_message: 1,
+        delete_previous_response: 1,
+      }),
+    );
+    const { bot, replies, deletions } = createTestBot();
+    for (const messageId of [6001, 6002]) {
+      await bot.handleUpdate({
+        update_id: messageId,
+        message: {
+          message_id: messageId,
+          from: { id: 12345, is_bot: false, first_name: 'Alice' },
+          chat: { id: 12345, type: 'private' },
+          date: 1000,
+          text: 'Örnek arşiv',
+        },
+      } as never);
+    }
+
+    expect(replies.map(({ method }) => method)).toEqual(['sendMediaGroup', 'sendMediaGroup']);
+    expect(replies[0]?.payload?.reply_parameters).toEqual({
+      message_id: 6001,
+      allow_sending_without_reply: true,
+    });
+    const media = replies[0]?.payload?.media as Array<{
+      type: string;
+      media: InputFile;
+      caption?: string;
+    }>;
+    expect(media.map(({ type }) => type)).toEqual(['document', 'document']);
+    expect(media.map(({ media: file }) => file.filename)).toEqual(['Örnek.pdf', 'Rapor.docx']);
+    expect(await Promise.all(media.map(({ media: file }) => file.toRaw()))).toEqual(
+      albumFiles.map(({ data }) => data),
+    );
+    expect(media.map(({ caption }) => caption)).toEqual(['Dosyalar', undefined]);
+    expect(deletions.map(({ messageId }) => messageId)).toEqual([101, 102]);
   });
 
   test('AutoresponderRuntime sends video when media_url has video extension', async () => {
