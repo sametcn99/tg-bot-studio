@@ -337,6 +337,12 @@ test('awards one point per giver and original group message; ranks the last 30 d
     await db.$disconnect();
     if (priorDataDir === undefined) delete process.env.DATA_DIR;
     else process.env.DATA_DIR = priorDataDir;
-    rmSync(testData, { recursive: true, force: true });
+    try {
+      rmSync(testData, { recursive: true, force: true, maxRetries: 3 });
+    } catch (error) {
+      // Windows can temporarily retain a libSQL file handle after disconnect.
+      const code = (error as NodeJS.ErrnoException).code;
+      if (process.platform !== 'win32' || (code !== 'EBUSY' && code !== 'EPERM')) throw error;
+    }
   }
 });

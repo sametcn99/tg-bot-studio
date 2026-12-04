@@ -1,7 +1,3 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { test, expect } from 'bun:test';
 import { PrismaClient } from '@prisma/client';
 import { PrismaLibSql } from '@prisma/adapter-libsql';
@@ -9,9 +5,8 @@ import type { PrismaService } from '../database/prisma.service';
 import { profileRanks } from '../modules/achievements/profile-ranks';
 
 test('scopes standings, keeps personal rank beyond top 100 and applies rolling periods', async () => {
-  const fixture = mkdtempSync(join(tmpdir(), 'studio-profile-ranks-'));
   const client = new PrismaClient({
-    adapter: new PrismaLibSql({ url: pathToFileURL(join(fixture, 'fixture.sqlite')).href }),
+    adapter: new PrismaLibSql({ url: ':memory:' }),
   });
   const rollback = new Error('rollback fixture');
   try {
@@ -56,6 +51,5 @@ test('scopes standings, keeps personal rank beyond top 100 and applies rolling p
       });
   } finally {
     await client.$disconnect();
-    rmSync(fixture, { recursive: true, force: true });
   }
 });
