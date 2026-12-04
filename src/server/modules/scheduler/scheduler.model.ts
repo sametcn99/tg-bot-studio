@@ -1,6 +1,25 @@
 import { Injectable } from '@nestjs/common';
-import type { ScheduledPost } from '@prisma/client';
+import type { Prisma, ScheduledPost } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
+
+const withFileNames = {
+  files: {
+    orderBy: { position: 'asc' },
+    select: { fileName: true, mime: true },
+  },
+} satisfies Prisma.ScheduledPostInclude;
+
+export type ScheduledPostWithFileNames = Prisma.ScheduledPostGetPayload<{
+  include: typeof withFileNames;
+}>;
+
+type PostContent = {
+  messageText: string;
+  mediaUrl?: string | null;
+  buttonsJson: string | null;
+  scheduledAt: string;
+  files?: Prisma.ScheduledPostFileCreateWithoutPostInput[];
+};
 
 /**
  * Model managing ScheduledPost entities via Prisma.
@@ -12,62 +31,96 @@ export class SchedulerModel {
   /**
    * Lists scheduled posts for a bot.
    */
-  async list(botId: string): Promise<ScheduledPost[]> {
+  async list(botId: string): Promise<ScheduledPostWithFileNames[]> {
     return this.prisma.scheduledPost.findMany({
       where: { botId },
       orderBy: { scheduledAt: 'desc' },
+      include: withFileNames,
     });
   }
 
   /**
    * Finds a post by botId and id.
    */
-  async findById(botId: string, id: string): Promise<ScheduledPost | null> {
+  async findById(botId: string, id: string): Promise<ScheduledPostWithFileNames | null> {
     return this.prisma.scheduledPost.findFirst({
       where: { botId, id },
+      include: withFileNames,
     });
   }
 
   /**
    * Creates a scheduled post.
    */
-  async create(data: {
-    botId: string;
-    targetChatId: string;
-    messageText: string;
-    mediaUrl?: string | null;
-    buttonsJson?: string | null;
-    scheduledAt: string;
-  }): Promise<ScheduledPost> {
-    return this.prisma.scheduledPost.create({
-      data: {
-        botId: data.botId,
-        targetChatId: data.targetChatId,
-        messageText: data.messageText,
-        mediaUrl: data.mediaUrl ?? null,
-        buttonsJson: data.buttonsJson ?? null,
-        scheduledAt: data.scheduledAt,
-        status: 'pending',
-      },
-    });
+  async createForTargets(
+    botId: string,
+    targets: string[],
+    content: PostContent,
+  ): Promise<ScheduledPostWithFileNames[]> {
+    const { files, ...post } = content;
+    return this.prisma.$transaction(
+      targets.map((targetChatId) =>
+        this.prisma.scheduledPost.create({
+          data: {
+            ...post,
+            botId,
+            targetChatId,
+            status: 'pending',
+            files: files?.length ? { create: files } : undefined,
+          },
+          include: withFileNames,
+        }),
+      ),
+    );
   }
 
   /**
    * Updates an existing scheduled post.
    */
-  async update(
+  async updateForTargets(
     id: string,
-    data: {
-      targetChatId?: string;
-      messageText?: string;
-      mediaUrl?: string | null;
-      buttonsJson?: string | null;
-      scheduledAt?: string;
-    },
-  ): Promise<ScheduledPost> {
-    return this.prisma.scheduledPost.update({
-      where: { id },
-      data,
+    [primary, ...additionalTargets]: string[],
+    content: PostContent,
+  ): Promise<ScheduledPostWithFileNames> {
+    const { files, ...post } = content;
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.scheduledPost.update({
+        where: { id },
+        data: {
+          ...post,
+          targetChatId: primary,
+          files: files !== undefined ? { deleteMany: {}, create: files } : undefined,
+        },
+        include: withFileNames,
+      });
+      if (!additionalTargets.length) return updated;
+
+      const copies = await tx.scheduledPostFile.findMany({
+        where: { postId: id },
+        select: { data: true, fileName: true, mime: true, position: true },
+      });
+      for (const targetChatId of additionalTargets) {
+        await tx.scheduledPost.create({
+          data: {
+            botId: updated.botId,
+            targetChatId,
+            messageText: updated.messageText,
+            mediaUrl: updated.mediaUrl,
+            buttonsJson: updated.buttonsJson,
+            scheduledAt: updated.scheduledAt,
+            status: 'pending',
+            files: copies.length ? { create: copies } : undefined,
+          },
+        });
+      }
+      return updated;
+    });
+  }
+
+  async getFile(botId: string, postId: string, position: number) {
+    return this.prisma.scheduledPostFile.findFirst({
+      where: { postId, position, post: { botId } },
+      select: { data: true, fileName: true, mime: true },
     });
   }
 
@@ -83,11 +136,24 @@ export class SchedulerModel {
   /**
    * Finds pending posts whose scheduledAt has arrived.
    */
-  async findDue(nowIso: string): Promise<ScheduledPost[]> {
+  async findDue(nowIso: string) {
     return this.prisma.scheduledPost.findMany({
       where: {
         status: 'pending',
         scheduledAt: { lte: nowIso },
+      },
+      select: { id: true, botId: true },
+    });
+  }
+
+  async getDuePost(id: string, nowIso: string) {
+    return this.prisma.scheduledPost.findUnique({
+      where: { id, status: 'pending', scheduledAt: { lte: nowIso } },
+      include: {
+        files: {
+          orderBy: { position: 'asc' },
+          select: { data: true, fileName: true, mime: true },
+        },
       },
     });
   }

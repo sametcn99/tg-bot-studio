@@ -5,7 +5,7 @@ import {
   NotFoundException,
   OnApplicationShutdown,
 } from '@nestjs/common';
-import { InlineKeyboard } from 'grammy';
+import { InlineKeyboard, InputFile, type Api } from 'grammy';
 import { BotPoolService } from '../../bot-engine/bot-pool.service';
 import { renderTemplate } from '../../common/utils/template.util';
 import { safeTimeZone, wallTimeToUtc } from '../../common/utils/tz.util';
@@ -16,11 +16,29 @@ import { SchedulerModel } from './scheduler.model';
 import { toScheduledPostRow } from './scheduler.mapper';
 import { type ScheduledPostRow } from './scheduler.entity';
 import { BotModel } from '../../bots/bot.model';
+import { parseAlbumFiles, parseAttachmentUpload } from '../../common/utils/attachment-upload.util';
+import { attachmentPreviewMime } from '../../common/utils/attachment-preview.util';
 
 export { ScheduledPostRow };
 
 /** Dispatch interval for the due-post ticker (30 seconds). */
 const TICK_INTERVAL_MS = 30_000;
+
+function attachmentChanges(data: Record<string, unknown>) {
+  const album = parseAlbumFiles(data.albumFiles);
+  if (album?.length) return { mediaUrl: null, files: album };
+
+  if (typeof data.mediaData === 'string' && data.mediaData) {
+    const file = parseAttachmentUpload({ fileName: data.mediaFileName, data: data.mediaData });
+    const mime = typeof data.mediaMime === 'string' ? data.mediaMime : undefined;
+    return { mediaUrl: null, files: [{ ...file, position: 0, mime }] };
+  }
+
+  const mediaUrl =
+    data.mediaUrl === undefined ? undefined : String(data.mediaUrl ?? '').trim() || null;
+  const files = album ?? (data.mediaData === null || mediaUrl ? [] : undefined);
+  return { mediaUrl, files };
+}
 
 /**
  * Channel Post Scheduler service: CRUD for scheduled posts plus a 30-second
@@ -121,22 +139,13 @@ export class SchedulerService implements OnApplicationShutdown {
     if (targets.length === 0) {
       throw new BadRequestException('At least one target chat is required');
     }
-    const created: ScheduledPostRow[] = [];
-    for (const targetChatId of targets) {
-      created.push(
-        toScheduledPostRow(
-          await this.schedulerModel.create({
-            botId,
-            targetChatId,
-            messageText: String(data.messageText ?? ''),
-            mediaUrl: (data.mediaUrl as string) || null,
-            buttonsJson: data.buttons ? JSON.stringify(data.buttons) : null,
-            scheduledAt,
-          }),
-        ),
-      );
-    }
-    return created;
+    const created = await this.schedulerModel.createForTargets(botId, targets, {
+      messageText: String(data.messageText ?? ''),
+      buttonsJson: data.buttons ? JSON.stringify(data.buttons) : null,
+      scheduledAt,
+      ...attachmentChanges(data),
+    });
+    return created.map(toScheduledPostRow);
   }
 
   /**
@@ -158,29 +167,22 @@ export class SchedulerService implements OnApplicationShutdown {
     const targets = normalizeChatTargets(
       data.targetChatId !== undefined ? data.targetChatId : existing.target_chat_id,
     );
-    const primary = targets[0] ?? String(existing.target_chat_id ?? 0);
-    const updated = await this.schedulerModel.update(id, {
-      targetChatId: primary,
-      messageText:
-        data.messageText !== undefined ? String(data.messageText) : existing.message_text,
-      mediaUrl:
-        data.mediaUrl !== undefined ? (data.mediaUrl as string) || null : existing.media_url,
-      buttonsJson: data.buttons ? JSON.stringify(data.buttons) : existing.buttons_json,
-      scheduledAt,
-    });
-
-    // Fan out additional targets as clones of the updated post.
-    for (const extra of targets.slice(1)) {
-      await this.schedulerModel.create({
-        botId,
-        targetChatId: extra,
-        messageText: updated.messageText,
-        mediaUrl: updated.mediaUrl,
-        buttonsJson: updated.buttonsJson,
-        scheduledAt: updated.scheduledAt,
-      });
-    }
+    const updated = await this.schedulerModel.updateForTargets(
+      id,
+      targets.length ? targets : [existing.targetChatId],
+      {
+        messageText:
+          data.messageText !== undefined ? String(data.messageText) : existing.message_text,
+        buttonsJson: data.buttons ? JSON.stringify(data.buttons) : existing.buttons_json,
+        scheduledAt,
+        ...attachmentChanges(data),
+      },
+    );
     return toScheduledPostRow(updated);
+  }
+
+  async getFile(botId: string, id: string, position: number) {
+    return this.schedulerModel.getFile(botId, id, position);
   }
 
   /**
@@ -200,6 +202,59 @@ export class SchedulerService implements OnApplicationShutdown {
     return toScheduledPostRow(row);
   }
 
+  private async sendUploadedFiles(
+    api: Api,
+    chatId: number | string,
+    postId: string,
+    files: Array<{ data: Uint8Array; fileName: string; mime: string | null }>,
+    text: string,
+    keyboard: InlineKeyboard,
+    firstButtonText?: string,
+  ): Promise<void> {
+    const hasAlbum = files.length > 1;
+    const sendTextSeparately = text.length > 1024 || (hasAlbum && Boolean(firstButtonText));
+    const caption = sendTextSeparately ? undefined : text || undefined;
+    const options = {
+      caption,
+      parse_mode: 'HTML' as const,
+      reply_markup: firstButtonText && !sendTextSeparately ? keyboard : undefined,
+    };
+
+    if (hasAlbum) {
+      await api.sendMediaGroup(
+        chatId,
+        files.map((file, index) => ({
+          type: 'document',
+          media: new InputFile(file.data, file.fileName),
+          caption: index === 0 ? caption : undefined,
+          parse_mode: 'HTML',
+        })),
+      );
+    } else {
+      const [file] = files;
+      if (!file) throw new Error('Scheduled attachments are unavailable');
+      const input = new InputFile(file.data, file.fileName);
+      const mime = attachmentPreviewMime(file.fileName, file.mime);
+      if (mime === 'image/gif') await api.sendAnimation(chatId, input, options);
+      else if (mime?.startsWith('image/')) await api.sendPhoto(chatId, input, options);
+      else if (mime?.startsWith('video/')) await api.sendVideo(chatId, input, options);
+      else await api.sendDocument(chatId, input, options);
+    }
+
+    if (sendTextSeparately) {
+      // Albums have no inline keyboard parameter. A failed follow-up should
+      // not mark already uploaded attachments as failed.
+      await api
+        .sendMessage(chatId, text.trim() ? text : (firstButtonText ?? ''), {
+          parse_mode: text.trim() ? 'HTML' : undefined,
+          reply_markup: firstButtonText ? keyboard : undefined,
+        })
+        .catch((error) => {
+          this.logger.warn(`Scheduled post ${postId} follow-up failed: ${error}`);
+        });
+    }
+  }
+
   /**
    * Dispatches every pending post whose time has arrived.
    */
@@ -209,9 +264,11 @@ export class SchedulerService implements OnApplicationShutdown {
     try {
       const now = new Date().toISOString();
       const due = await this.schedulerModel.findDue(now);
-      for (const post of due) {
-        const bot = this.pool.getBot(post.botId);
+      for (const { id, botId } of due) {
+        const bot = this.pool.getBot(botId);
         if (!bot) continue; // Bot offline; retry on next tick.
+        const post = await this.schedulerModel.getDuePost(id, now);
+        if (!post) continue;
         try {
           const config = await this.configFor(post.botId);
           const offsetMs = config.timezoneOffsetMinutes * 60_000;
@@ -227,28 +284,41 @@ export class SchedulerService implements OnApplicationShutdown {
           const buttons = post.buttonsJson
             ? (JSON.parse(post.buttonsJson) as Array<{ text: string; url: string }>)
             : [];
-          const keyboard = new InlineKeyboard();
-          for (const button of buttons) {
-            keyboard.url(button.text, button.url).row();
-          }
+          const keyboard = new InlineKeyboard(
+            buttons.map((button) => [InlineKeyboard.url(button.text, button.url)]),
+          );
           const options = buttons.length > 0 ? { reply_markup: keyboard } : {};
 
           const target = post.targetChatId;
           const targetChat =
             target.startsWith('@') || Number.isNaN(Number(target)) ? target : Number(target);
 
-          if (post.mediaUrl && /\.(mp4|mov|webm)$/i.test(post.mediaUrl)) {
-            await bot.api.sendVideo(targetChat, post.mediaUrl, {
-              caption: text,
-              parse_mode: 'HTML',
-              ...options,
-            });
+          if (post.files.length) {
+            await this.sendUploadedFiles(
+              bot.api,
+              targetChat,
+              post.id,
+              post.files,
+              text,
+              keyboard,
+              buttons[0]?.text,
+            );
           } else if (post.mediaUrl) {
-            await bot.api.sendPhoto(targetChat, post.mediaUrl, {
+            const path = post.mediaUrl.split(/[?#]/, 1)[0];
+            const mediaOptions = {
               caption: text,
-              parse_mode: 'HTML',
+              parse_mode: 'HTML' as const,
               ...options,
-            });
+            };
+            if (/\.(mp4|mov|webm)$/i.test(path)) {
+              await bot.api.sendVideo(targetChat, post.mediaUrl, mediaOptions);
+            } else if (/\.gif$/i.test(path)) {
+              await bot.api.sendAnimation(targetChat, post.mediaUrl, mediaOptions);
+            } else if (/^https?:\/\//i.test(path) && /\.(pdf|zip)$/i.test(path)) {
+              await bot.api.sendDocument(targetChat, post.mediaUrl, mediaOptions);
+            } else {
+              await bot.api.sendPhoto(targetChat, post.mediaUrl, mediaOptions);
+            }
           } else {
             await bot.api.sendMessage(targetChat, text, {
               parse_mode: 'HTML',

@@ -1,8 +1,9 @@
-import type { ScheduledPost } from '@prisma/client';
 import type { ScheduledPostRow } from './scheduler.entity';
+import type { ScheduledPostWithFileNames } from './scheduler.model';
 
-export function toScheduledPostRow(p: ScheduledPost): ScheduledPostRow {
+export function toScheduledPostRow(p: ScheduledPostWithFileNames): ScheduledPostRow {
   const target = p.targetChatId;
+  const single = p.files.length === 1 ? p.files[0] : undefined;
   const targetChatId =
     target.startsWith('@') || Number.isNaN(Number(target)) ? target : Number(target);
   return {
@@ -11,6 +12,10 @@ export function toScheduledPostRow(p: ScheduledPost): ScheduledPostRow {
     target_chat_id: targetChatId,
     message_text: p.messageText,
     media_url: p.mediaUrl,
+    media_file_name: single?.fileName ?? null,
+    media_mime: single?.mime ?? null,
+    mediaPreviewUrl: single ? `/api/bots/${p.botId}/scheduler/posts/${p.id}/album/0/preview` : null,
+    albumFileNames: p.files.length > 1 ? p.files.map((file) => file.fileName) : [],
     buttons_json: p.buttonsJson,
     scheduled_at: p.scheduledAt,
     status: p.status,

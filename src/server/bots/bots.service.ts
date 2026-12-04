@@ -15,7 +15,7 @@ import { AuditService } from '../database/audit.service';
 import { isValidTimeZone, safeTimeZone } from '../common/utils/tz.util';
 import { safeJsonObjectParse } from '../common/utils/json.util';
 import { listModuleStates } from './module-states';
-import { parseAlbumFiles } from '../modules/autoresponder/album-files';
+import { parseAlbumFiles } from '../common/utils/attachment-upload.util';
 
 /**
  * Bot row with runtime enrichment for the dashboard.

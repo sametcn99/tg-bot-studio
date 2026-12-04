@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { AutoresponderModel } from './autoresponder.model';
 import { toAutoresponderRow } from './autoresponder.mapper';
 import { type AutoresponderRow } from './autoresponder.entity';
-import { parseAlbumFiles } from './album-files';
+import { parseAlbumFiles } from '../../common/utils/attachment-upload.util';
 
 export { AutoresponderRow };
 

@@ -575,11 +575,25 @@ model ScheduledPost {
   status       String
 
   bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
+  files ScheduledPostFile[]
 
   /// Serves the dispatcher's due-post scan on every tick.
   @@index([status, scheduledAt])
   @@index([botId])
   @@map("scheduled_posts")
+}
+
+model ScheduledPostFile {
+  postId   String  @map("post_id")
+  position Int
+  fileName String  @map("file_name")
+  mime     String?
+  data     Bytes
+
+  post ScheduledPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([postId, position])
+  @@map("scheduled_post_files")
 }
 
 model BlockedUser {

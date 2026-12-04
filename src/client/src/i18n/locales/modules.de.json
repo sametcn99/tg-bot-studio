@@ -138,7 +138,7 @@
         "label": "Nachrichtentext"
       },
       "mediaUrl": {
-        "label": "Medien-URL (Foto/Video)"
+        "label": "Anhang"
       },
       "buttons": {
         "label": "Buttons (JSON-Array)",
@@ -151,6 +151,7 @@
     "columns": {
       "target_chat_id": "Ziel-Chat",
       "message_text": "Nachricht",
+      "media_url": "Anhang",
       "scheduled_at": "Geplant um",
       "status": "Status"
     }

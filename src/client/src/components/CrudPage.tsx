@@ -186,6 +186,7 @@ export default function CrudPage({
     setEditingId(String(row.id));
     const seeded: Record<string, unknown> = { ...resource.initialForm };
     if (Array.isArray(row.albumFileNames)) seeded.albumFileNames = row.albumFileNames;
+    if (typeof row.mediaPreviewUrl === 'string') seeded.mediaPreviewUrl = row.mediaPreviewUrl;
     if (row.media_mime !== undefined || row.mediaMime !== undefined) {
       seeded.mediaMime = row.media_mime ?? row.mediaMime;
     }
@@ -266,6 +267,7 @@ export default function CrudPage({
     if (!form || submitBusy || uploadBusy) return;
     const payload: Record<string, unknown> = { ...form };
     delete payload.albumFileNames;
+    delete payload.mediaPreviewUrl;
     for (const field of resource.formFields) {
       if (field.type === 'json' && typeof payload[field.key] === 'string') {
         const text = String(payload[field.key]).trim();
@@ -384,7 +386,9 @@ export default function CrudPage({
         getValue: (row) => row[column.key],
         render: (row) => (
           <CellValue
-            value={row[column.key]}
+            value={
+              column.type === 'media' ? (row.mediaPreviewUrl ?? row[column.key]) : row[column.key]
+            }
             type={column.type}
             mediaMime={String(row.media_mime ?? '')}
             mediaFileName={String(row.media_file_name ?? '')}
@@ -962,6 +966,7 @@ function CrudFormField({
           help={field.help}
           botId={botId}
           allowDocuments={field.allowDocuments}
+          savedPreviewSrc={typeof form?.mediaPreviewUrl === 'string' ? form.mediaPreviewUrl : null}
           albumFiles={
             Array.isArray(form?.albumFiles)
               ? (form.albumFiles as Array<{ fileName: string; data: string }>).map((file) => ({
@@ -992,6 +997,7 @@ function CrudFormField({
               mediaData: meta.data,
               mediaMime: meta.mime,
               mediaFileName: meta.fileName,
+              mediaPreviewUrl: undefined,
               ...(meta.data ? { mediaUrl: '' } : {}),
             })
           }

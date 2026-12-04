@@ -306,6 +306,7 @@ export const MODULES: ModuleEntry[] = [
       columns: [
         { key: 'target_chat_id', label: 'Target chat' },
         { key: 'message_text', label: 'Message' },
+        { key: 'media_url', label: 'Attachment', type: 'media' },
         { key: 'scheduled_at', label: 'Scheduled at' },
         { key: 'status', label: 'Status' },
       ],
@@ -317,7 +318,7 @@ export const MODULES: ModuleEntry[] = [
           help: 'Every selected chat receives its own scheduled post; manage the list in Chat Connections',
         },
         { key: 'messageText', label: 'Message text', type: 'textarea' },
-        { key: 'mediaUrl', label: 'Media URL (photo/video)', type: 'text' },
+        { key: 'mediaUrl', label: 'Attachment', type: 'mediaUpload', allowDocuments: true },
         {
           key: 'buttons',
           label: 'Buttons (JSON array)',

@@ -51,6 +51,7 @@ export default function MediaUploadField({
   allowDocuments = false,
   meta,
   onMetaChange,
+  savedPreviewSrc,
   albumFiles = [],
   onAlbumChange,
   onUploadBusyChange,
@@ -63,6 +64,7 @@ export default function MediaUploadField({
   allowDocuments?: boolean;
   meta?: MediaUploadMeta;
   onMetaChange?: (meta: MediaUploadMeta) => void;
+  savedPreviewSrc?: string | null;
   albumFiles?: Attachment[];
   onAlbumChange?: (files: MediaUploadMeta[]) => void;
   onUploadBusyChange?: (busy: boolean) => void;
@@ -77,7 +79,7 @@ export default function MediaUploadField({
 
   const uploadedData = meta?.data ?? (value.startsWith('data:') ? value : null);
   const urlValue = uploadedData ? '' : value.trim();
-  const displaySrc = uploadedData ?? urlValue;
+  const displaySrc = uploadedData || urlValue || savedPreviewSrc;
   const hasAttachment = Boolean(displaySrc || albumFiles.length);
 
   async function acceptFiles(selection: FileList | null): Promise<void> {

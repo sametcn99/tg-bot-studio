@@ -119,7 +119,7 @@
         "label": "Mesaj metni"
       },
       "mediaUrl": {
-        "label": "Medya URL'si (foto/video)"
+        "label": "Ek dosya"
       },
       "buttons": {
         "label": "Butonlar (JSON dizisi)",
@@ -132,6 +132,7 @@
     "columns": {
       "target_chat_id": "Hedef sohbet",
       "message_text": "Mesaj",
+      "media_url": "Ek dosya",
       "scheduled_at": "Zaman",
       "status": "Durum"
     },

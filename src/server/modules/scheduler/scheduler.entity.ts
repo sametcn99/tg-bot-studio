@@ -4,6 +4,10 @@ export interface ScheduledPostRow {
   target_chat_id: string | number;
   message_text: string;
   media_url: string | null;
+  media_file_name: string | null;
+  media_mime: string | null;
+  mediaPreviewUrl: string | null;
+  albumFileNames: string[];
   buttons_json: string | null;
   scheduled_at: string;
   status: string;

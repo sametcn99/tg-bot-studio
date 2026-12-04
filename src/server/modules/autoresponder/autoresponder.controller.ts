@@ -11,21 +11,8 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { extname } from 'node:path';
+import { sendAttachmentPreview } from '../../common/utils/attachment-preview.util';
 import { AutoresponderService, type AutoresponderRow } from './autoresponder.service';
-
-const previewMimeByExtension = new Map([
-  ['.avif', 'image/avif'],
-  ['.bmp', 'image/bmp'],
-  ['.gif', 'image/gif'],
-  ['.jpg', 'image/jpeg'],
-  ['.jpeg', 'image/jpeg'],
-  ['.png', 'image/png'],
-  ['.webp', 'image/webp'],
-  ['.mp4', 'video/mp4'],
-  ['.mov', 'video/quicktime'],
-  ['.webm', 'video/webm'],
-]);
 
 function sanitizeRuleForApi(
   row: AutoresponderRow,
@@ -89,11 +76,7 @@ export class AutoresponderController {
     @Res() res: Response,
   ) {
     const file = await this.service.getAlbumFile(botId, id, position);
-    const mime = file && previewMimeByExtension.get(extname(file.fileName).toLowerCase());
-    if (!file || !mime) throw new NotFoundException('Preview not found');
-    res.setHeader('Content-Type', mime);
-    res.setHeader('Cache-Control', 'private, no-cache');
-    return res.send(Buffer.from(file.data));
+    return sendAttachmentPreview(res, file);
   }
 
   /**

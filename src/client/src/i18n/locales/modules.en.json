@@ -138,7 +138,7 @@
         "label": "Message text"
       },
       "mediaUrl": {
-        "label": "Media URL (photo/video)"
+        "label": "Attachment"
       },
       "buttons": {
         "label": "Buttons (JSON array)",
@@ -151,6 +151,7 @@
     "columns": {
       "target_chat_id": "Target chat",
       "message_text": "Message",
+      "media_url": "Attachment",
       "scheduled_at": "Scheduled at",
       "status": "Status"
     }

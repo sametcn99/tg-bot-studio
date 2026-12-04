@@ -1,4 +1,16 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Res,
+} from '@nestjs/common';
+import type { Response } from 'express';
+import { sendAttachmentPreview } from '../../common/utils/attachment-preview.util';
 import { SchedulerService } from './scheduler.service';
 
 /**
@@ -19,6 +31,16 @@ export class SchedulerController {
   @Get()
   list(@Param('botId') botId: string) {
     return this.service.list(botId);
+  }
+
+  @Get(':id/album/:position/preview')
+  async getAttachmentPreview(
+    @Param('botId') botId: string,
+    @Param('id') id: string,
+    @Param('position', ParseIntPipe) position: number,
+    @Res() res: Response,
+  ) {
+    return sendAttachmentPreview(res, await this.service.getFile(botId, id, position));
   }
 
   /**

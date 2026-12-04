@@ -138,7 +138,7 @@
         "label": "Текст сообщения"
       },
       "mediaUrl": {
-        "label": "URL медиа (фото/видео)"
+        "label": "Вложение"
       },
       "buttons": {
         "label": "Кнопки (JSON-массив)",
@@ -151,6 +151,7 @@
     "columns": {
       "target_chat_id": "Целевой чат",
       "message_text": "Сообщение",
+      "media_url": "Вложение",
       "scheduled_at": "Запланировано",
       "status": "Статус"
     }
