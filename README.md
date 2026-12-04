@@ -53,7 +53,7 @@ To publish a release, update the version in `package.json`, add the matching ver
 
 ## Tests & CI
 
-Unit and integration tests (bun test, 160+ cases) cover the critical pure logic: Telegram initData HMAC validation **with replay freshness**, CSV serialization/escaping, message placeholder/template rendering, spin prize weighting, blocklist regex matching, chat-lock evaluation, duration/timezone helpers, locale-pack parity (including `{{placeholder}}` preservation) for both bot replies (14 languages) and the dashboard i18n, broadcast A/B bucketing and winner scoring, Stars cart re-pricing, and a full **export/import round-trip against a scratch SQLite database** (Mini Apps survive, re-import is idempotent). GitHub Actions CI runs the suite on **Linux and Windows**, verifies there is no drift between `schema.prisma` and the versioned migrations, builds the production Docker image, and uploads the build artifact on push.
+Unit and integration tests (bun test, 160+ cases) cover the critical pure logic: Telegram initData HMAC validation **with replay freshness**, CSV serialization/escaping, message placeholder/template rendering, spin prize weighting, blocklist regex matching, chat-lock evaluation, duration/timezone helpers, locale-pack parity (including `{{placeholder}}` preservation) for both bot replies (14 languages) and the dashboard i18n, broadcast A/B bucketing and winner scoring, Stars cart re-pricing, and a full **export/import round-trip against a scratch SQLite database** (Mini Apps survive, re-import is idempotent). GitHub Actions CI runs the suite on **Ubuntu**, verifies there is no drift between `schema.prisma` and the versioned migrations, builds the production Docker image, and uploads the build artifact on push.
 
 ## Security Posture
 
