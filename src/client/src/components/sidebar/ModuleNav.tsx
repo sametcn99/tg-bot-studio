@@ -41,7 +41,7 @@ export function NavItem({
   badge,
   onNavigate,
 }: {
-  to: string;
+  to?: string;
   icon: React.ReactElement;
   label: string;
   selected: boolean;
@@ -53,8 +53,9 @@ export function NavItem({
     <li style={{ listStyle: 'none' }}>
       <RailTooltip collapsed={collapsed} title={label}>
         <ListItemButton
-          component={RouterLink}
-          to={to}
+          {...(to
+            ? { component: RouterLink, to }
+            : { component: 'button' as const, type: 'button' as const })}
           onClick={onNavigate}
           selected={selected}
           aria-current={selected ? 'page' : undefined}
@@ -263,6 +264,7 @@ export function ModuleNavSections({
         return (
           <Box key={category} sx={{ mt: 0.5 }}>
             <ButtonBase
+              className="studio-disclosure-row"
               onClick={() => toggle(category)}
               disabled={Boolean(needle)}
               aria-expanded={open}

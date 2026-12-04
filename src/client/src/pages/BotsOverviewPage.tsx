@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   CardContent,
+  CardActionArea,
   Dialog,
   DialogActions,
   DialogContent,
@@ -127,35 +128,30 @@ export default function BotsOverviewPage(): React.ReactElement {
           <Grid container spacing={2} sx={{ display: { xs: 'flex', md: 'none' } }}>
             {bots.map((bot) => (
               <Grid size={{ xs: 12 }} key={bot.id}>
-                <Card
-                  onClick={() => navigate(`/bots/${bot.id}`)}
-                  sx={{ cursor: 'pointer' }}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${bot.name}. ${t('bots.subscribers')}: ${bot.subscribers}`}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      navigate(`/bots/${bot.id}`);
-                    }
-                  }}
-                >
-                  <CardContent>
-                    <Stack spacing={1}>
-                      <Typography variant="subtitle2">{bot.name}</Typography>
-                      <StatusDot status={bot.status} />
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: 'text.secondary',
-                        }}
-                      >
-                        {t('bots.modulesSubscribers', {
-                          modules: bot.activeModules,
-                          subscribers: bot.subscribers,
-                        })}
-                      </Typography>
-                    </Stack>
-                  </CardContent>
+                <Card>
+                  <CardActionArea
+                    component={Link}
+                    to={`/bots/${bot.id}`}
+                    aria-label={`${bot.name}. ${t('bots.subscribers')}: ${bot.subscribers}`}
+                  >
+                    <CardContent>
+                      <Stack spacing={1}>
+                        <Typography variant="subtitle2">{bot.name}</Typography>
+                        <StatusDot status={bot.status} />
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: 'text.secondary',
+                          }}
+                        >
+                          {t('bots.modulesSubscribers', {
+                            modules: bot.activeModules,
+                            subscribers: bot.subscribers,
+                          })}
+                        </Typography>
+                      </Stack>
+                    </CardContent>
+                  </CardActionArea>
                 </Card>
               </Grid>
             ))}

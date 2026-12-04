@@ -69,6 +69,7 @@ export function itemSx(theme: Theme, collapsed: boolean) {
   const primary = theme.palette.primary.main;
   return {
     position: 'relative',
+    width: '100%',
     minHeight: 38,
     mb: 0.25,
     px: collapsed ? 0 : 1.25,

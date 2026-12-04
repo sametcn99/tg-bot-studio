@@ -147,11 +147,9 @@ export default function HealthAlertsCard({ botId }: { botId: string }): React.Re
               />
             </Stack>
             <Stack
-              direction="row"
+              direction={{ xs: 'column', sm: 'row' }}
               spacing={1}
-              sx={{
-                alignItems: 'flex-start',
-              }}
+              sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
             >
               <ConnectionSelect
                 label={t('health.alertChatId')}
@@ -162,7 +160,7 @@ export default function HealthAlertsCard({ botId }: { botId: string }): React.Re
                 helperText={t('health.alertChatIdHelp')}
                 botId={botId}
               />
-              <Box sx={{ pt: 0.5 }}>
+              <Box>
                 <Button size="small" variant="contained" onClick={() => save(settings)}>
                   {t('actions.save')}
                 </Button>

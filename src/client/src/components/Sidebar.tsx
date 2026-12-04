@@ -607,9 +607,8 @@ export default function Sidebar({
             collapsed={collapsed}
             onNavigate={onNavigate}
           />
+          <StudioUpdates collapsed={collapsed} />
         </List>
-
-        <StudioUpdates collapsed={collapsed} />
         <Divider sx={{ my: 1 }} />
 
         {collapsed ? (

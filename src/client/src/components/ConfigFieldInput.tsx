@@ -246,6 +246,10 @@ export function ConfigFieldInput({
         <TextField
           {...baseProps}
           select
+          slotProps={{
+            ...baseProps.slotProps,
+            inputLabel: { shrink: Boolean(helpAdornment) || undefined },
+          }}
           value={String(value ?? '')}
           onChange={(event) => onChange(event.target.value)}
         >

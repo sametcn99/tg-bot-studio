@@ -157,18 +157,16 @@ function isPoolEmpty(
  * @param {string} ariaLabel - Localized accessible label for the help button.
  * @returns {React.ReactElement | undefined} The adornment.
  */
-function helpAdornmentFor(
+function helpButtonFor(
   helperText: string | undefined,
   ariaLabel: string,
 ): React.ReactElement | undefined {
   return helperText ? (
-    <InputAdornment position="end">
-      <Tooltip title={helperText}>
-        <IconButton size="small" aria-label={ariaLabel} edge="end">
-          <InfoOutlinedIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
-    </InputAdornment>
+    <Tooltip title={helperText}>
+      <IconButton size="small" aria-label={ariaLabel}>
+        <InfoOutlinedIcon fontSize="small" />
+      </IconButton>
+    </Tooltip>
   ) : undefined;
 }
 
@@ -219,7 +217,7 @@ export function ConnectionSelect({
     [connections, types, currentValue],
   );
   const poolEmpty = isPoolEmpty(loading, connections, types);
-  const adornment = helpAdornmentFor(helperText, t('common.help'));
+  const helpButton = helpButtonFor(helperText, t('common.help'));
 
   const handleSync = async (): Promise<void> => {
     if (!targetBotId || syncing) return;
@@ -264,7 +262,15 @@ export function ConnectionSelect({
               ? `${helperText ? `${helperText} ` : ''}${t('connections.manualEntry')}`.trim()
               : helperText
           }
-          slotProps={adornment ? { input: { endAdornment: adornment } } : undefined}
+          slotProps={
+            helpButton
+              ? {
+                  input: {
+                    endAdornment: <InputAdornment position="end">{helpButton}</InputAdornment>,
+                  },
+                }
+              : undefined
+          }
         />
         {manual && !poolEmpty && (
           <Link
@@ -282,7 +288,7 @@ export function ConnectionSelect({
   }
 
   const selectEndAdornment = (
-    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mr: 2 }}>
+    <InputAdornment position="end" sx={{ gap: 0.5 }}>
       {targetBotId && (
         <Tooltip title={t('connections.sync')}>
           <span>
@@ -300,8 +306,8 @@ export function ConnectionSelect({
           </span>
         </Tooltip>
       )}
-      {adornment}
-    </Stack>
+      {helpButton}
+    </InputAdornment>
   );
 
   return (
@@ -319,7 +325,7 @@ export function ConnectionSelect({
           onChange(event.target.value);
         }
       }}
-      slotProps={{ input: { endAdornment: selectEndAdornment } }}
+      slotProps={{ inputLabel: { shrink: true }, input: { endAdornment: selectEndAdornment } }}
     >
       {loading
         ? [

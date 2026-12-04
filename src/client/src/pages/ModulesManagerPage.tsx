@@ -651,13 +651,10 @@ export default function ModulesManagerPage(): React.ReactElement {
               const enabledInSection = categoryRows.filter((row) => row.state.isEnabled).length;
               const open = filtersActive || !closedSections.has(category);
               return (
-                <Box
-                  component="section"
-                  key={category}
-                  aria-label={label}
-                  sx={{ mb: 1, borderBottom: 1, borderColor: 'divider', pb: 1 }}
-                >
+                <Box component="section" key={category} aria-label={label} sx={{ mb: 1.5 }}>
                   <ButtonBase
+                    className="studio-disclosure-row"
+                    aria-controls={open ? 'catalog-group-' + category : undefined}
                     onClick={() => toggleSection(category)}
                     disabled={filtersActive}
                     aria-expanded={open}
@@ -666,8 +663,11 @@ export default function ModulesManagerPage(): React.ReactElement {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 1,
-                      px: 1,
+                      px: 1.5,
                       py: 1.25,
+                      border: '1px solid',
+                      borderColor: open ? 'text.secondary' : 'divider',
+                      bgcolor: open ? 'action.hover' : 'background.paper',
                       borderRadius: 1.5,
                       '&.Mui-disabled': { cursor: 'default' },
                     }}
@@ -693,20 +693,28 @@ export default function ModulesManagerPage(): React.ReactElement {
                         total: categoryRows.length,
                       })}
                     </Typography>
-                    <ExpandMoreIcon
-                      aria-hidden="true"
-                      sx={(theme) => ({
-                        ml: 'auto',
-                        fontSize: 18,
-                        color: 'text.disabled',
-                        transform: open ? 'rotate(0deg)' : 'rotate(-90deg)',
-                        transition: theme.transitions.create('transform', {
-                          duration: theme.transitions.duration.shorter,
-                        }),
-                      })}
-                    />
+                    {!filtersActive && (
+                      <ExpandMoreIcon
+                        aria-hidden="true"
+                        sx={(theme) => ({
+                          ml: 'auto',
+                          fontSize: 18,
+                          color: 'text.secondary',
+                          transform: open ? 'rotate(0deg)' : 'rotate(-90deg)',
+                          transition: theme.transitions.create('transform', {
+                            duration: theme.transitions.duration.shorter,
+                          }),
+                        })}
+                      />
+                    )}
                   </ButtonBase>
-                  <Collapse in={open} timeout="auto" unmountOnExit>
+                  <Collapse
+                    id={'catalog-group-' + category}
+                    in={open}
+                    timeout="auto"
+                    unmountOnExit
+                    sx={{ '& .MuiCollapse-wrapperInner': { pt: 1.5 } }}
+                  >
                     {category === 'shop' && showForm && !search.trim() && formAction}
                     {view === 'grid' ? (
                       <Grid container spacing={1.5}>
@@ -721,10 +729,6 @@ export default function ModulesManagerPage(): React.ReactElement {
                                   height: '100%',
                                   position: 'relative',
                                   overflow: 'hidden',
-                                  transition: theme.transitions.create(
-                                    ['transform', 'box-shadow', 'border-color'],
-                                    { duration: theme.transitions.duration.shortest },
-                                  ),
                                   ...(state.isEnabled && {
                                     borderColor: alpha(theme.palette.primary.main, 0.5),
                                     '&::before': {
@@ -735,16 +739,6 @@ export default function ModulesManagerPage(): React.ReactElement {
                                       background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${alpha(theme.palette.primary.main, 0)})`,
                                     },
                                   }),
-                                  '@media (hover: hover)': {
-                                    '&:hover': {
-                                      transform: 'translateY(-2px)',
-                                      boxShadow: theme.shadows[4],
-                                      borderColor: alpha(
-                                        theme.palette.primary.main,
-                                        state.isEnabled ? 0.8 : 0.35,
-                                      ),
-                                    },
-                                  },
                                 })}
                               >
                                 <CardContent>

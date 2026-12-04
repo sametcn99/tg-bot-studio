@@ -81,6 +81,48 @@ export const studioTheme = createTheme({
     MuiCssBaseline: {
       styleOverrides: (theme) => ({
         ':root': { '--studio-focus': focusColor(theme) },
+        'details > summary, .studio-disclosure-row': {
+          borderRadius: radius,
+          transition: theme.transitions.create(['background-color', 'border-color'], {
+            duration: 150,
+          }),
+          '@media (hover: hover)': {
+            '&:hover:not(:disabled)': { backgroundColor: theme.vars.palette.action.selected },
+          },
+          '&:focus-visible': { outline: '2px solid currentColor', outlineOffset: 2 },
+          '&:active:not(:disabled)': { backgroundColor: theme.vars.palette.action.selected },
+        },
+        'details > summary': {
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          minHeight: 40,
+          padding: '8px 12px',
+          cursor: 'pointer',
+          fontSize: theme.typography.body2.fontSize,
+          fontWeight: 600,
+          border: '1px solid',
+          borderColor: theme.vars.palette.divider,
+          backgroundColor: theme.vars.palette.action.hover,
+          '&::-webkit-details-marker': { display: 'none' },
+          '&::after': {
+            content: '""',
+            width: 8,
+            height: 8,
+            flexShrink: 0,
+            marginInline: 4,
+            borderRight: '2px solid currentColor',
+            borderBottom: '2px solid currentColor',
+            transform: 'rotate(-45deg)',
+          },
+        },
+        'details[open] > summary': {
+          marginBottom: 12,
+          borderColor: theme.vars.palette.text.secondary,
+          '&::after': { transform: 'rotate(45deg)' },
+        },
+        'td details > summary': { minHeight: 32, padding: '4px 8px' },
         '::selection': {
           backgroundColor: focusColor(theme),
           color: isDark(theme) ? zinc[950] : zinc[50],
@@ -114,7 +156,7 @@ export const studioTheme = createTheme({
       },
     },
     MuiButton: {
-      defaultProps: { disableElevation: true, size: 'medium' },
+      defaultProps: { disableElevation: true, size: 'medium', variant: 'outlined' },
       styleOverrides: {
         root: {
           borderRadius: radius,
@@ -138,9 +180,9 @@ export const studioTheme = createTheme({
           ownerState.color === 'primary' || ownerState.color === 'secondary'
             ? {
                 color: theme.palette.text.primary,
-                borderColor: theme.palette.divider,
+                borderColor: zinc[500],
                 '&:hover': {
-                  borderColor: strongBorder(theme),
+                  borderColor: theme.palette.text.secondary,
                   backgroundColor: theme.palette.action.selected,
                 },
               }
@@ -176,6 +218,31 @@ export const studioTheme = createTheme({
         root: ({ theme }) => ({
           borderRadius: radius,
           backgroundColor: 'transparent',
+          // Keep the caret over its clickable value. The actions occupy their own intrinsic-width column.
+          '&.MuiInputBase-adornedEnd:has(> .MuiSelect-select)': {
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr) auto',
+            paddingInlineEnd: 6,
+            '& > .MuiSelect-select.MuiSelect-select': {
+              gridArea: '1 / 1',
+              width: 'auto',
+              minWidth: 0,
+              paddingInlineEnd: 32,
+            },
+            '& > .MuiSelect-icon': {
+              gridArea: '1 / 1',
+              position: 'static',
+              justifySelf: 'end',
+              marginInlineEnd: 4,
+            },
+            '& > .MuiInputAdornment-root': {
+              gridArea: '1 / 2',
+              position: 'static',
+              transform: 'none',
+              margin: 0,
+              '& .MuiIconButton-edgeEnd': { marginInlineEnd: 0 },
+            },
+          },
           '&:hover:not(.Mui-error, .Mui-disabled) .MuiOutlinedInput-notchedOutline': {
             borderColor: strongBorder(theme),
           },

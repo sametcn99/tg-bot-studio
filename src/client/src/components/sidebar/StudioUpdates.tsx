@@ -8,15 +8,14 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
   Stack,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import SystemUpdateAltIcon from '@mui/icons-material/SystemUpdateAltOutlined';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../services/api';
+import { NavItem } from './ModuleNav';
 
 interface UpdateStatus {
   currentVersion: string;
@@ -72,30 +71,13 @@ export function StudioUpdates({ collapsed }: { collapsed: boolean }) {
 
   return (
     <>
-      <Box sx={{ display: 'flex', justifyContent: collapsed ? 'center' : 'flex-start' }}>
-        {collapsed ? (
-          <Tooltip title={label} placement="right">
-            <IconButton size="small" aria-label={label} onClick={() => setOpen(true)}>
-              {icon}
-            </IconButton>
-          </Tooltip>
-        ) : (
-          <Button
-            fullWidth
-            size="small"
-            color={available ? 'info' : 'inherit'}
-            onClick={() => setOpen(true)}
-            startIcon={icon}
-            sx={{
-              justifyContent: 'flex-start',
-              minHeight: 32,
-              color: available ? undefined : 'text.secondary',
-            }}
-          >
-            {label}
-          </Button>
-        )}
-      </Box>
+      <NavItem
+        icon={icon}
+        label={label}
+        selected={false}
+        collapsed={collapsed}
+        onNavigate={() => setOpen(true)}
+      />
       <Dialog
         open={open}
         onClose={() => setOpen(false)}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5
+
+- Give buttons visible borders by default and make expandable sections easier to recognize with directional arrows and visible keyboard focus.
+- Keep the dropdown arrow, refresh and help controls separate in chat pickers and other settings fields. Give the alarm chat picker the full row on narrow screens.
+- Align the Security & Sessions and version entries in both sidebar layouts.
+- Add hover, focus and expanded states to feature categories. Use keyboard-accessible links for bot cards on small screens.
+
 ## 1.0.4
 
 - Reject scheduled posts dated in the past and offer a separate confirmation for sending immediately. The history shows the destination name, local time and delivery status. Expand a destination to see its chat ID.
