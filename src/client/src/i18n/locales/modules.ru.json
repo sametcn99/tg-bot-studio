@@ -708,6 +708,101 @@
       "knowledgeTags": {
         "label": "Фильтр тегов знаний (опционально)",
         "help": "Теги через запятую; извлекаются только документы с одним из них"
+      },
+      "chatBaseUrl": {
+        "label": "Conversation provider URL",
+        "help": "Set the base URL for the conversation model. Supply its model and key together."
+      },
+      "chatApiKey": {
+        "label": "Conversation provider API key"
+      },
+      "chatModel": {
+        "label": "Conversation model"
+      },
+      "rawMode": {
+        "label": "Send only the original message to the model",
+        "help": "Send the user message alone. Images, files and games use their configured handlers."
+      },
+      "freshFacts": {
+        "label": "Verify current facts using provider search"
+      },
+      "spontaneousReplies": {
+        "label": "Allow unsolicited group replies"
+      },
+      "spontaneousPhotos": {
+        "label": "Allow unsolicited replies to photos"
+      },
+      "spontaneousPerHour": {
+        "label": "Unsolicited replies per hour",
+        "help": "Choose 1 to 20. Replies are spaced evenly within the hour."
+      },
+      "codeMaxTokens": {
+        "label": "Output tokens for code and files"
+      },
+      "gameModel": {
+        "label": "Game model"
+      },
+      "gameMaxTokens": {
+        "label": "Output tokens for games"
+      },
+      "codeModel": {
+        "label": "Code and file model"
+      },
+      "drawModel": {
+        "label": "Drawing model for SVG and icons",
+        "help": "Leave blank to use the code model."
+      },
+      "drawMaxTokens": {
+        "label": "Output tokens for drawings",
+        "help": "Applies when a drawing model is configured."
+      },
+      "visionModel": {
+        "label": "Image understanding model"
+      },
+      "commentChannelPosts": {
+        "label": "Comment on linked channel posts"
+      },
+      "groupOwnerId": {
+        "label": "Telegram user ID of the group owner"
+      },
+      "groupMentions": {
+        "label": "Respond in selected groups"
+      },
+      "targetChats": {
+        "label": "AI group targets"
+      },
+      "generatedFiles": {
+        "label": "Generate and edit text files in groups"
+      },
+      "generatedGames": {
+        "label": "Generate HTML games in groups"
+      },
+      "officialDollarRate": {
+        "label": "Use the official USD/RUB exchange rate"
+      },
+      "memberMemory": {
+        "label": "Remember information about members",
+        "help": "Automatic extraction requires an OpenAI-compatible provider."
+      },
+      "profileModel": {
+        "label": "Model for member memory",
+        "help": "Leave blank to use the configured main model."
+      },
+      "chatContextMessages": {
+        "label": "Recent group messages in context",
+        "help": "Set 0 to disable. Group text is stored only when this is enabled."
+      },
+      "groupRequestLimit": {
+        "label": "AI requests per group member",
+        "help": "Maximum number of accepted group AI requests per member within the window."
+      },
+      "groupWindowMinutes": {
+        "label": "Member rate limit window in minutes",
+        "help": "Each request expires from the rolling window after this many minutes."
+      },
+      "freshFactsModel": {
+        "label": "Model for live search",
+        "help": "Use a Groq model with browser search support. Leave blank to use your main model."
       }
     }
   },
@@ -1397,6 +1492,126 @@
         "Редактирование сценария сбрасывает активные сессии; пользователи начинают заново по новому графу.",
         "Узлы паузы продолжаются в пределах ~30 секунд от запланированного времени."
       ]
+    }
+  },
+  "ai-member-profiles": {
+    "name": "Профили участников",
+    "description": "Просмотр памяти ассистента об участниках группы.",
+    "docs": {
+      "overview": ["Просмотр, правка и удаление памяти AI-ассистента об участниках группы."],
+      "setup": [
+        "Включите «Помнить участников» в настройках AI-ассистента для автоматического сбора фактов."
+      ],
+      "troubleshooting": [
+        "В группе участник может посмотреть свой профиль командой /me и стереть его командой /forget."
+      ]
+    },
+    "fields": {
+      "address_as": {
+        "label": "Обращение",
+        "help": "До 40 символов."
+      },
+      "facts_lines": {
+        "label": "Факты",
+        "help": "По одному факту на строку, до 12 фактов по 120 символов."
+      }
+    },
+    "columns": {
+      "chat_id": "ID чата",
+      "user_id": "ID участника",
+      "display_name": "Имя",
+      "username": "Username",
+      "address_as": "Обращение",
+      "facts": "Факты",
+      "updated_at": "Обновлён"
+    }
+  },
+  "achievements": {
+    "name": "Достижения",
+    "description": "Личная коллекция достижений и прогресс участников.",
+    "docs": {
+      "overview": ["Members unlock achievements as they reach configurable thresholds."],
+      "setup": [
+        "Connect a group, enable the module, and create achievements from the chat workspace."
+      ],
+      "troubleshooting": []
+    },
+    "fields": {
+      "notifyUnlock": {
+        "label": "Announce new achievements"
+      },
+      "noticeDeleteSeconds": {
+        "label": "Delete notices after this many seconds (0 to keep)",
+        "help": "Defaults to 60 seconds. Maximum 86,400 seconds."
+      },
+      "unlockHtml": {
+        "label": "Format the announcement as Telegram HTML"
+      },
+      "unlockText": {
+        "label": "Achievement card caption",
+        "help": "Available placeholders are {name}, {title}, {description}, {opened}, and {total}."
+      },
+      "unlockButton": {
+        "label": "Collection button label"
+      },
+      "launchUrl": {
+        "label": "Telegram Mini App link"
+      }
+    }
+  },
+  "social-rating": {
+    "name": "Социальный рейтинг",
+    "description": "Начисляет баллы за ответы с благодарностью и реакции.",
+    "docs": {
+      "overview": [
+        "A member can award one point per message by replying with gratitude or reacting."
+      ],
+      "setup": [
+        "Enable the module in a group and configure gratitude phrases and the reaction emoji."
+      ],
+      "troubleshooting": ["Repeated gratitude and self-awards are ignored."]
+    },
+    "fields": {
+      "reactionEmoji": {
+        "label": "Gratitude reaction"
+      },
+      "minusText": {
+        "label": "Penalty message for /minus",
+        "help": "Available placeholders are {name} and {reason}."
+      },
+      "undoMinusText": {
+        "label": "Reversal message for /undo_minus",
+        "help": "Available placeholders are {name} and {reason}."
+      },
+      "notifyReactionAward": {
+        "label": "Announce points earned by reaction"
+      },
+      "noticeDeleteSeconds": {
+        "label": "Delete notices after this many seconds (0 to keep)",
+        "help": "Defaults to 60 seconds. Maximum 86,400 seconds."
+      },
+      "awardText": {
+        "label": "Point award message"
+      },
+      "balanceText": {
+        "label": "Reply to /rating"
+      },
+      "topTitle": {
+        "label": "Leaderboard heading"
+      },
+      "topRow": {
+        "label": "Leaderboard row"
+      },
+      "rankMedals": {
+        "label": "Rank medals separated by spaces"
+      },
+      "emptyText": {
+        "label": "Empty leaderboard message"
+      },
+      "thanksWords": {
+        "label": "Gratitude words and phrases",
+        "help": "Separate the phrases with commas or line breaks."
+      }
     }
   }
 }

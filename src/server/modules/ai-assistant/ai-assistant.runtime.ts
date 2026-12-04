@@ -8,6 +8,10 @@ import { AutoresponderModel } from '../autoresponder/autoresponder.model';
 import { SupportModel } from '../support/support.model';
 import { SystemSettingsService } from '../../database/system-settings.service';
 import { telegramFileBytes } from '../../common/utils/telegram-api.util';
+import { registerGroupChat } from './group-chat';
+import { ChatContext } from './chat-context';
+import { normalizeChatTargets, SIMULATOR_GROUP_ID } from '../../common/utils/chat-targets.util';
+import { MemberMemory } from './member-memory';
 import { escapeHtml } from '../../common/utils/telegram-text.util';
 
 /**
@@ -29,6 +33,8 @@ export class AiAssistantRuntime extends BotModuleHandler {
     private readonly autoresponderModel: AutoresponderModel,
     private readonly supportModel: SupportModel,
     private readonly settings: SystemSettingsService,
+    private readonly members: MemberMemory,
+    private readonly context: ChatContext,
     registry: ModuleHandlerRegistry,
   ) {
     super();
@@ -41,6 +47,31 @@ export class AiAssistantRuntime extends BotModuleHandler {
   register(ctx: ModuleRuntimeContext): void {
     const { bot } = ctx;
     const config = ctx.config as unknown as AiConfig;
+
+    if (config.groupMentions) {
+      const targets = normalizeChatTargets(config.targetChats).filter((chat) =>
+        /^-\d+$/.test(chat),
+      );
+      if (ctx.sandbox) targets.push(String(SIMULATOR_GROUP_ID));
+      for (const chat of new Set(targets)) {
+        registerGroupChat(
+          bot,
+          chat,
+          {
+            ...config,
+            generatedFiles: config.generatedFiles === true,
+            generatedGames: config.generatedGames === true,
+            gameOrigin: process.env.AI_GAME_ORIGIN,
+          },
+          this.service,
+          ctx.botId,
+          {
+            members: this.members,
+            context: this.context,
+          },
+        );
+      }
+    }
 
     // ----- Text Messages Handler ---------------------------------------------
     bot.on('message:text', async (update, next) => {

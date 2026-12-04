@@ -1,3 +1,4 @@
+import { StudioAgentAccess } from '../common/decorators/agent-access.decorator';
 import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import { TemplatesService } from './templates.service';
 
@@ -15,6 +16,7 @@ export class TemplatesController {
    * Lists saved templates with bundle summaries.
    * @returns {Promise<object[]>} Template rows.
    */
+  @StudioAgentAccess('read')
   @Get()
   list() {
     return this.service.list();
@@ -25,6 +27,7 @@ export class TemplatesController {
    * @param {Record<string, unknown>} body - name, description, bundle.
    * @returns {Promise<object>} Created template row.
    */
+  @StudioAgentAccess('write')
   @Post()
   create(@Body() body: Record<string, unknown>) {
     return this.service.create(body);
@@ -45,6 +48,7 @@ export class TemplatesController {
    * @param {number} id - Template id.
    * @returns {Promise<{success: boolean}>} Confirmation payload.
    */
+  @StudioAgentAccess('write')
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.service.remove(id);
@@ -67,6 +71,7 @@ export class TemplateApplyController {
    * @param {number} templateId - Template id.
    * @returns {Promise<object>} Import result.
    */
+  @StudioAgentAccess('write')
   @Post(':templateId/apply')
   apply(@Param('botId') botId: string, @Param('templateId') templateId: string) {
     return this.service.apply(botId, templateId);

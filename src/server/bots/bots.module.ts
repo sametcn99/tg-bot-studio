@@ -15,6 +15,6 @@ import { AiAssistantModule } from '../modules/ai-assistant/ai-assistant.module';
   imports: [AiAssistantModule],
   controllers: [BotsController, AnalyticsController, ChatSettingsController],
   providers: [BotsService, AnalyticsService, DiagnosticsService, BotAvatarService],
-  exports: [BotsService],
+  exports: [BotAvatarService, BotsService],
 })
 export class BotsModule {}

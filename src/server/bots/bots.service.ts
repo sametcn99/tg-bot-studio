@@ -99,10 +99,13 @@ export class BotsService {
    * @param {number} botId - Bot identifier.
    * @returns {Promise<{timezone: string}>} Effective settings.
    */
-  async getBotSettings(botId: string): Promise<{ timezone: string }> {
+  async getBotSettings(botId: string): Promise<{ timezone: string; allowedGroupId?: string }> {
     const bot = await this.botModel.findById(botId);
     if (!bot) this.throwNotFound(botId);
-    return { timezone: safeTimeZone(this.settings.getBotSetting(botId, 'timezone')) };
+    return {
+      timezone: safeTimeZone(this.settings.getBotSetting(botId, 'timezone')),
+      allowedGroupId: this.settings.getBotSetting(botId, 'allowed_group_id'),
+    };
   }
 
   /**
@@ -114,16 +117,34 @@ export class BotsService {
    */
   async updateBotSettings(
     botId: string,
-    body: { timezone?: string },
-  ): Promise<{ timezone: string }> {
+    body: { timezone?: string; allowedGroupId?: string | null },
+  ): Promise<{ timezone: string; allowedGroupId?: string }> {
     const bot = await this.botModel.findById(botId);
     if (!bot) this.throwNotFound(botId);
     const requested = String(body.timezone ?? '').trim();
     if (requested && !isValidTimeZone(requested)) {
       throw new StudioException('INVALID_TIMEZONE', 'Unknown IANA time zone');
     }
-    await this.settings.setBotSetting(botId, 'timezone', requested || 'UTC');
-    return { timezone: requested || 'UTC' };
+    const oldGroup = this.settings.getBotSetting(botId, 'allowed_group_id');
+    if (body.allowedGroupId !== undefined && body.allowedGroupId !== oldGroup) {
+      const group = body.allowedGroupId;
+      if (group !== null) {
+        const connection = await this.prisma.chatConnection.findFirst({
+          where: { botId, chatId: group, type: 'supergroup', isActive: 1 },
+        });
+        if (!connection || !/^-[1-9]\d*$/.test(group)) {
+          throw new BadRequestException('Select an active supergroup connection');
+        }
+        await this.settings.setBotSetting(botId, 'allowed_group_id', group);
+      } else {
+        await this.settings.deleteBotSetting(botId, 'allowed_group_id');
+      }
+      await this.pool.restartBot(botId);
+    }
+    if (body.timezone !== undefined) {
+      await this.settings.setBotSetting(botId, 'timezone', requested || 'UTC');
+    }
+    return this.getBotSettings(botId);
   }
 
   /**
@@ -218,12 +239,27 @@ export class BotsService {
   }
 
   /**
+   * Keeps the dedicated operator bot out of the managed bot pool.
+   * Otherwise two getUpdates pollers could run with the same BotFather token.
+   */
+  private assertNotOperatorToken(token: string): void {
+    const reserved = process.env.ADMIN_CLIENT_BOT_TOKEN?.trim();
+    if (reserved && token.trim() === reserved) {
+      throw new StudioException(
+        'OPERATOR_TOKEN_RESERVED',
+        'The Telegram operator token cannot be registered as a managed Studio bot',
+      );
+    }
+  }
+
+  /**
    * Registers a bot after validating its token against Telegram `getMe`.
    * @param {CreateBotDto} dto - Token and optional display name.
    * @returns {Promise<BotWithStatus>} The created bot with metrics.
    * @throws {BadRequestException} When Telegram rejects the token.
    */
   async create(dto: CreateBotDto): Promise<BotWithStatus> {
+    this.assertNotOperatorToken(dto.token);
     const check = await callGetMe(dto.token);
     if (!check.ok || !check.bot) {
       throw new BadRequestException(
@@ -322,6 +358,29 @@ export class BotsService {
       {},
       `bot_modules:${botId}:${moduleKey}`,
     );
+    if (moduleKey === 'ai-assistant') {
+      for (const field of [
+        'groupRequestLimit',
+        'groupWindowMinutes',
+        'spontaneousPerHour',
+        'chatContextMessages',
+      ]) {
+        const value = dto.config?.[field];
+        if (value === undefined) continue;
+        const minimum = field === 'chatContextMessages' ? 0 : 1;
+        const maximum =
+          field === 'spontaneousPerHour' ? 20 : field === 'chatContextMessages' ? 50 : 10_000;
+        if (
+          typeof value !== 'number' ||
+          !Number.isSafeInteger(value) ||
+          value < minimum ||
+          value > maximum
+        ) {
+          throw new BadRequestException(`Invalid ${field}`);
+        }
+      }
+    }
+
     const merged: Record<string, unknown> = { ...stored };
     for (const [key, value] of Object.entries(dto.config ?? {})) {
       if (value === MASKED_SECRET) continue;
@@ -464,6 +523,8 @@ export class BotsService {
     const token = data.token.trim();
     if (!token)
       throw new StudioException('CLONE_TOKEN_REQUIRED', 'New bot token is required for cloning');
+
+    this.assertNotOperatorToken(token);
 
     const check = await callGetMe(token);
     if (!check.ok || !check.bot) {
@@ -620,6 +681,7 @@ export class BotsService {
         );
         if (m.moduleKey === 'ai-assistant') {
           delete parsedConfig.apiKey;
+          delete parsedConfig.chatApiKey;
         }
         return {
           moduleKey: m.moduleKey,

@@ -87,12 +87,14 @@ export interface CrudField {
  * @property {CrudColumn[]} columns - Table columns.
  * @property {CrudField[]} formFields - Create/edit dialog fields.
  * @property {Record<string, unknown>} initialForm - Blank form values.
+ * @property {boolean} [allowCreate] - Whether the resource accepts new rows.
  */
 export interface CrudResource {
   endpoint: string;
   columns: CrudColumn[];
   formFields: CrudField[];
   initialForm: Record<string, unknown>;
+  allowCreate?: boolean;
 }
 
 /**
@@ -873,7 +875,7 @@ export const MODULES: ModuleEntry[] = [
         key: 'provider',
         label: 'Provider',
         type: 'select',
-        options: ['openai', 'openrouter', 'gemini', 'custom'],
+        options: ['openai', 'openrouter', 'gemini', 'groq', 'custom'],
         help: 'openrouter/custom call any model through the OpenAI-compatible base URL',
       },
       {
@@ -883,6 +885,98 @@ export const MODULES: ModuleEntry[] = [
         help: 'Ignored for openai/openrouter. Custom example: http://localhost:11434/v1 (Ollama), https://api.deepseek.com/v1',
       },
       { key: 'apiKey', label: 'API key', type: 'password' },
+      {
+        key: 'chatBaseUrl',
+        type: 'text',
+        label: 'Conversation provider URL',
+        help: 'Set the base URL for the conversation model. Supply its model and key together.',
+      },
+      { key: 'chatApiKey', type: 'password', label: 'Conversation provider API key' },
+      { key: 'chatModel', type: 'text', label: 'Conversation model' },
+      {
+        key: 'rawMode',
+        type: 'switch',
+        label: 'Send only the original message to the model',
+        help: 'Send the user message alone. Images, files and games use their configured handlers.',
+      },
+      { key: 'freshFacts', type: 'switch', label: 'Verify current facts using provider search' },
+      {
+        key: 'freshFactsModel',
+        type: 'text',
+        label: 'Model for live search',
+        help: 'Use a Groq model with browser search support. Leave blank to use your main model.',
+      },
+      { key: 'spontaneousReplies', type: 'switch', label: 'Allow unsolicited group replies' },
+      { key: 'spontaneousPhotos', type: 'switch', label: 'Allow unsolicited replies to photos' },
+      {
+        key: 'spontaneousPerHour',
+        type: 'number',
+        label: 'Unsolicited replies per hour',
+        help: 'Choose 1 to 20. Replies are spaced evenly within the hour.',
+      },
+      { key: 'codeMaxTokens', type: 'number', label: 'Output tokens for code and files' },
+      { key: 'gameModel', type: 'text', label: 'Game model' },
+      { key: 'gameMaxTokens', type: 'number', label: 'Output tokens for games' },
+      { key: 'codeModel', type: 'text', label: 'Code and file model' },
+      {
+        key: 'drawModel',
+        type: 'text',
+        label: 'Drawing model for SVG and icons',
+        help: 'Leave blank to use the code model.',
+      },
+      {
+        key: 'drawMaxTokens',
+        type: 'number',
+        label: 'Output tokens for drawings',
+        help: 'Applies when a drawing model is configured.',
+      },
+      { key: 'visionModel', type: 'text', label: 'Image understanding model' },
+      { key: 'commentChannelPosts', type: 'switch', label: 'Comment on linked channel posts' },
+      { key: 'groupOwnerId', type: 'text', label: 'Telegram user ID of the group owner' },
+      { key: 'groupMentions', type: 'switch', label: 'Respond in selected groups' },
+      {
+        key: 'targetChats',
+        type: 'chatMultiSelect',
+        label: 'AI group targets',
+        connectionTypes: ['group', 'supergroup'],
+      },
+      { key: 'generatedFiles', type: 'switch', label: 'Generate and edit text files in groups' },
+      { key: 'generatedGames', type: 'switch', label: 'Generate HTML games in groups' },
+      {
+        key: 'officialDollarRate',
+        type: 'switch',
+        label: 'Use the official USD/RUB exchange rate',
+      },
+      {
+        key: 'memberMemory',
+        type: 'switch',
+        label: 'Remember information about members',
+        help: 'Automatic extraction requires an OpenAI-compatible provider.',
+      },
+      {
+        key: 'profileModel',
+        type: 'text',
+        label: 'Model for member memory',
+        help: 'Leave blank to use the configured main model.',
+      },
+      {
+        key: 'chatContextMessages',
+        type: 'number',
+        label: 'Recent group messages in context',
+        help: 'Set 0 to disable. Group text is stored only when this is enabled.',
+      },
+      {
+        key: 'groupRequestLimit',
+        type: 'number',
+        label: 'AI requests per group member',
+        help: 'Maximum number of accepted group AI requests per member within the window.',
+      },
+      {
+        key: 'groupWindowMinutes',
+        type: 'number',
+        label: 'Member rate limit window in minutes',
+        help: 'Each request expires from the rolling window after this many minutes.',
+      },
       {
         key: 'model',
         label: 'Model',
@@ -941,6 +1035,45 @@ export const MODULES: ModuleEntry[] = [
         'Provider errors surface in the chat as a temporary-unavailable notice.',
         'Voice transcription needs an OpenAI-compatible /audio/transcriptions endpoint; OpenRouter does not expose one, so set transcriptionModel against a compatible provider (OpenAI, Groq, local Whisper).',
         'Knowledge retrieval and tool context run in private chats only; group messages are not answered.',
+      ],
+    },
+  },
+  {
+    key: 'ai-member-profiles',
+    name: 'AI member profiles',
+    category: 'Automation & Monetization',
+    description: 'Review information remembered by the group AI assistant.',
+    pageType: 'crud',
+    crud: {
+      endpoint: '/bots/{botId}/ai-assistant/profiles',
+      allowCreate: false,
+      columns: [
+        { key: 'chat_id', label: 'ID чата' },
+        { key: 'user_id', label: 'ID участника' },
+        { key: 'display_name', label: 'Имя' },
+        { key: 'username', label: 'Username' },
+        { key: 'address_as', label: 'Обращение' },
+        { key: 'facts', label: 'Факты' },
+        { key: 'updated_at', label: 'Обновлён' },
+      ],
+      formFields: [
+        { key: 'address_as', label: 'Обращение', type: 'text', help: 'До 40 символов.' },
+        {
+          key: 'facts_lines',
+          label: 'Факты',
+          type: 'textarea',
+          help: 'По одному факту на строку, до 12 фактов по 120 символов.',
+        },
+      ],
+      initialForm: { address_as: '', facts_lines: '' },
+    },
+    docs: {
+      overview: ['Просмотр, правка и удаление памяти AI-ассистента об участниках группы.'],
+      setup: [
+        'Включите «Помнить участников» в настройках AI-ассистента для автоматического сбора фактов.',
+      ],
+      troubleshooting: [
+        'В группе участник может посмотреть свой профиль командой /me и стереть его командой /forget.',
       ],
     },
   },
@@ -1301,6 +1434,95 @@ export const MODULES: ModuleEntry[] = [
     },
   },
   {
+    key: 'achievements',
+    name: 'Achievements',
+    category: 'Community & Moderation',
+    description: 'Give members a personal collection of achievements and show progress.',
+    chatScoped: true,
+    pageType: 'config',
+    configFields: [
+      { key: 'notifyUnlock', type: 'switch', label: 'Announce new achievements' },
+      {
+        key: 'noticeDeleteSeconds',
+        type: 'number',
+        label: 'Delete notices after this many seconds (0 to keep)',
+        help: 'Defaults to 60 seconds. Maximum 86,400 seconds.',
+      },
+      { key: 'unlockHtml', type: 'switch', label: 'Format the announcement as Telegram HTML' },
+      {
+        key: 'unlockText',
+        type: 'textarea',
+        label: 'Achievement card caption',
+        help: 'Available placeholders are {name}, {title}, {description}, {opened}, and {total}.',
+      },
+      { key: 'unlockButton', type: 'text', label: 'Collection button label' },
+      { key: 'launchUrl', type: 'text', label: 'Telegram Mini App link' },
+    ],
+    docs: {
+      overview: ['Members unlock achievements as they reach configurable thresholds.'],
+      setup: [
+        'Connect a group, enable the module, and create achievements from the chat workspace.',
+      ],
+      troubleshooting: [],
+    },
+  },
+  {
+    key: 'social-rating',
+    name: 'Social rating',
+    category: 'Community & Moderation',
+    description: 'Award points for thank-you replies and reactions.',
+    chatScoped: true,
+    pageType: 'config',
+    configFields: [
+      {
+        key: 'thanksWords',
+        label: 'Gratitude words and phrases',
+        type: 'textarea',
+        help: 'Separate the phrases with commas or line breaks.',
+      },
+      {
+        key: 'reactionEmoji',
+        label: 'Gratitude reaction',
+        type: 'select',
+        options: ['🙏', '👍', '❤️', '🔥', '🤝', '🏆'],
+      },
+      {
+        key: 'minusText',
+        label: 'Penalty message for /minus',
+        type: 'textarea',
+        help: 'Available placeholders are {name} and {reason}.',
+      },
+      {
+        key: 'undoMinusText',
+        label: 'Reversal message for /undo_minus',
+        type: 'textarea',
+        help: 'Available placeholders are {name} and {reason}.',
+      },
+      { key: 'notifyReactionAward', label: 'Announce points earned by reaction', type: 'switch' },
+      {
+        key: 'noticeDeleteSeconds',
+        label: 'Delete notices after this many seconds (0 to keep)',
+        type: 'number',
+        help: 'Defaults to 60 seconds. Maximum 86,400 seconds.',
+      },
+      { key: 'awardText', label: 'Point award message', type: 'textarea' },
+      { key: 'balanceText', label: 'Reply to /rating', type: 'textarea' },
+      { key: 'topTitle', label: 'Leaderboard heading', type: 'text' },
+      { key: 'topRow', label: 'Leaderboard row', type: 'text' },
+      { key: 'rankMedals', label: 'Rank medals separated by spaces', type: 'text' },
+      { key: 'emptyText', label: 'Empty leaderboard message', type: 'text' },
+    ],
+    docs: {
+      overview: [
+        'A member can award one point per message by replying with gratitude or reacting.',
+      ],
+      setup: [
+        'Enable the module in a group and configure gratitude phrases and the reaction emoji.',
+      ],
+      troubleshooting: ['Repeated gratitude and self-awards are ignored.'],
+    },
+  },
+  {
     key: 'rules',
     name: 'Group Rules',
     category: 'Community & Moderation',
@@ -1491,7 +1713,12 @@ export const MODULES: ModuleEntry[] = [
     pageType: 'config',
     chatScoped: true,
     configFields: [
-      { key: 'language', label: 'Default language', type: 'select', options: ['en', 'tr'] },
+      {
+        key: 'language',
+        label: 'Default language',
+        type: 'select',
+        options: ['en', 'tr'],
+      },
     ],
     docs: {
       overview: [

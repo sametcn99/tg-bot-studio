@@ -2,13 +2,18 @@ import {
   BadRequestException,
   Body,
   Controller,
+  DefaultValuePipe,
   Delete,
   Get,
+  Header,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
+import { ScanAccountProfilesService } from './scan-account-profiles.service';
 import { ScanAccountsService } from './scan-accounts.service';
 import { MtprotoAuthService } from './mtproto-auth.service';
 
@@ -42,6 +47,7 @@ export class ScanAccountsController {
   constructor(
     private readonly service: ScanAccountsService,
     private readonly mtproto: MtprotoAuthService,
+    private readonly profiles: ScanAccountProfilesService,
   ) {}
 
   /**
@@ -52,6 +58,22 @@ export class ScanAccountsController {
   @Get()
   list(@Param('botId') botId: string) {
     return this.service.list(botId);
+  }
+
+  @Get(':id/profile')
+  @Header('Cache-Control', 'private, no-store')
+  async profile(@Param('botId') botId: string, @Param('id') id: string) {
+    return { profile: await this.profiles.profile(botId, id) };
+  }
+
+  @Get(':id/chats')
+  @Header('Cache-Control', 'private, no-store')
+  chats(
+    @Param('botId') botId: string,
+    @Param('id') id: string,
+    @Query('page', new DefaultValuePipe(0), ParseIntPipe) page: number,
+  ) {
+    return this.profiles.chats(botId, id, page);
   }
 
   /**

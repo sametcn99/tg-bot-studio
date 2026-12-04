@@ -11,6 +11,16 @@
     "invalid": "Geçersiz anahtar"
   },
   "nav": {
+    "chooseChat": "Sohbet seç",
+    "chatConnections": "Sohbet bağlantıları",
+    "chatOverview": "Sohbet özeti",
+    "addChatModule": "Modül ekle",
+    "connectChatModule": "Sohbete bağla",
+    "chatModulesEmpty": "Bu sohbette bağlı modül yok.",
+    "chatCatalogEmpty": "Tüm kullanılabilir modüller bağlı.",
+    "chatRetry": "Yeniden dene",
+    "chatLoadError": "Sohbet modülleri yüklenemedi.",
+    "chatUnavailable": "Sohbet etkin ve bu bot için izinli olmalıdır.",
     "overview": "Tüm Botlar",
     "botDashboard": "Genel Bakış",
     "modules": "Modüller",
@@ -69,6 +79,7 @@
     "send": "Gönder",
     "applyPreset": "Hazır Paket Uygula",
     "runDiagnostics": "Sağlık Testini Çalıştır",
+    "previous": "Önceki",
     "next": "İleri",
     "done": "Bitti",
     "discard": "Geri al"
@@ -192,6 +203,8 @@
     "time": "Geçerli UTC saati (HH:mm)"
   },
   "connections": {
+    "groupRestriction": "Botu bir süpergrupla sınırla",
+    "noGroupRestriction": "Tüm sohbet türleri",
     "sync": "Bottan Eşitle",
     "manage": "Bağlantıları Yönet",
     "noneYet": "Henüz sohbet bağlantısı yok. Gruplarınızı ve kanallarınızı Bağlantılar modülüne ekleyerek stüdyodaki tüm açılır listelerden seçebilirsiniz.",
@@ -323,6 +336,8 @@
     "searchPlaceholder": "Güvenlik denetim günlüklerinde ara..."
   },
   "miniApps": {
+    "templateProfile": "Üye profili",
+    "profileGroup": "Profil grubu",
     "addTitle": "Mini Uygulama Oluştur",
     "template": "Şablon",
     "slug": "URL Kısa Adı (Slug)",
@@ -444,7 +459,8 @@
     "error": "⚠️ Hata: {{message}}",
     "surfacePrivate": "Özel sohbet",
     "surfaceGroup": "Grup (kum kutusu)",
-    "simulateJoin": "Katılım simüle et"
+    "simulateJoin": "Katılım simüle et",
+    "simulateJoinRequest": "Katılma isteğini simüle et"
   },
   "broadcast": {
     "targetAudience": "Hedef kitle",
@@ -1057,6 +1073,8 @@
     "open": "Aç"
   },
   "scanAccounts": {
+    "chatsUnavailable": "Gruplar ve kanallar Telegram’dan alınamadı.",
+    "noChats": "Bu hesabın katıldığı grup veya kanal yok.",
     "tabChats": "Gruplar & Kanallar",
     "tabScan": "Tarama Hesapları",
     "title": "Tarama hesapları",
@@ -1124,5 +1142,76 @@
     "errAuth": "Hesap oturumu sona erdi — Connections sayfasından yeniden bağlayın.",
     "errFlood": "Telegram hız sınırına takılındı; tarama erken durdu. Daha sonra tekrar çalıştırın.",
     "errGeneric": "Tarama başarısız oldu."
+  },
+  "operator": {
+    "couldNotLoadTheModule": "Modül yüklenemedi.",
+    "coreModule": "Çekirdek modülü",
+    "liveFromTheTgBotStudio": "TG Bot Studio motorundan canlı veri",
+    "loading": "Yükleniyor",
+    "thisModuleIsNotInThe": "Bu modül sunucunun güncel kataloğunda yok.",
+    "enabled": "Etkin",
+    "disabled": "Devre dışı",
+    "theServerRecognizesThisModuleBut": "Modülün etkinlik durumu değiştirilebilir. Ayrıntılı ayarlar için modüle özel bir editör gerekir.",
+    "disableModule": "Modülü kapat",
+    "enableModule": "Modülü aç",
+    "backToModules": "Modüllere dön",
+    "confirmChange": "Değişikliği onayla",
+    "cancel": "İptal",
+    "saving": "Kaydediliyor…",
+    "confirm": "Onayla",
+    "personalSettingsCouldNotLoadUsing": "Kişisel ayarlar yüklenemedi. Varsayılan görünüm açık.",
+    "couldNotSavePersonalSettings": "Kişisel ayarlar kaydedilemedi.",
+    "upTo20FavoritesAreSupported": "En fazla 20 favori eklenebilir.",
+    "couldNotLoadModules": "Modüller yüklenemedi.",
+    "overview": "Genel bakış",
+    "modules": "Modüller",
+    "miniApps": "Mini Uygulamalar",
+    "security": "Güvenlik",
+    "bots": "bot",
+    "refreshData": "Verileri yenile",
+    "personalizeInterface": "Görünümü kişiselleştir",
+    "searchModulesAndOptions": "Modülleri ve seçenekleri ara",
+    "running": "Çalışıyor",
+    "mainNavigation": "Ana gezinme",
+    "home": "Ana sayfa",
+    "bot": "Bot",
+    "quickAccess": "Hızlı erişim",
+    "liveFromTheStudioEngine": "Studio motorundan canlı veri",
+    "close": "Kapat",
+    "selectedBot": "Seçili bot",
+    "searchModules": "Modül ara",
+    "favoriteModules": "Favori modüller",
+    "favorites": "Favoriler",
+    "createOrSelectABotFirst": "Önce bir bot oluştur veya seç.",
+    "retry": "Tekrar dene",
+    "noMatchingModules": "Eşleşen modül yok.",
+    "on": "Açık",
+    "off": "Kapalı",
+    "removeFavorite": "Favoriden çıkar",
+    "addFavorite": "Favoriye ekle",
+    "allBots": "Tüm botlar",
+    "optionalPersonalization": "Kişiselleştirme",
+    "onlyYourViewChangesCapabilitiesAnd": "Bu ayarlar görünümünü değiştirir. Botların durumu Studio motorundan gelir.",
+    "compactView": "Kompakt görünüm",
+    "starAModuleInTheModule": "Modül listesinde yıldızı kullan. Favoriler bot sohbeti ve Mini Uygulama arasında paylaşılır.",
+    "confirmModuleChange": "“{{name}}” modülünün durumu değiştirilsin mi? Bot yeniden yüklenir."
+  },
+  "achievements": {
+    "create": "Başarım oluştur",
+    "uploadIcon": "Simge yükle",
+    "title": "Başlık",
+    "description": "Açıklama",
+    "condition": "Koşul",
+    "threshold": "Eşik",
+    "previewIcon": "Simge önizlemesi",
+    "deleteConfirm": "Başarım ve kazanım kayıtları silinsin mi?",
+    "conditions": {
+      "rating": "Sosyal puan",
+      "comment": "Tek yoruma teşekkür",
+      "helpers": "Üyeye teşekkür edenler",
+      "helped": "Üyenin teşekkür ettikleri",
+      "messages": "Mesajlar",
+      "reactions": "Tepkiler"
+    }
   }
 }

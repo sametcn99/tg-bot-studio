@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -144,7 +144,7 @@ export default function BotDashboardPage(): React.ReactElement {
   }>('/api/auth/security-status', []);
 
   const botIdNumber = bot?.id;
-  const { data: botSettings } = useApi<{ timezone: string }>(
+  const { data: botSettings } = useApi<{ timezone: string; allowedGroupId?: string }>(
     botIdNumber ? `/api/bots/${botIdNumber}/settings` : null,
     [botIdNumber],
   );
@@ -1117,6 +1117,13 @@ export default function BotDashboardPage(): React.ReactElement {
                   ))}
                 </TextField>
 
+                <Button
+                  component={RouterLink}
+                  to={`/bots/${currentBot.id}/m/connections`}
+                  size="small"
+                >
+                  {t('nav.chatConnections')}
+                </Button>
                 <Divider />
 
                 <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>

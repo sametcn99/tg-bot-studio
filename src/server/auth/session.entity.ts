@@ -11,6 +11,8 @@ export interface SessionEntity {
   created_at: string;
   last_active_at: string;
   is_revoked: number;
+  operator_id?: string | null;
+  operator_token_fingerprint?: string | null;
 }
 
 /**

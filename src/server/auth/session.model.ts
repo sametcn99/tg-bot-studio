@@ -21,6 +21,8 @@ export class SessionModel {
       created_at: r.createdAt ?? '',
       last_active_at: r.lastActiveAt ?? '',
       is_revoked: r.isRevoked,
+      operator_id: r.operatorId,
+      operator_token_fingerprint: r.operatorTokenFingerprint,
     };
   }
 
@@ -45,6 +47,8 @@ export class SessionModel {
     browser: string;
     os: string;
     deviceType: string;
+    operatorId?: string;
+    operatorTokenFingerprint?: string;
   }): Promise<SessionEntity> {
     const now = new Date().toISOString();
     const created = await this.prisma.session.create({
@@ -58,6 +62,8 @@ export class SessionModel {
         createdAt: now,
         lastActiveAt: now,
         isRevoked: 0,
+        operatorId: data.operatorId,
+        operatorTokenFingerprint: data.operatorTokenFingerprint,
       },
     });
     return this.toSessionEntity(created);

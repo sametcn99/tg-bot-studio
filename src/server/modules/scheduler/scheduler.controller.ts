@@ -1,3 +1,4 @@
+import { StudioAgentAccess } from '../../common/decorators/agent-access.decorator';
 import {
   Body,
   Controller,
@@ -30,6 +31,7 @@ export class SchedulerController {
    * @param {number} botId - Owning bot id.
    * @returns {object[]} Post rows.
    */
+  @StudioAgentAccess('read')
   @Get()
   list(@Param('botId') botId: string) {
     return this.service.list(botId);
@@ -54,6 +56,7 @@ export class SchedulerController {
    * @param {Record<string, unknown>} body - targetChatId (id or ids), messageText, mediaUrl, buttons, scheduledAt.
    * @returns {object[]} Created post rows.
    */
+  @StudioAgentAccess('write')
   @Post()
   @UseInterceptors(AttachmentJsonInterceptor)
   create(@Param('botId') botId: string, @Body() body: Record<string, unknown>) {
@@ -67,6 +70,7 @@ export class SchedulerController {
    * @param {Record<string, unknown>} body - Patch fields.
    * @returns {object} Updated post row.
    */
+  @StudioAgentAccess('write')
   @Patch(':id')
   @UseInterceptors(AttachmentJsonInterceptor)
   update(
@@ -83,6 +87,7 @@ export class SchedulerController {
    * @param {number} id - Post identifier.
    * @returns {{success: boolean}} Confirmation payload.
    */
+  @StudioAgentAccess('write')
   @Delete(':id')
   async remove(@Param('botId') botId: string, @Param('id') id: string) {
     await this.service.remove(botId, id);

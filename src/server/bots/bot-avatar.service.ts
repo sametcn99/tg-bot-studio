@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../database/prisma.service';
 import { BotModel } from './bot.model';
 import { BotPoolService } from '../bot-engine/bot-pool.service';
 import { createTelegramBot, telegramFileBytes } from '../common/utils/telegram-api.util';
@@ -19,17 +20,23 @@ export class BotAvatarService {
   constructor(
     private readonly bots: BotModel,
     private readonly pool: BotPoolService,
+    private readonly prisma: PrismaService,
   ) {}
 
-  async get(id: string): Promise<Buffer | null> {
+  async get(id: string, connectionId?: string): Promise<Buffer | null> {
+    const connection = connectionId
+      ? await this.prisma.chatConnection.findFirst({ where: { id: connectionId, botId: id } })
+      : null;
+    if (connectionId && !connection) return null;
+    const cacheKey = JSON.stringify([id, connectionId, connection?.chatId]);
     const bot = await this.bots.findById(id);
     if (!bot) return null;
     const now = Date.now();
-    const cached = this.cache.get(id);
+    const cached = this.cache.get(cacheKey);
     if (cached?.token === bot.token && cached.expiresAt > now) return cached.image;
 
-    const image = this.fetchAvatar(id, bot.token).catch(() => null);
-    this.cache.set(id, { token: bot.token, expiresAt: now + ttl, image });
+    const image = this.fetchAvatar(id, bot.token, connection?.chatId).catch(() => null);
+    this.cache.set(cacheKey, { token: bot.token, expiresAt: now + ttl, image });
     if (this.cache.size > 64) {
       for (const [key, entry] of this.cache) {
         if (entry.expiresAt <= now) this.cache.delete(key);
@@ -40,19 +47,28 @@ export class BotAvatarService {
     return image;
   }
 
-  private async fetchAvatar(id: string, token: string): Promise<Buffer | null> {
+  private async getBotPhotoId(
+    bot: ReturnType<typeof createTelegramBot>,
+    signal: Parameters<typeof bot.api.getMe>[0],
+  ) {
+    const user = bot.isInited() ? bot.botInfo : await bot.api.getMe(signal);
+    const result = await bot.api.getUserProfilePhotos(user.id, { limit: 1 }, signal);
+    return (result.photos[0] ?? [])
+      .filter((size) => !size.file_size || size.file_size <= maxAvatarBytes)
+      .sort((a, b) => Math.abs(a.width - 160) - Math.abs(b.width - 160))[0]?.file_id;
+  }
+
+  private async fetchAvatar(id: string, token: string, chatId?: string): Promise<Buffer | null> {
     const bot = this.pool.getBot(id) ?? createTelegramBot(token);
     const signal = AbortSignal.timeout(6000);
     // grammY types Node signals through its abort-controller shim.
     const grammySignal = signal as unknown as Parameters<typeof bot.api.getMe>[0];
-    const user = bot.isInited() ? bot.botInfo : await bot.api.getMe(grammySignal);
-    const result = await bot.api.getUserProfilePhotos(user.id, { limit: 1 }, grammySignal);
-    const sizes = result.photos[0] ?? [];
-    const photo = sizes
-      .filter((size) => !size.file_size || size.file_size <= maxAvatarBytes)
-      .sort((a, b) => Math.abs(a.width - 160) - Math.abs(b.width - 160))[0];
-    if (!photo) return null;
-    const file = await bot.api.getFile(photo.file_id, grammySignal);
+    const photoId = chatId
+      ? (await bot.api.getChat(/^-?\d+$/.test(chatId) ? Number(chatId) : chatId, grammySignal))
+          .photo?.small_file_id
+      : await this.getBotPhotoId(bot, grammySignal);
+    if (!photoId) return null;
+    const file = await bot.api.getFile(photoId, grammySignal);
     if (!file.file_path) return null;
 
     const chunks: Uint8Array[] = [];

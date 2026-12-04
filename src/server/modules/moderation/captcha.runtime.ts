@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { InlineKeyboard } from 'grammy';
+import { InlineKeyboard, type Context } from 'grammy';
 import { PrismaService } from '../../database/prisma.service';
 import { BotModuleHandler, type ModuleRuntimeContext } from '../../bot-engine/bot-module-handler';
 import { ModuleHandlerRegistry } from '../../bot-engine/module-handler-registry';
@@ -7,7 +7,7 @@ import { ChatSettingsService } from '../../bot-engine/chat-settings.service';
 import { RestrictionsService } from '../../bot-engine/restrictions.service';
 import { AdminLogService } from '../../bot-engine/admin-log.service';
 import { BotI18nService } from '../../bot-engine/bot-i18n.service';
-import { isChatTargeted } from '../../common/utils/chat-targets.util';
+import { isChatTargeted, SIMULATOR_GROUP_ID } from '../../common/utils/chat-targets.util';
 
 /**
  * Pending captcha state kept in memory per (bot, chat, user) and mirrored
@@ -27,6 +27,8 @@ interface PendingCaptcha {
   nonce: string;
   answer: number;
   captchaMessageId: number;
+  privateChatId?: number;
+  privateMessageId?: number;
   chatId: number;
   userId: number;
   joinRequest: boolean;
@@ -105,8 +107,15 @@ export class CaptchaRuntime extends BotModuleHandler {
         const chatType = chat.type as string;
         if (chatType !== 'supergroup' && chatType !== 'group') return;
         const config = await this.chatSettings.getEffectiveConfig(botId, chat.id, this.moduleKey);
-        if (config.joinRequestIntegration !== true) return;
-        await this.challenge(ctx, chat.id, update.chatJoinRequest.from, true);
+        const isSandbox = String(chat.id) === String(SIMULATOR_GROUP_ID);
+        if (config.joinRequestIntegration !== true && !isSandbox) return;
+        await this.challenge(
+          ctx,
+          chat.id,
+          update.chatJoinRequest.from,
+          true,
+          update.chatJoinRequest.user_chat_id,
+        );
       } catch (err) {
         this.logger.warn(
           `Captcha chat_join_request error for bot ${botId}: ${err instanceof Error ? err.message : String(err)}`,
@@ -129,16 +138,15 @@ export class CaptchaRuntime extends BotModuleHandler {
             .catch(() => undefined);
           return;
         }
-        const chatId = Number(update.callbackQuery.message?.chat.id ?? 0);
-        const key = `${botId}:${chatId}:${userIdRaw}`;
-        const pending = this.pending.get(key);
-        if (!pending || pending.nonce !== nonce) {
+        const entry = this.findPending(botId, update, nonce);
+        const pending = entry?.[1];
+        if (!entry || !pending || pending.nonce !== nonce) {
           await update
             .answerCallbackQuery({ text: 'This challenge is no longer valid.' })
             .catch(() => undefined);
           return;
         }
-        await this.verify(ctx, key, update.callbackQuery.from.first_name);
+        await this.verify(ctx, entry[0], update.callbackQuery.from.first_name);
         await update.answerCallbackQuery({ text: '✅' }).catch(() => undefined);
       } catch (err) {
         this.logger.warn(
@@ -163,17 +171,12 @@ export class CaptchaRuntime extends BotModuleHandler {
           return;
         }
 
-        // In groups only the challenged member's numeric reply counts.
-        const groupKey = isGroup ? `${botId}:${update.chat!.id}:${update.from.id}` : null;
-        const pmCandidates = [...this.pending.entries()].filter(
-          ([key, value]) => key.endsWith(`:${update.from!.id}`) && value.captchaMessageId === -1,
-        );
-        const key = groupKey && this.pending.has(groupKey) ? groupKey : pmCandidates[0]?.[0];
-        if (!key) {
+        const entry = this.findPending(botId, update);
+        if (!entry) {
           await next();
           return;
         }
-        const pending = this.pending.get(key)!;
+        const [key, pending] = entry;
         if (pending.answer === 0) {
           await next();
           return;
@@ -236,6 +239,40 @@ export class CaptchaRuntime extends BotModuleHandler {
     this.sweepers.set(botId, sweeper);
   }
 
+  private findPending(botId: string, ctx: Context, nonce?: string) {
+    const userId = ctx.from?.id;
+    const chatId = ctx.chat?.id;
+    if (!userId || !chatId) return undefined;
+    const messageId =
+      ctx.callbackQuery?.message?.message_id ?? ctx.msg?.reply_to_message?.message_id;
+    const entries = [...this.pending.entries()].filter(
+      ([key, pending]) =>
+        key.startsWith(botId + ':') &&
+        pending.userId === userId &&
+        pending.expiresAt > Date.now() &&
+        (ctx.chat?.type === 'private'
+          ? pending.privateChatId === chatId ||
+            (pending.captchaMessageId === -1 && userId === chatId)
+          : pending.chatId === chatId && pending.captchaMessageId > 0) &&
+        (!nonce || pending.nonce === nonce) &&
+        (messageId === undefined ||
+          (ctx.chat?.type === 'private' ? pending.privateMessageId : pending.captchaMessageId) ===
+            messageId),
+    );
+    if (nonce) return entries[0];
+    const matching = entries.filter(
+      ([, pending]) => pending.answer !== 0 && Number(ctx.msg?.text?.trim()) === pending.answer,
+    );
+    return matching.length === 1 ? matching[0] : undefined;
+  }
+
+  acceptsPrivateChallenge(botId: string, group: string, ctx: Context): boolean {
+    if (ctx.chat?.type !== 'private') return false;
+    const nonce = ctx.callbackQuery?.data?.match(/^captcha:\d+:([a-f0-9]+)$/)?.[1];
+    if (ctx.callbackQuery && !nonce) return false;
+    return String(this.findPending(botId, ctx, nonce)?.[1].chatId) === group;
+  }
+
   /**
    * Starts a captcha challenge for a member (skipping already-verified
    * members and muting them until solved, reference-style).
@@ -251,12 +288,14 @@ export class CaptchaRuntime extends BotModuleHandler {
     chatId: number,
     member: import('grammy/types').User,
     joinRequest: boolean,
+    userChatId?: number,
   ): Promise<void> {
     const { bot, botId } = ctx;
     const key = `${botId}:${chatId}:${member.id}`;
 
     const config = await this.chatSettings.getEffectiveConfig(botId, chatId, this.moduleKey);
     if (!isChatTargeted(config.targetChats, chatId)) return;
+    if ((this.pending.get(key)?.expiresAt ?? 0) > Date.now()) return;
     const mode = String(config.mode ?? 'button');
     const timeoutSeconds = Number(config.timeoutSeconds ?? 120);
     const kickOnFail = config.kickOnFail !== false;
@@ -271,29 +310,38 @@ export class CaptchaRuntime extends BotModuleHandler {
         },
       })
       .catch(() => null);
-    if (state?.captchaVerified === 1) return;
+    if (state?.captchaVerified === 1) {
+      // Already verified once: let a returning member's join request through.
+      if (joinRequest) {
+        await bot.api.approveChatJoinRequest(chatId, member.id).catch(() => undefined);
+      }
+      return;
+    }
 
     const nonce = crypto.randomUUID().slice(0, 8);
     let answer = 0;
     let sent: { message_id: number } | null;
+    // True when the challenge lives in the member's private chat.
+    let inPrivateChat = false;
 
     // reference-style challenge: mute until verified.
     if (!joinRequest) {
       await this.restrictions.mute(bot.api, chatId, member.id);
     }
 
-    if (mode === 'pm-math') {
+    if (mode === 'pm-math' || (joinRequest && mode === 'math')) {
       const a = 2 + Math.floor(Math.random() * 8);
       const b = 1 + Math.floor(Math.random() * 9);
       answer = a + b;
       // captchaMessageId -1 marks a PM challenge (no group message to clean).
       sent = await bot.api
         .sendMessage(
-          member.id,
+          userChatId ?? member.id,
           `${this.i18n.t(lang, 'captcha.welcomeCaptcha', { user: member.first_name })}\n${a} + ${b} = ?`,
         )
         .catch(() => null);
-      if (!sent) {
+      inPrivateChat = sent !== null;
+      if (!sent && !joinRequest) {
         // User never started the bot: fall back to a group button challenge.
         const keyboard = new InlineKeyboard().text('Verify', `captcha:${member.id}:${nonce}`);
         sent = await bot.api
@@ -324,20 +372,27 @@ export class CaptchaRuntime extends BotModuleHandler {
       );
       sent = await bot.api
         .sendMessage(
-          chatId,
+          joinRequest ? (userChatId ?? member.id) : chatId,
           this.i18n.t(lang, 'captcha.welcomeCaptcha', { user: member.first_name }),
           {
             reply_markup: keyboard,
           },
         )
         .catch(() => null);
+      inPrivateChat = joinRequest && sent !== null;
     }
 
-    if (!sent) return;
+    if (!sent) {
+      if (!joinRequest) await this.restrictions.unmute(bot.api, chatId, member.id);
+      return;
+    }
     const pending: PendingCaptcha = {
       nonce,
       answer,
-      captchaMessageId: sent.message_id,
+      // -1 marks a PM challenge: the PM message id is not a group message id.
+      captchaMessageId: inPrivateChat ? -1 : sent.message_id,
+      privateChatId: inPrivateChat ? (userChatId ?? member.id) : undefined,
+      privateMessageId: inPrivateChat ? sent.message_id : undefined,
       chatId,
       userId: member.id,
       joinRequest,
@@ -389,6 +444,11 @@ export class CaptchaRuntime extends BotModuleHandler {
       })
       .catch(() => undefined);
 
+    if (pending.privateChatId && pending.privateMessageId) {
+      await bot.api
+        .deleteMessage(pending.privateChatId, pending.privateMessageId)
+        .catch(() => undefined);
+    }
     if (pending.joinRequest) {
       await bot.api.approveChatJoinRequest(pending.chatId, pending.userId).catch(() => undefined);
     } else {
@@ -434,6 +494,10 @@ export class CaptchaRuntime extends BotModuleHandler {
       const expiry = (async () => {
         // The challenge is over either way — drop the persisted record.
         await this.persistCaptcha(ctx.botId, chatId, userId, null);
+        if (pending.joinRequest) {
+          await ctx.bot.api.declineChatJoinRequest(chatId, userId);
+          return;
+        }
         if (kickOnFail) {
           await this.restrictions.kick(ctx.bot.api, chatId, userId);
           if (pending.captchaMessageId > 0) {
@@ -492,6 +556,8 @@ export class CaptchaRuntime extends BotModuleHandler {
             nonce: pending.nonce,
             answer: pending.answer,
             captchaMessageId: pending.captchaMessageId,
+            privateChatId: pending.privateChatId,
+            privateMessageId: pending.privateMessageId,
             joinRequest: pending.joinRequest,
             expiresAt: pending.expiresAt,
           }
@@ -544,6 +610,8 @@ export class CaptchaRuntime extends BotModuleHandler {
             nonce: raw.nonce,
             answer: raw.answer,
             captchaMessageId: Number(raw.captchaMessageId ?? 0),
+            privateChatId: raw.privateChatId,
+            privateMessageId: raw.privateMessageId,
             chatId: Number(row.chatId),
             userId: Number(row.telegramId),
             joinRequest: raw.joinRequest === true,
@@ -579,7 +647,9 @@ export class CaptchaRuntime extends BotModuleHandler {
         const kickOnFail = config.kickOnFail !== false;
         await this.persistCaptcha(ctx.botId, record.chatId, record.userId, null);
         try {
-          if (kickOnFail) {
+          if (record.joinRequest) {
+            await ctx.bot.api.declineChatJoinRequest(record.chatId, record.userId);
+          } else if (kickOnFail) {
             await this.restrictions.kick(ctx.bot.api, record.chatId, record.userId);
           } else {
             await this.restrictions.unmute(ctx.bot.api, record.chatId, record.userId);
@@ -603,7 +673,9 @@ export class CaptchaRuntime extends BotModuleHandler {
                 pendingNow.chatId,
                 this.moduleKey,
               );
-              if (config.kickOnFail !== false) {
+              if (pendingNow.joinRequest) {
+                await ctx.bot.api.declineChatJoinRequest(pendingNow.chatId, pendingNow.userId);
+              } else if (config.kickOnFail !== false) {
                 await this.restrictions.kick(ctx.bot.api, pendingNow.chatId, pendingNow.userId);
               } else {
                 await this.restrictions.unmute(ctx.bot.api, pendingNow.chatId, pendingNow.userId);

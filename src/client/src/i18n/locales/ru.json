@@ -11,6 +11,16 @@
     "invalid": "Неверный мастер-ключ"
   },
   "nav": {
+    "chooseChat": "Выбрать чат",
+    "chatConnections": "Подключения чатов",
+    "chatOverview": "Обзор чата",
+    "addChatModule": "Добавить модуль",
+    "connectChatModule": "Подключить к чату",
+    "chatModulesEmpty": "В этом чате пока нет подключённых модулей.",
+    "chatCatalogEmpty": "Все доступные модули подключены.",
+    "chatRetry": "Повторить",
+    "chatLoadError": "Не удалось загрузить модули чата.",
+    "chatUnavailable": "Для подключения модулей чат должен быть активен и разрешён в настройках бота.",
     "overview": "Все боты",
     "botDashboard": "Обзор",
     "modules": "Модули",
@@ -69,6 +79,7 @@
     "send": "Отправить",
     "applyPreset": "Применить пресет",
     "runDiagnostics": "Запустить диагностику",
+    "previous": "Назад",
     "next": "Далее",
     "done": "Готово",
     "discard": "Отменить изменения"
@@ -192,6 +203,8 @@
     "time": "Текущее время UTC (ЧЧ:мм)"
   },
   "connections": {
+    "groupRestriction": "Ограничить бота супергруппой",
+    "noGroupRestriction": "Все типы чатов",
     "sync": "Синхронизировать с ботом",
     "manage": "Открыть подключения",
     "noneYet": "Подключений пока нет. Добавьте группы и каналы в модуле «Подключения», чтобы выбирать их в выпадающих списках по всей студии.",
@@ -323,6 +336,8 @@
     "searchPlaceholder": "Поиск по журналу аудита…"
   },
   "miniApps": {
+    "templateProfile": "Профиль участника",
+    "profileGroup": "Группа профиля",
     "addTitle": "Создать мини-приложение",
     "template": "Шаблон",
     "slug": "URL-слаг",
@@ -444,7 +459,8 @@
     "error": "⚠️ Ошибка: {{message}}",
     "surfacePrivate": "Личный чат",
     "surfaceGroup": "Группа (песочница)",
-    "simulateJoin": "Смоделировать вход"
+    "simulateJoin": "Смоделировать вход",
+    "simulateJoinRequest": "Смоделировать заявку"
   },
   "broadcast": {
     "targetAudience": "Целевая аудитория",
@@ -1057,6 +1073,8 @@
     "open": "Открыть"
   },
   "scanAccounts": {
+    "chatsUnavailable": "Не удалось загрузить группы и каналы из Telegram.",
+    "noChats": "Этот аккаунт не состоит в группах и каналах.",
     "tabChats": "Группы и каналы",
     "tabScan": "Аккаунты сканирования",
     "title": "Аккаунты сканирования",
@@ -1124,5 +1142,76 @@
     "errAuth": "Сессия аккаунта истекла — переподключите его на странице Connections.",
     "errFlood": "Достигнут лимит Telegram; сканирование остановлено рано. Повторите позже.",
     "errGeneric": "Сканирование не удалось."
+  },
+  "operator": {
+    "couldNotLoadTheModule": "Не удалось загрузить модуль.",
+    "coreModule": "Модуль ядра",
+    "liveFromTheTgBotStudio": "Данные из TG Bot Studio",
+    "loading": "Загрузка",
+    "thisModuleIsNotInThe": "Модуля нет в текущем каталоге сервера.",
+    "enabled": "Включён",
+    "disabled": "Выключен",
+    "theServerRecognizesThisModuleBut": "Можно изменить состояние модуля. Для остальных настроек нужен отдельный редактор.",
+    "disableModule": "Выключить модуль",
+    "enableModule": "Включить модуль",
+    "backToModules": "Вернуться к модулям",
+    "confirmChange": "Подтвердить изменение",
+    "cancel": "Отмена",
+    "saving": "Сохранение…",
+    "confirm": "Подтвердить",
+    "personalSettingsCouldNotLoadUsing": "Не удалось загрузить личные настройки. Открыт стандартный вид.",
+    "couldNotSavePersonalSettings": "Не удалось сохранить личные настройки.",
+    "upTo20FavoritesAreSupported": "Можно добавить до 20 избранных модулей.",
+    "couldNotLoadModules": "Не удалось загрузить модули.",
+    "overview": "Обзор",
+    "modules": "Модули",
+    "miniApps": "Мини-приложения",
+    "security": "Безопасность",
+    "bots": "ботов",
+    "refreshData": "Обновить данные",
+    "personalizeInterface": "Настроить вид",
+    "searchModulesAndOptions": "Поиск модулей и настроек",
+    "running": "Работает",
+    "mainNavigation": "Основная навигация",
+    "home": "Главная",
+    "bot": "Бот",
+    "quickAccess": "Быстрый доступ",
+    "liveFromTheStudioEngine": "Данные из Studio",
+    "close": "Закрыть",
+    "selectedBot": "Выбранный бот",
+    "searchModules": "Поиск модулей",
+    "favoriteModules": "Избранные модули",
+    "favorites": "Избранное",
+    "createOrSelectABotFirst": "Сначала создайте или выберите бота.",
+    "retry": "Повторить",
+    "noMatchingModules": "Подходящих модулей нет.",
+    "on": "Вкл.",
+    "off": "Выкл.",
+    "removeFavorite": "Убрать из избранного",
+    "addFavorite": "Добавить в избранное",
+    "allBots": "Все боты",
+    "optionalPersonalization": "Персонализация",
+    "onlyYourViewChangesCapabilitiesAnd": "Настройки меняют ваш вид. Состояние ботов поступает из Studio.",
+    "compactView": "Компактный вид",
+    "starAModuleInTheModule": "Отмечайте модули звёздочкой. Избранное доступно в чате бота и мини-приложении.",
+    "confirmModuleChange": "Изменить состояние «{{name}}»? Бот будет перезапущен."
+  },
+  "achievements": {
+    "create": "Создать достижение",
+    "uploadIcon": "Загрузить значок",
+    "title": "Название",
+    "description": "Описание",
+    "condition": "Условие",
+    "threshold": "Порог",
+    "previewIcon": "Предпросмотр значка",
+    "deleteConfirm": "Удалить достижение и все записи о его получении?",
+    "conditions": {
+      "rating": "Социальный рейтинг",
+      "comment": "Благодарности за один комментарий",
+      "helpers": "Люди, поблагодарившие участника",
+      "helped": "Люди, которых поблагодарил участник",
+      "messages": "Сообщения",
+      "reactions": "Реакции"
+    }
   }
 }

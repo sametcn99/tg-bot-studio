@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ScanAccountProfilesService } from './scan-account-profiles.service';
 import { ScanAccountsController } from './scan-accounts.controller';
 import { ScanAccountsService } from './scan-accounts.service';
 import { MtprotoAuthService } from './mtproto-auth.service';
@@ -10,7 +11,7 @@ import { MtprotoAuthService } from './mtproto-auth.service';
  */
 @Module({
   controllers: [ScanAccountsController],
-  providers: [ScanAccountsService, MtprotoAuthService],
+  providers: [ScanAccountsService, MtprotoAuthService, ScanAccountProfilesService],
   exports: [MtprotoAuthService],
 })
 export class ScanAccountsModule {}

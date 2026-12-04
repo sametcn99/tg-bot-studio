@@ -11,6 +11,16 @@
     "invalid": "Ungültiger Master-Schlüssel"
   },
   "nav": {
+    "chooseChat": "Chat auswählen",
+    "chatConnections": "Chat-Verbindungen",
+    "chatOverview": "Chat-Übersicht",
+    "addChatModule": "Modul hinzufügen",
+    "connectChatModule": "Mit Chat verbinden",
+    "chatModulesEmpty": "Dieser Chat hat noch keine verbundenen Module.",
+    "chatCatalogEmpty": "Alle verfügbaren Module sind verbunden.",
+    "chatRetry": "Erneut versuchen",
+    "chatLoadError": "Die Chat-Module konnten nicht geladen werden.",
+    "chatUnavailable": "Der Chat muss aktiv und für diesen Bot zugelassen sein.",
     "overview": "Alle Bots",
     "botDashboard": "Übersicht",
     "modules": "Module",
@@ -69,6 +79,7 @@
     "send": "Senden",
     "applyPreset": "Voreinstellung anwenden",
     "runDiagnostics": "Diagnose ausführen",
+    "previous": "Zurück",
     "next": "Weiter",
     "done": "Fertig",
     "discard": "Verwerfen"
@@ -192,6 +203,8 @@
     "time": "Aktuelle UTC-Zeit (HH:mm)"
   },
   "connections": {
+    "groupRestriction": "Bot auf eine Supergruppe beschränken",
+    "noGroupRestriction": "Alle Chattypen",
     "sync": "Vom Bot synchronisieren",
     "manage": "Verbindungen öffnen",
     "noneYet": "Noch keine Chat-Verbindungen. Füge deine Gruppen und Kanäle im Verbindungsmodul hinzu, um sie in Dropdowns im gesamten Studio auszuwählen.",
@@ -323,6 +336,8 @@
     "searchPlaceholder": "Sicherheits-Auditprotokoll durchsuchen…"
   },
   "miniApps": {
+    "templateProfile": "Mitgliedsprofil",
+    "profileGroup": "Profilgruppe",
     "addTitle": "Mini-App erstellen",
     "template": "Vorlage",
     "slug": "URL-Slug",
@@ -444,7 +459,8 @@
     "error": "⚠️ Fehler: {{message}}",
     "surfacePrivate": "Privater Chat",
     "surfaceGroup": "Gruppe (Sandbox)",
-    "simulateJoin": "Beitritt simulieren"
+    "simulateJoin": "Beitritt simulieren",
+    "simulateJoinRequest": "Beitrittsanfrage simulieren"
   },
   "broadcast": {
     "targetAudience": "Zielgruppe",
@@ -1057,6 +1073,8 @@
     "open": "Öffnen"
   },
   "scanAccounts": {
+    "chatsUnavailable": "Gruppen und Kanäle konnten nicht von Telegram geladen werden.",
+    "noChats": "Dieses Konto ist in keinen Gruppen oder Kanälen.",
     "tabChats": "Gruppen & Kanäle",
     "tabScan": "Scan-Konten",
     "title": "Scan-Konten",
@@ -1124,5 +1142,76 @@
     "errAuth": "Die Kontositzung ist abgelaufen — verbinde sie auf der Connections-Seite neu.",
     "errFlood": "Telegram-Ratenlimit erreicht; der Scan brach früh ab. Später erneut ausführen.",
     "errGeneric": "Der Scan ist fehlgeschlagen."
+  },
+  "operator": {
+    "couldNotLoadTheModule": "Modul konnte nicht geladen werden.",
+    "coreModule": "Kernmodul",
+    "liveFromTheTgBotStudio": "Live-Daten aus TG Bot Studio",
+    "loading": "Wird geladen",
+    "thisModuleIsNotInThe": "Dieses Modul fehlt im aktuellen Serverkatalog.",
+    "enabled": "Aktiviert",
+    "disabled": "Deaktiviert",
+    "theServerRecognizesThisModuleBut": "Der Status kann geändert werden. Weitere Einstellungen benötigen einen eigenen Editor.",
+    "disableModule": "Modul deaktivieren",
+    "enableModule": "Modul aktivieren",
+    "backToModules": "Zurück zu den Modulen",
+    "confirmChange": "Änderung bestätigen",
+    "cancel": "Abbrechen",
+    "saving": "Wird gespeichert…",
+    "confirm": "Bestätigen",
+    "personalSettingsCouldNotLoadUsing": "Persönliche Einstellungen konnten nicht geladen werden. Die Standardansicht ist aktiv.",
+    "couldNotSavePersonalSettings": "Persönliche Einstellungen konnten nicht gespeichert werden.",
+    "upTo20FavoritesAreSupported": "Bis zu 20 Favoriten sind möglich.",
+    "couldNotLoadModules": "Module konnten nicht geladen werden.",
+    "overview": "Übersicht",
+    "modules": "Module",
+    "miniApps": "Mini-Apps",
+    "security": "Sicherheit",
+    "bots": "Bots",
+    "refreshData": "Daten aktualisieren",
+    "personalizeInterface": "Ansicht anpassen",
+    "searchModulesAndOptions": "Module und Optionen suchen",
+    "running": "Läuft",
+    "mainNavigation": "Hauptnavigation",
+    "home": "Startseite",
+    "bot": "Bot",
+    "quickAccess": "Schnellzugriff",
+    "liveFromTheStudioEngine": "Live-Daten aus Studio",
+    "close": "Schließen",
+    "selectedBot": "Ausgewählter Bot",
+    "searchModules": "Module suchen",
+    "favoriteModules": "Bevorzugte Module",
+    "favorites": "Favoriten",
+    "createOrSelectABotFirst": "Erstelle oder wähle zuerst einen Bot.",
+    "retry": "Erneut versuchen",
+    "noMatchingModules": "Keine passenden Module.",
+    "on": "An",
+    "off": "Aus",
+    "removeFavorite": "Aus Favoriten entfernen",
+    "addFavorite": "Zu Favoriten hinzufügen",
+    "allBots": "Alle Bots",
+    "optionalPersonalization": "Personalisierung",
+    "onlyYourViewChangesCapabilitiesAnd": "Diese Einstellungen ändern deine Ansicht. Der Bot-Status kommt live aus Studio.",
+    "compactView": "Kompakte Ansicht",
+    "starAModuleInTheModule": "Markiere Module mit einem Stern. Favoriten werden im Bot-Chat und in der Mini-App geteilt.",
+    "confirmModuleChange": "Status von „{{name}}“ ändern? Der Bot wird neu geladen."
+  },
+  "achievements": {
+    "create": "Erfolg erstellen",
+    "uploadIcon": "Symbol hochladen",
+    "title": "Titel",
+    "description": "Beschreibung",
+    "condition": "Bedingung",
+    "threshold": "Schwellenwert",
+    "previewIcon": "Symbolvorschau",
+    "deleteConfirm": "Erfolg und alle Freischaltungen löschen?",
+    "conditions": {
+      "rating": "Soziale Bewertung",
+      "comment": "Dank für einen Kommentar",
+      "helpers": "Personen, die dem Mitglied dankten",
+      "helped": "Personen, denen das Mitglied dankte",
+      "messages": "Nachrichten",
+      "reactions": "Reaktionen"
+    }
   }
 }

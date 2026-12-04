@@ -1,3 +1,5 @@
+import { GameMemory } from '../modules/ai-assistant/game-memory';
+import { pruneGames } from '../modules/ai-assistant/ai-games.controller';
 import { Injectable, Logger, OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
 import { BackupService } from './backup.service';
@@ -71,19 +73,51 @@ export class RetentionService implements OnModuleInit, OnApplicationShutdown {
       const lt = (days: number): string | null =>
         days > 0 ? new Date(Date.now() - days * 86_400_000).toISOString() : null;
 
-      const passes: Array<[string, number, () => Promise<number>]> = [];
+      const passes: Array<[string, number, () => Promise<number>]> = [['ai_games', 7, pruneGames]];
 
-      const aiCutoff = lt(this.window('RETENTION_AI_CHAT_DAYS', DEFAULTS.aiChatDays));
+      const aiDays = this.window('RETENTION_AI_CHAT_DAYS', DEFAULTS.aiChatDays);
+      const aiCutoff = lt(aiDays);
       if (aiCutoff) {
-        passes.push([
-          'ai_chat_history',
-          DEFAULTS.aiChatDays,
-          () =>
-            this.prisma.aiChatHistory
-              .deleteMany({ where: { createdAt: { lt: aiCutoff } } })
-              .then((r) => r.count),
-        ]);
+        passes.push(
+          ['ai_game_conversations', aiDays, () => GameMemory.prune(Date.parse(aiCutoff))],
+          [
+            'group_ai_usage',
+            aiDays,
+            () =>
+              this.prisma.groupAiUsage
+                .deleteMany({ where: { createdAt: { lt: aiCutoff } } })
+                .then((result) => result.count),
+          ],
+          [
+            'ai_chat_history',
+            aiDays,
+            () =>
+              this.prisma.aiChatHistory
+                .deleteMany({ where: { createdAt: { lt: aiCutoff } } })
+                .then((r) => r.count),
+          ],
+          [
+            'ai_chat_messages',
+            aiDays,
+            () =>
+              this.prisma.aiChatMessage
+                .deleteMany({ where: { createdAt: { lt: aiCutoff } } })
+                .then((r) => r.count),
+          ],
+        );
       }
+
+      // Expire unused budgets while keeping deletion markers that invalidate on-disk history.
+      passes.push([
+        'ai_member_extractions',
+        2,
+        () =>
+          this.prisma.aiMemberExtraction
+            .deleteMany({
+              where: { deletedAt: null, updatedAt: { lt: Date.now() - 2 * 86_400_000 } },
+            })
+            .then((r) => r.count),
+      ]);
 
       const supportCutoff = lt(this.window('RETENTION_SUPPORT_DAYS', DEFAULTS.supportMessagesDays));
       if (supportCutoff) {

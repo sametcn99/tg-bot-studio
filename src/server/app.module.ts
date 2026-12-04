@@ -22,6 +22,8 @@ import { GroupModerationModule } from './modules/group-moderation/group-moderati
 import { GroupToolsModule } from './modules/group-tools/group-tools.module';
 import { LocksModule } from './modules/locks/locks.module';
 import { AntiraidModule } from './modules/antiraid/antiraid.module';
+import { AchievementModule } from './modules/achievements/achievement.module';
+import { SocialRatingModule } from './modules/social-rating/social-rating.module';
 import { RulesModule } from './modules/rules/rules.module';
 import { AdminLogModule } from './modules/admin-log/admin-log.module';
 import { CleaningModule } from './modules/cleaning/cleaning.module';
@@ -51,6 +53,7 @@ import { TemplatesModule } from './templates/templates.module';
 import { UpdatesController } from './updates/updates.controller';
 import { UpdatesService } from './updates/updates.service';
 import { UploadsModule } from './uploads/uploads.module';
+import { OperatorClientModule } from './operator-client/operator-client.module';
 
 /**
  * Root application module composing the unified single-port deployment:
@@ -95,6 +98,8 @@ import { UploadsModule } from './uploads/uploads.module';
     GroupToolsModule,
     LocksModule,
     AntiraidModule,
+    AchievementModule,
+    SocialRatingModule,
     RulesModule,
     AdminLogModule,
     CleaningModule,
@@ -121,6 +126,7 @@ import { UploadsModule } from './uploads/uploads.module';
     HealthMonitorModule,
     MetricsModule,
     TemplatesModule,
+    OperatorClientModule,
   ],
   controllers: [HealthController, UpdatesController],
   providers: [UpdatesService, { provide: APP_GUARD, useClass: JwtAuthGuard }],

@@ -78,10 +78,12 @@ export function ChatModuleConfigsSection({
   botId,
   module,
   fixedChatId,
+  onRemoved,
 }: {
   botId: string;
   module: ModuleEntry;
   fixedChatId?: string;
+  onRemoved?: () => void;
 }): React.ReactElement {
   const { t } = useTranslation();
   const { connections, loading: connectionsLoading, refresh } = useConnections();
@@ -166,9 +168,20 @@ export function ChatModuleConfigsSection({
     const chatId = removingChatId;
     setRemovingChatId(null);
     if (!chatId) return;
-    apiFetch(`/api/bots/${botId}/chat-settings/${chatId}/${module.key}`, {
-      method: 'DELETE',
-    }).catch(() => undefined);
+    const path = `/api/bots/${botId}/chat-settings/${chatId}/${module.key}`;
+    if (onRemoved) {
+      apiFetch<ChatSettingsSnapshot>(path)
+        .then(({ override }) =>
+          apiFetch(path, {
+            method: 'PUT',
+            body: JSON.stringify({ ...override, enabled: false }),
+          }),
+        )
+        .then(onRemoved)
+        .catch((err: Error) => setError(localizedErrorMessage(err)));
+      return;
+    }
+    apiFetch(path, { method: 'DELETE' }).catch(() => undefined);
     setEntries((prev) => {
       const next = { ...prev };
       delete next[chatId];
@@ -284,7 +297,11 @@ export function ChatModuleConfigsSection({
                   value=""
                   onChange={(event) => {
                     const chatId = event.target.value;
-                    if (chatId) setSelectedChatId(chatId);
+                    if (!chatId) return;
+                    // Register a draft entry first, otherwise the selection
+                    // guard above resets a chat that has no saved override yet.
+                    setEntries((prev) => (chatId in prev ? prev : { ...prev, [chatId]: {} }));
+                    setSelectedChatId(chatId);
                   }}
                   slotProps={{
                     input: {
@@ -438,9 +455,11 @@ function ChatConfigEditor({
 }): React.ReactElement {
   const { t } = useTranslation();
   const { showSuccess, showError } = useSnackbar();
-  // An entry with zero stored fields is treated as "not yet configured" so
-  // the form seeds from the effective defaults instead of opening empty.
-  const isNew = !existing || Object.keys(existing).length === 0;
+  // Older entries may predate fields that now have inherited defaults.
+  const isNew =
+    !existing ||
+    Object.keys(existing).length === 0 ||
+    (module.configFields ?? []).some((field) => !(field.key in existing));
   const [baseline, setBaseline] = useState<Record<string, unknown>>(isNew ? {} : { ...existing });
   const [draft, setDraft] = useState<Record<string, unknown> | null>(
     isNew ? null : { ...existing },
@@ -457,7 +476,7 @@ function ChatConfigEditor({
       .then((snapshot) => {
         if (!cancelled) {
           setDraft({ ...snapshot.effective });
-          setBaseline({});
+          setBaseline(snapshot.overridden ? { ...snapshot.effective } : {});
         }
       })
       .catch(() => {
@@ -507,6 +526,7 @@ function ChatConfigEditor({
     })
       .then(() => {
         onApply(chatId, { ...payload });
+        setDraft({ ...payload });
         setBaseline({ ...payload });
         setSavedFlash(true);
         window.setTimeout(() => setSavedFlash(false), 2_500);

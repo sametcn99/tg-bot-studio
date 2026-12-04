@@ -11,6 +11,16 @@
     "invalid": "Invalid master key"
   },
   "nav": {
+    "chooseChat": "Choose a chat",
+    "chatConnections": "Chat connections",
+    "chatOverview": "Chat overview",
+    "addChatModule": "Add module",
+    "connectChatModule": "Connect to chat",
+    "chatModulesEmpty": "This chat has no connected modules yet.",
+    "chatCatalogEmpty": "All available modules are connected.",
+    "chatRetry": "Retry",
+    "chatLoadError": "Could not load chat modules.",
+    "chatUnavailable": "The chat must be active and allowed for this bot.",
     "overview": "All Bots",
     "botDashboard": "Overview",
     "modules": "Modules",
@@ -69,6 +79,7 @@
     "send": "Send",
     "applyPreset": "Apply Preset",
     "runDiagnostics": "Run Diagnostics",
+    "previous": "Previous",
     "next": "Next",
     "done": "Done",
     "discard": "Discard"
@@ -192,6 +203,8 @@
     "time": "Current UTC time (HH:mm)"
   },
   "connections": {
+    "groupRestriction": "Restrict bot to a supergroup",
+    "noGroupRestriction": "All surfaces",
     "sync": "Sync from bot",
     "manage": "Open Connections",
     "noneYet": "No chat connections yet. Add your groups and channels in the Connections module to pick them from dropdowns across the studio.",
@@ -323,6 +336,8 @@
     "searchPlaceholder": "Search security audit logs..."
   },
   "miniApps": {
+    "templateProfile": "Member profile",
+    "profileGroup": "Profile group",
     "addTitle": "Create Mini App",
     "template": "Template",
     "slug": "URL slug",
@@ -444,7 +459,8 @@
     "error": "⚠️ Error: {{message}}",
     "surfacePrivate": "Private chat",
     "surfaceGroup": "Group (sandbox)",
-    "simulateJoin": "Simulate join"
+    "simulateJoin": "Simulate join",
+    "simulateJoinRequest": "Simulate join request"
   },
   "broadcast": {
     "targetAudience": "Target audience",
@@ -1057,6 +1073,8 @@
     "open": "Open"
   },
   "scanAccounts": {
+    "chatsUnavailable": "Could not load groups and channels from Telegram.",
+    "noChats": "This account has no groups or channels.",
     "tabChats": "Groups & Channels",
     "tabScan": "Scan Accounts",
     "title": "Scan accounts",
@@ -1124,5 +1142,76 @@
     "errAuth": "The account session has expired — reconnect it on the Connections page.",
     "errFlood": "Telegram rate limit hit; the scan stopped early. Re-run it later.",
     "errGeneric": "The scan failed."
+  },
+  "operator": {
+    "couldNotLoadTheModule": "Could not load the module.",
+    "coreModule": "Core module",
+    "liveFromTheTgBotStudio": "Live from the TG Bot Studio engine",
+    "loading": "Loading",
+    "thisModuleIsNotInThe": "This module is not in the current server catalog.",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "theServerRecognizesThisModuleBut": "The server recognizes this module, but no bespoke editor is installed. Only its enable/disable state can be changed safely until a supported editor ships.",
+    "disableModule": "Disable module",
+    "enableModule": "Enable module",
+    "backToModules": "Back to modules",
+    "confirmChange": "Confirm change",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "confirm": "Confirm",
+    "personalSettingsCouldNotLoadUsing": "Personal settings could not load; using the default view.",
+    "couldNotSavePersonalSettings": "Could not save personal settings.",
+    "upTo20FavoritesAreSupported": "Up to 20 favorites are supported.",
+    "couldNotLoadModules": "Could not load modules.",
+    "overview": "Overview",
+    "modules": "Modules",
+    "miniApps": "Mini Apps",
+    "security": "Security",
+    "bots": "bots",
+    "refreshData": "Refresh data",
+    "personalizeInterface": "Personalize interface",
+    "searchModulesAndOptions": "Search modules and options",
+    "running": "Running",
+    "mainNavigation": "Main navigation",
+    "home": "Home",
+    "bot": "Bot",
+    "quickAccess": "Quick access",
+    "liveFromTheStudioEngine": "Live from the Studio engine",
+    "close": "Close",
+    "selectedBot": "Selected bot",
+    "searchModules": "Search modules",
+    "favoriteModules": "Favorite modules",
+    "favorites": "Favorites",
+    "createOrSelectABotFirst": "Create or select a bot first.",
+    "retry": "Retry",
+    "noMatchingModules": "No matching modules.",
+    "on": "On",
+    "off": "Off",
+    "removeFavorite": "Remove favorite",
+    "addFavorite": "Add favorite",
+    "allBots": "All bots",
+    "optionalPersonalization": "Optional personalization",
+    "onlyYourViewChangesCapabilitiesAnd": "Only your view changes. Capabilities and bot states always come from the core.",
+    "compactView": "Compact view",
+    "starAModuleInTheModule": "Star a module in the module list. Favorites are shared between chat and the Mini App.",
+    "confirmModuleChange": "Change the state of \"{{name}}\"? The bot will reload."
+  },
+  "achievements": {
+    "create": "Create achievement",
+    "uploadIcon": "Upload icon",
+    "title": "Title",
+    "description": "Description",
+    "condition": "Condition",
+    "threshold": "Threshold",
+    "previewIcon": "Icon preview",
+    "deleteConfirm": "Delete this achievement and its unlock records?",
+    "conditions": {
+      "rating": "Social rating",
+      "comment": "Thanks on one comment",
+      "helpers": "People who thanked the member",
+      "helped": "People the member thanked",
+      "messages": "Messages",
+      "reactions": "Reactions"
+    }
   }
 }

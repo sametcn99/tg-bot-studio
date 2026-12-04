@@ -7,7 +7,7 @@ generator client {
 }
 
 model Bot {
-  id        String     @id @default(uuid())
+  id        String  @id @default(uuid())
   name      String
   token     String  @unique
   username  String?
@@ -16,41 +16,148 @@ model Bot {
   createdAt String? @map("created_at")
   updatedAt String? @map("updated_at")
 
-  modules          BotModule[]
-  miniApps         MiniApp[]
-  miniAppOrders    MiniAppOrder[]
-  settings         BotSetting[]
-  users            BotUser[]
-  links            Link[]
-  broadcasts       Broadcast[]
-  supportMessages  SupportMessage[]
-  dripCampaigns    DripCampaign[]
-  dripSubscribers  DripSubscriber[]
-  giveaways        Giveaway[]
-  scheduledPosts   ScheduledPost[]
-  blockedUsers     BlockedUser[]
-  groups           BotGroup[]
-  connections      ChatConnection[]
-  autoresponders   Autoresponder[]
-  vipSubscriptions VipSubscription[]
-  chatActivities   ChatActivity[]
-  scoreSchedules   ScoreSchedule[]
-  aiChatHistories  AiChatHistory[]
-  aiKnowledgeDocs  AiKnowledgeDoc[]
-  aiKnowledgeChunks AiKnowledgeChunk[]
-  chatModuleSettings ChatModuleSetting[]
-  chatMemberStates ChatMemberState[]
-  chatWarns        ChatWarn[]
-  chatApprovals    ChatApproval[]
-  fedChats         FedChat[]
-  mediaAssets      MediaAsset[]
-  fileIndexEntries GroupFileIndex[]
-  scanAccounts     ScanAccount[]
-  flows            Flow[]
-  flowStates       FlowState[]
-  healthEvents     HealthEvent[]
+  achievements          Achievement[]
+  achievementMetrics    AchievementMetric[]
+  achievementActivities AchievementActivity[]
+  ratingMessageAuthors  SocialRatingMessageAuthor[]
+  ratingPenalties       SocialRatingPenalty[]
+  ratingAwards          SocialRatingAward[]
+  modules               BotModule[]
+  miniApps              MiniApp[]
+  miniAppOrders         MiniAppOrder[]
+  settings              BotSetting[]
+  users                 BotUser[]
+  links                 Link[]
+  broadcasts            Broadcast[]
+  supportMessages       SupportMessage[]
+  dripCampaigns         DripCampaign[]
+  dripSubscribers       DripSubscriber[]
+  giveaways             Giveaway[]
+  scheduledPosts        ScheduledPost[]
+  blockedUsers          BlockedUser[]
+  groups                BotGroup[]
+  connections           ChatConnection[]
+  autoresponders        Autoresponder[]
+  vipSubscriptions      VipSubscription[]
+  chatActivities        ChatActivity[]
+  scoreSchedules        ScoreSchedule[]
+  groupAiUsage          GroupAiUsage[]
+  aiMemberProfiles      AiMemberProfile[]
+  aiMemberExtractions   AiMemberExtraction[]
+  aiChatMessages        AiChatMessage[]
+  aiChatHistories       AiChatHistory[]
+  aiKnowledgeDocs       AiKnowledgeDoc[]
+  aiKnowledgeChunks     AiKnowledgeChunk[]
+  chatModuleSettings    ChatModuleSetting[]
+  chatMemberStates      ChatMemberState[]
+  chatWarns             ChatWarn[]
+  chatApprovals         ChatApproval[]
+  fedChats              FedChat[]
+  mediaAssets           MediaAsset[]
+  fileIndexEntries      GroupFileIndex[]
+  scanAccounts          ScanAccount[]
+  flows                 Flow[]
+  flowStates            FlowState[]
+  healthEvents          HealthEvent[]
 
   @@map("bots")
+}
+
+model Achievement {
+  id          String              @id
+  botId       String              @map("bot_id")
+  chatId      String              @map("chat_id")
+  title       String
+  description String
+  kind        String
+  threshold   Int
+  icon        String              @default("")
+  bot         Bot                 @relation(fields: [botId], references: [id], onDelete: Cascade)
+  unlocks     AchievementUnlock[]
+
+  @@index([botId, chatId, kind, threshold], map: "achievements_scope")
+  @@map("achievements")
+}
+
+model AchievementMetric {
+  botId  String @map("bot_id")
+  chatId String @map("chat_id")
+  userId String @map("user_id")
+  kind   String
+  value  Int
+  bot    Bot    @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@id([botId, chatId, userId, kind])
+  @@map("achievement_metrics")
+}
+
+model AchievementActivity {
+  botId     String @map("bot_id")
+  chatId    String @map("chat_id")
+  userId    String @map("user_id")
+  kind      String
+  messageId Int    @map("message_id")
+  bot       Bot    @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@id([botId, chatId, userId, kind, messageId])
+  @@map("achievement_activity")
+}
+
+model AchievementUnlock {
+  achievementId String      @map("achievement_id")
+  userId        String      @map("user_id")
+  unlockedAt    String      @map("unlocked_at")
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@id([achievementId, userId])
+  @@map("achievement_unlocks")
+}
+
+model SocialRatingMessageAuthor {
+  botId      String @map("bot_id")
+  chatId     String @map("chat_id")
+  messageId  Int    @map("message_id")
+  author     String
+  authorName String @map("author_name")
+  bot        Bot    @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@id([botId, chatId, messageId])
+  @@map("social_rating_message_authors")
+}
+
+model SocialRatingPenalty {
+  botId         String   @map("bot_id")
+  chatId        String   @map("chat_id")
+  messageId     Int      @map("message_id")
+  recipient     String
+  recipientName String   @map("recipient_name")
+  moderator     String
+  reason        String
+  issuedAt      DateTime @map("issued_at")
+  undoneBy      String?  @map("undone_by")
+  bot           Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@id([botId, chatId, messageId])
+  @@index([botId, chatId, recipient], map: "social_rating_penalty_recipient")
+  @@map("social_rating_penalties")
+}
+
+model SocialRatingAward {
+  botId         String   @map("bot_id")
+  chatId        String   @map("chat_id")
+  messageId     Int      @map("message_id")
+  giver         String
+  recipient     String
+  recipientName String   @map("recipient_name")
+  awardedAt     DateTime @map("awarded_at")
+  bot           Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@id([botId, chatId, messageId, giver])
+  @@index([botId, chatId, recipient])
+  @@index([botId, chatId, awardedAt])
+  @@index([botId, chatId, giver, recipient], map: "rating_giver_recipient")
+  @@index([botId, chatId, recipient, giver], map: "rating_recipient_giver")
+  @@map("social_rating_awards")
 }
 
 /// Reference-parity per-chat module configuration override. Effective config for a
@@ -726,15 +833,17 @@ model VipSubscription {
 }
 
 model Session {
-  id           String  @id
-  ip           String
-  userAgent    String? @map("user_agent")
-  browser      String
-  os           String
-  deviceType   String  @map("device_type")
-  createdAt    String? @map("created_at")
-  lastActiveAt String? @map("last_active_at")
-  isRevoked    Int     @default(0) @map("is_revoked")
+  id                       String  @id
+  ip                       String
+  userAgent                String? @map("user_agent")
+  browser                  String
+  os                       String
+  deviceType               String  @map("device_type")
+  createdAt                String? @map("created_at")
+  lastActiveAt             String? @map("last_active_at")
+  isRevoked                Int     @default(0) @map("is_revoked")
+  operatorId               String? @map("operator_id")
+  operatorTokenFingerprint String? @map("operator_token_fingerprint")
 
   /// Serves the retention prune of stale sessions.
   @@index([lastActiveAt])
@@ -803,6 +912,76 @@ model ScoreSchedule {
   @@index([status, runAt])
   @@index([botId])
   @@map("score_schedules")
+}
+
+model GroupAiUsage {
+  id               String  @id
+  botId            String  @map("bot_id")
+  chatId           String  @map("chat_id")
+  userId           String  @map("user_id")
+  messageId        Int     @map("message_id")
+  model            String
+  createdAt        String  @map("created_at")
+  status           String
+  promptTokens     Int?    @map("prompt_tokens")
+  completionTokens Int?    @map("completion_tokens")
+  bot              Bot     @relation(fields: [botId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  postKey          String? @map("post_key")
+
+  @@unique([botId, chatId, postKey], map: "group_ai_usage_post_key")
+  @@unique([botId, chatId, messageId])
+  @@index([botId, createdAt], map: "group_ai_usage_bot_time")
+  @@map("group_ai_usage")
+}
+
+model AiMemberProfile {
+  botId       String  @map("bot_id")
+  chatId      String  @map("chat_id")
+  userId      String  @map("user_id")
+  displayName String  @map("display_name")
+  username    String?
+  addressAs   String? @map("address_as")
+  factsJson   String  @default("[]") @map("facts_json")
+  createdAt   String  @map("created_at")
+  updatedAt   String  @map("updated_at")
+  bot         Bot     @relation(fields: [botId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([botId, chatId, userId])
+  @@index([botId, userId], map: "ai_member_profiles_member")
+  @@map("ai_member_profiles")
+}
+
+model AiMemberExtraction {
+  botId           String @map("bot_id")
+  memberKey       String @map("member_key")
+  day             Int    @default(0)
+  count           Int    @default(0)
+  lastExtractedAt Float? @map("last_extracted_at")
+  deletedAt       Float? @map("deleted_at")
+  updatedAt       Float  @map("updated_at")
+  bot             Bot    @relation(fields: [botId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([botId, memberKey])
+  @@index([updatedAt], map: "ai_member_extractions_updated")
+  @@map("ai_member_extractions")
+}
+
+model AiChatMessage {
+  botId      String @map("bot_id")
+  chatId     String @map("chat_id")
+  threadId   Int    @default(0) @map("thread_id")
+  messageId  Int    @map("message_id")
+  userId     String @map("user_id")
+  authorName String @map("author_name")
+  text       String
+  createdAt  String @map("created_at")
+  bot        Bot    @relation(fields: [botId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([botId, chatId, messageId])
+  @@index([botId, chatId, threadId, messageId], map: "ai_chat_messages_thread_message")
+  @@index([botId, userId], map: "ai_chat_messages_member")
+  @@index([createdAt], map: "ai_chat_messages_time")
+  @@map("ai_chat_messages")
 }
 
 model AiChatHistory {

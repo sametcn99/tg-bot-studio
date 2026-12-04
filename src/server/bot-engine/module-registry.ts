@@ -25,6 +25,8 @@ export interface ModuleDefinition {
   chatScoped?: boolean;
 }
 
+export const GROUP_AI_LIMIT_DEFAULTS = { groupRequestLimit: 100, groupWindowMinutes: 30 } as const;
+
 /**
  * The full module catalog (36 toggleable modules).
  * @type {readonly ModuleDefinition[]}
@@ -266,6 +268,44 @@ export const MODULE_REGISTRY: readonly ModuleDefinition[] = [
     chatScoped: true,
   },
   {
+    key: 'achievements',
+    name: 'Achievements',
+    category: 'Community & Moderation',
+    description: 'Track a personal collection of achievements and progress.',
+    chatScoped: true,
+    defaultConfig: {
+      launchUrl: '',
+      notifyUnlock: false,
+      noticeDeleteSeconds: 60,
+      unlockHtml: false,
+      unlockText:
+        '🏆 {name} открывает ачивку «{title}»!\n{description}\nОткрыто: {opened} из {total}.',
+      unlockButton: 'Посмотреть все ачивки',
+    },
+  },
+  {
+    key: 'social-rating',
+    name: 'Social rating',
+    category: 'Community & Moderation',
+    description: 'Award points for gratitude, show ratings, and moderate awards.',
+    chatScoped: true,
+    defaultConfig: {
+      thanksWords:
+        'thanks, thank you, teşekkürler, teşekkür ederim, danke, спасибо, спс, благодарю',
+      minusText: '−1 к рейтингу: {name}. Причина: {reason}',
+      undoMinusText: 'Штраф отменён. Балл восстановлен.',
+      notifyReactionAward: false,
+      noticeDeleteSeconds: 60,
+      reactionEmoji: '🙏',
+      awardText: '✨ {name} получает +1 к социальному рейтингу! От кого: {giver}.',
+      balanceText: 'Социальный рейтинг · {name}: {score}',
+      topTitle: 'Социальный рейтинг за 30 дней',
+      topRow: '{medal} {name} — {score}',
+      rankMedals: '🥇 🥈 🥉',
+      emptyText: 'Пока нет благодарностей.',
+    },
+  },
+  {
     key: 'rules',
     name: 'Group Rules',
     category: 'Community & Moderation',
@@ -402,6 +442,7 @@ export const MODULE_REGISTRY: readonly ModuleDefinition[] = [
         'You are a professional customer support assistant. Answer concisely, accurately, and politely. Never invent facts. Reply in the language of the user.',
       maxTokens: 600,
       historyLimit: 6,
+      ...GROUP_AI_LIMIT_DEFAULTS,
     },
   },
   {

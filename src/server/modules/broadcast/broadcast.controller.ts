@@ -1,3 +1,4 @@
+import { StudioAgentAccess } from '../../common/decorators/agent-access.decorator';
 import { Body, Controller, Get, Param, Post, Sse } from '@nestjs/common';
 import type { MessageEvent } from '@nestjs/common';
 import { BroadcastService } from './broadcast.service';
@@ -32,6 +33,7 @@ export class BroadcastController {
    * @param {number} botId - Owning bot id.
    * @returns {object[]} Broadcast rows, newest first.
    */
+  @StudioAgentAccess('read')
   @Get()
   list(@Param('botId') botId: string) {
     return this.service.list(botId);
@@ -44,6 +46,7 @@ export class BroadcastController {
    * messageText, mediaUrl, buttons, variants, testSplitPercent.
    * @returns {object} Queued broadcast row(s).
    */
+  @StudioAgentAccess('write')
   @Post()
   create(@Param('botId') botId: string, @Body() body: CreateBroadcastDto) {
     return this.service.create(botId, body as unknown as Record<string, unknown>);
@@ -55,6 +58,7 @@ export class BroadcastController {
    * @param {number} id - Broadcast identifier.
    * @returns {object} Broadcast row.
    */
+  @StudioAgentAccess('read')
   @Get(':id')
   findOne(@Param('botId') botId: string, @Param('id') id: string) {
     return this.service.findOne(botId, id);
@@ -66,6 +70,7 @@ export class BroadcastController {
    * @param {number} id - Broadcast identifier.
    * @returns {object} Broadcast row.
    */
+  @StudioAgentAccess('write')
   @Post(':id/cancel')
   cancel(@Param('botId') botId: string, @Param('id') id: string) {
     return this.service.cancel(botId, id);
@@ -78,6 +83,7 @@ export class BroadcastController {
    * @param {number} id - Interrupted broadcast identifier.
    * @returns {Promise<object>} Broadcast row re-queued for delivery.
    */
+  @StudioAgentAccess('write')
   @Post(':id/resume')
   resume(@Param('botId') botId: string, @Param('id') id: string) {
     return this.service.resume(botId, id);
@@ -91,6 +97,7 @@ export class BroadcastController {
    * @param {Record<string, unknown>} body - Optional `variantBroadcastId`.
    * @returns {Promise<object>} Winner and rollout broadcast rows.
    */
+  @StudioAgentAccess('write')
   @Post('experiments/:experimentId/choose-winner')
   chooseWinner(
     @Param('botId') botId: string,

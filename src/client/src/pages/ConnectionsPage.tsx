@@ -31,6 +31,7 @@ import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SyncIcon from '@mui/icons-material/Sync';
+import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +39,7 @@ import type { TFunction } from 'i18next';
 import { apiFetch } from '../services/api';
 import PageHeader from '../components/PageHeader';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { LiveTelegramProfile } from '../components/TelegramProfileSummary';
 import ScanAccountsSection from '../components/ScanAccountsSection';
 import { LoadingState } from '../components/Feedback';
 import { useConnections } from '../context/ConnectionsContext';
@@ -90,6 +92,25 @@ export default function ConnectionsPage({
 }): React.ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [groupRestriction, setGroupRestriction] = useState('');
+  useEffect(() => {
+    const abort = new AbortController();
+    apiFetch<{ allowedGroupId?: string }>(`/api/bots/${botId}/settings`, { signal: abort.signal })
+      .then((settings) => {
+        if (!abort.signal.aborted) setGroupRestriction(settings.allowedGroupId ?? '');
+      })
+      .catch(() => undefined);
+    return () => abort.abort();
+  }, [botId]);
+
+  async function updateGroupRestriction(groupId: string) {
+    const settings = await apiFetch<{ allowedGroupId?: string }>(`/api/bots/${botId}/settings`, {
+      method: 'PATCH',
+      body: JSON.stringify({ allowedGroupId: groupId || null }),
+    });
+    setGroupRestriction(settings.allowedGroupId ?? '');
+  }
+
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') === 'scan-accounts' ? 'scan-accounts' : 'chats';
   const { connections, loading, refresh } = useConnections();
@@ -322,135 +343,160 @@ export default function ConnectionsPage({
           {loading ? (
             <LoadingState label={t('common.loading')} />
           ) : (
-            <TableContainer sx={{ overflowX: 'auto' }}>
-              <Table size="small" aria-label={t('connections.recordsAria', { name: module.name })}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>{t('common.title')}</TableCell>
-                    <TableCell>{t('connections.type')}</TableCell>
-                    <TableCell>{t('connections.chatId')}</TableCell>
-                    <TableCell>{t('connections.username')}</TableCell>
-                    <TableCell>{t('status.active')}</TableCell>
-                    <TableCell align="right">{t('common.actions')}</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {connections.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>
-                        <Typography
-                          variant="body2"
-                          noWrap
-                          sx={{
-                            fontWeight: 600,
-                            maxWidth: 260,
-                          }}
-                        >
-                          {row.title}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          size="small"
-                          color={chipColor(row.type)}
-                          label={typeLabel(row.type, t)}
-                          onClick={() => openEdit(row)}
-                          sx={{ cursor: 'pointer' }}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Typography
-                          variant="body2"
-                          noWrap
-                          sx={{
-                            fontFamily: 'monospace',
-                          }}
-                        >
-                          {row.chat_id ?? row.chatId}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" noWrap>
-                          {row.username ? `@${row.username}` : '—'}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Switch
-                          size="small"
-                          checked={Boolean(row.is_active ?? row.isActive)}
-                          onChange={() => toggleActive(row)}
-                          slotProps={{
-                            input: { 'aria-label': `${row.title} ${t('status.active')}` },
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell align="right">
-                        <Tooltip title={t('connectionSettings.title', { title: row.title })}>
-                          <IconButton
-                            size="small"
-                            onClick={() =>
-                              navigate(`/bots/${botId}/connections/${row.id}/settings`)
-                            }
-                            aria-label={`${t('connectionSettings.title', { title: row.title })}`}
-                          >
-                            <SettingsIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title={t('actions.edit')}>
-                          <IconButton
-                            size="small"
-                            onClick={() => openEdit(row)}
-                            aria-label={`${t('actions.edit')} ${row.title}`}
-                          >
-                            <EditIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title={t('actions.delete')}>
-                          <IconButton
-                            size="small"
-                            onClick={() => setDeleting(row)}
-                            aria-label={`${t('actions.delete')} ${row.title}`}
-                          >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </TableCell>
-                    </TableRow>
+            <>
+              <TextField
+                select
+                size="small"
+                label={t('connections.groupRestriction')}
+                value={groupRestriction}
+                onChange={(event) =>
+                  void updateGroupRestriction(event.target.value).catch((error) => {
+                    setError(localizedErrorMessage(error));
+                  })
+                }
+              >
+                <MenuItem value="">{t('connections.noGroupRestriction')}</MenuItem>
+                {connections
+                  .filter((row) => row.type === 'supergroup' && (row.is_active ?? row.isActive))
+                  .map((row) => (
+                    <MenuItem value={row.chat_id ?? row.chatId} key={row.id}>
+                      {row.title}
+                    </MenuItem>
                   ))}
-                  {connections.length === 0 && (
+              </TextField>
+              <TableContainer sx={{ overflowX: 'auto' }}>
+                <Table
+                  size="small"
+                  aria-label={t('connections.recordsAria', { name: module.name })}
+                >
+                  <TableHead>
                     <TableRow>
-                      <TableCell colSpan={6}>
-                        <Stack
-                          spacing={1}
-                          sx={{
-                            alignItems: 'center',
-                            py: 3,
-                          }}
-                        >
-                          <Typography
-                            align="center"
-                            sx={{
-                              color: 'text.secondary',
-                            }}
-                          >
-                            {t('connections.empty')}
-                          </Typography>
-                          <Typography
-                            variant="caption"
-                            align="center"
-                            sx={{
-                              color: 'text.secondary',
-                            }}
-                          >
-                            {t('connections.emptyHint')}
-                          </Typography>
-                        </Stack>
-                      </TableCell>
+                      <TableCell>{t('common.title')}</TableCell>
+                      <TableCell>{t('connections.type')}</TableCell>
+                      <TableCell>{t('connections.chatId')}</TableCell>
+                      <TableCell>{t('status.active')}</TableCell>
+                      <TableCell align="right">{t('common.actions')}</TableCell>
                     </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                  </TableHead>
+                  <TableBody>
+                    {connections.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell>
+                          <LiveTelegramProfile
+                            key={`${botId}:${row.id}:${row.chat_id ?? row.chatId}`}
+                            endpoint={`/api/bots/${botId}/connections/${row.id}/profile`}
+                            title={row.title}
+                            username={row.username}
+                            kind={row.type}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            size="small"
+                            color={chipColor(row.type)}
+                            label={typeLabel(row.type, t)}
+                            onClick={() => openEdit(row)}
+                            sx={{ cursor: 'pointer' }}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Typography
+                            variant="body2"
+                            noWrap
+                            sx={{
+                              fontFamily: 'monospace',
+                            }}
+                          >
+                            {row.chat_id ?? row.chatId}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Switch
+                            size="small"
+                            checked={Boolean(row.is_active ?? row.isActive)}
+                            onChange={() => toggleActive(row)}
+                            slotProps={{
+                              input: { 'aria-label': `${row.title} ${t('status.active')}` },
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell align="right">
+                          <Tooltip title={t('nav.chatOverview')}>
+                            <IconButton
+                              size="small"
+                              aria-label={t('nav.chatOverview')}
+                              onClick={() => navigate(`/bots/${botId}/chats/${row.id}`)}
+                            >
+                              <ForumOutlinedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t('connectionSettings.title', { title: row.title })}>
+                            <IconButton
+                              size="small"
+                              onClick={() =>
+                                navigate(`/bots/${botId}/connections/${row.id}/settings`)
+                              }
+                              aria-label={`${t('connectionSettings.title', { title: row.title })}`}
+                            >
+                              <SettingsIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t('actions.edit')}>
+                            <IconButton
+                              size="small"
+                              onClick={() => openEdit(row)}
+                              aria-label={`${t('actions.edit')} ${row.title}`}
+                            >
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t('actions.delete')}>
+                            <IconButton
+                              size="small"
+                              onClick={() => setDeleting(row)}
+                              aria-label={`${t('actions.delete')} ${row.title}`}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {connections.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={5}>
+                          <Stack
+                            spacing={1}
+                            sx={{
+                              alignItems: 'center',
+                              py: 3,
+                            }}
+                          >
+                            <Typography
+                              align="center"
+                              sx={{
+                                color: 'text.secondary',
+                              }}
+                            >
+                              {t('connections.empty')}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              align="center"
+                              sx={{
+                                color: 'text.secondary',
+                              }}
+                            >
+                              {t('connections.emptyHint')}
+                            </Typography>
+                          </Stack>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </>
           )}
         </Card>
       )}

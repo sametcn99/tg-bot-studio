@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2
+
+- Chat Connections and Scan Accounts display Telegram profiles and available chats. The new chat workspace manages modules per group, and the simulator can exercise CAPTCHA join requests and group interactions.
+- Groups can enable social ratings for thank-you messages and reactions, reversible moderator penalties, and achievement collections. The member profile Mini App shows progress and chat standings.
+- A dedicated, opt-in Telegram operator bot opens Studio in a mobile Mini App, with a live module catalog, favorites, and compact view. Scoped machine API keys support separate read and write access.
+- The AI Assistant can respond in selected groups and channel discussions, apply quotas and model settings, and optionally generate files and sandboxed HTML games. Group memory and recent context have independent controls and member deletion commands.
+- SQLite backup downloads now return the actual database file. Backups include achievement icons so they can be restored on a different installation.
+
+For optional features and upgrade details, see the [Telegram community tools and operator guide](docs/telegram-community-and-operator.md).
+
 ## 1.0.1
 
 - The dashboard displays each bot's Telegram profile photo when available and keeps the default avatar as a fallback.

@@ -1,3 +1,4 @@
+import { replyInCommandThread } from './reply-in-command-thread';
 import { Injectable, Logger } from '@nestjs/common';
 import { Bot } from 'grammy';
 import type { UserFromGetMe } from 'grammy/types';
@@ -11,7 +12,7 @@ import { SIMULATOR_TELEGRAM_ID, SIMULATOR_GROUP_ID } from '../common/utils/chat-
 export { SIMULATOR_TELEGRAM_ID, SIMULATOR_GROUP_ID };
 
 /** What the sandbox should synthesize for this run. */
-export type SimulationEvent = 'message' | 'join' | 'leave' | 'chat_member';
+export type SimulationEvent = 'message' | 'join' | 'leave' | 'chat_member' | 'join_request';
 
 /** Outgoing Telegram API call captured from the simulated bot. */
 interface CapturedCall {
@@ -41,6 +42,7 @@ const MESSAGE_METHODS = new Set([
   'sendMediaGroup',
   'sendVoice',
   'sendPoll',
+  'sendDice',
 ]);
 
 /** Methods that perform non-text moderation/chat actions. */
@@ -185,6 +187,13 @@ export class SimulatorService {
       return { text: `Bot ${botId} not found`, unmatched: true };
     }
 
+    const allowedGroup = await this.prisma.botSetting.findUnique({
+      where: { botId_key: { botId, key: 'allowed_group_id' } },
+    });
+    if (allowedGroup && input.chatType !== 'group' && input.chatType !== 'supergroup') {
+      return { text: 'Личные сообщения отключены для этого бота.', unmatched: true };
+    }
+
     // Cast keeps this resilient across grammy/@grammyjs/types versions; the
     // sandbox never talks to the network, so only identity fields matter.
     const botInfo = {
@@ -200,6 +209,7 @@ export class SimulatorService {
     const simBot = new Bot(row.token || '0:simulator');
     simBot.botInfo = botInfo; // never call init(): no network
     simBot.catch(() => undefined);
+    simBot.use(replyInCommandThread);
 
     const captured: CapturedCall[] = [];
     simBot.api.config.use((_prev, method, payload) => {
@@ -250,6 +260,16 @@ export class SimulatorService {
             message: { message_id: 2, date: now, chat: baseChat },
             chat_instance: 'sim',
             data: input.callbackData,
+          },
+        } as never);
+      } else if (event === 'join_request') {
+        await simBot.handleUpdate({
+          update_id: Date.now(),
+          chat_join_request: {
+            chat: groupChat,
+            from: baseFrom,
+            user_chat_id: SIMULATOR_TELEGRAM_ID,
+            date: now,
           },
         } as never);
       } else if (event === 'chat_member') {
@@ -368,6 +388,7 @@ export class SimulatorService {
       // automatically try the alternate surface (e.g. group command typed on
       // Private DM tab or private command typed on Group tab).
       if (
+        !allowedGroup &&
         !input._isRetry &&
         input.callbackData === undefined &&
         (input.event ?? 'message') === 'message'
@@ -444,6 +465,7 @@ export class SimulatorService {
         .filter(Boolean)
         .join('\n');
     }
+    if (replyCall.method === 'sendDice') replyText = String(payload.emoji ?? '🎲');
     if (replyCall.method === 'sendPoll') {
       const opts = Array.isArray(payload.options)
         ? payload.options

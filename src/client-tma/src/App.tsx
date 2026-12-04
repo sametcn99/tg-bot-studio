@@ -8,6 +8,8 @@ import Forms from './templates/Forms';
 import Spin from './templates/Spin';
 import Webview from './templates/Webview';
 import Leaderboard from './templates/Leaderboard';
+import Profile from './templates/Profile';
+import Achievements from './templates/Achievements';
 import Support from './templates/Support';
 
 /**
@@ -152,11 +154,13 @@ export default function App(): React.ReactElement {
 
   return (
     <main className="app-shell">
-      <header className="app-header">
-        {logoUrl ? <img src={logoUrl} alt={config.title} className="app-logo" /> : null}
-        <h1>{config.title}</h1>
-        {config.description ? <p>{config.description}</p> : null}
-      </header>
+      {(config.templateType !== 'profile' || !insideTelegram) && (
+        <header className="app-header">
+          {logoUrl ? <img src={logoUrl} alt={config.title} className="app-logo" /> : null}
+          <h1>{config.title}</h1>
+          {config.description ? <p>{config.description}</p> : null}
+        </header>
+      )}
       {!insideTelegram && (
         <div className="card">
           <span className="muted">
@@ -192,6 +196,10 @@ function TemplateRenderer({ config }: { config: TmaAppConfig }): React.ReactElem
       return <Webview config={config} />;
     case 'leaderboard':
       return <Leaderboard config={config} />;
+    case 'profile':
+      return <Profile slug={config.slug} title={config.title} t={createT(config.config)} />;
+    case 'achievements':
+      return <Achievements slug={config.slug} t={createT(config.config)} />;
     case 'support':
       return <Support config={config} />;
     default:

@@ -32,6 +32,11 @@ services:
       - ADMIN_MASTER_KEY=${ADMIN_MASTER_KEY}
       - JWT_SECRET=${JWT_SECRET}
 
+      # Optional machine API credentials
+      # Empty by default; never substitute the panel master key.
+      - STUDIO_AGENT_READ_TOKEN=${STUDIO_AGENT_READ_TOKEN:-}
+      - STUDIO_AGENT_WRITE_TOKEN=${STUDIO_AGENT_WRITE_TOKEN:-}
+
       # SQLite persistent storage path inside container
       - DATA_DIR=/app/data
       - DB_PATH=/app/data/studio.sqlite
@@ -41,9 +46,12 @@ services:
       - CORS_ORIGINS=${CORS_ORIGINS:-}
       - TELEGRAM_BOT_API_ROOT=${TELEGRAM_BOT_API_ROOT:-}
       - TELEGRAM_BOT_API_FILES_DIR=${TELEGRAM_BOT_API_FILES_DIR:-}
+      - AI_GAME_ORIGIN=${AI_GAME_ORIGIN:-}
       - METRICS_BEARER_TOKEN=${METRICS_BEARER_TOKEN:-}
       - HEALTH_ALERT_BOT_TOKEN=${HEALTH_ALERT_BOT_TOKEN:-}
       - HEALTH_ALERT_CHAT_ID=${HEALTH_ALERT_CHAT_ID:-}
+      - ADMIN_CLIENT_BOT_TOKEN=${ADMIN_CLIENT_BOT_TOKEN:-}
+      - ADMIN_CLIENT_USER_IDS=${ADMIN_CLIENT_USER_IDS:-}
       - WEBHOOKS_ALLOW_PRIVATE=${WEBHOOKS_ALLOW_PRIVATE:-0}
       - DISABLE_NIGHTLY_BACKUP=${DISABLE_NIGHTLY_BACKUP:-0}
 

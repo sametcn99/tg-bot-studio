@@ -1,3 +1,5 @@
+import { CaptchaRuntime } from '../modules/moderation/captcha.runtime';
+import { replyInCommandThread } from './reply-in-command-thread';
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import type { Bot } from 'grammy';
 import { autoRetry } from '@grammyjs/auto-retry';
@@ -164,9 +166,26 @@ export class BotPoolService implements OnApplicationBootstrap, OnApplicationShut
       await this.stopExisting(row.id);
       const bot = createTelegramBot(row.token);
       bot.api.config.use(autoRetry());
+      bot.use(replyInCommandThread);
       bot.catch((error) => {
         this.logger.error(`Bot ${row.id} update error: ${error.message}`);
       });
+      const chatSetting = await this.prisma.botSetting.findUnique({
+        where: { botId_key: { botId: row.id, key: 'allowed_group_id' } },
+      });
+      const allowedGroup = chatSetting?.value;
+      if (allowedGroup !== undefined) {
+        bot.use(async (ctx, next) => {
+          const captcha = this.handlerRegistry.get('captcha');
+          if (
+            (ctx.chat?.type === 'supergroup' && String(ctx.chat.id) === allowedGroup) ||
+            (captcha instanceof CaptchaRuntime &&
+              captcha.acceptsPrivateChallenge(row.id, allowedGroup, ctx))
+          ) {
+            await next();
+          }
+        });
+      }
       this.attachEngineMiddleware(bot, row.id);
       await this.attachModules(bot, row.id);
       this.attachStarsPaymentHandlers(bot, row.id);
@@ -180,7 +199,7 @@ export class BotPoolService implements OnApplicationBootstrap, OnApplicationShut
 
       // Register the group command menu (reference parity) for bots running any
       // in-group module; idempotent and best-effort.
-      void this.registerGroupCommands(bot, row.id);
+      void this.registerGroupCommands(bot, row.id, allowedGroup);
 
       void bot
         .start({
@@ -464,7 +483,11 @@ export class BotPoolService implements OnApplicationBootstrap, OnApplicationShut
    * @param {number} botId - Studio bot id.
    * @returns {Promise<void>} Resolves once attempted.
    */
-  private async registerGroupCommands(bot: Bot, botId: string): Promise<void> {
+  private async registerGroupCommands(
+    bot: Bot,
+    botId: string,
+    allowedGroup?: string,
+  ): Promise<void> {
     try {
       const rows = await this.prisma.botModule.findMany({
         where: { botId, isEnabled: 1 },
@@ -487,6 +510,7 @@ export class BotPoolService implements OnApplicationBootstrap, OnApplicationShut
       if (enabled.has('group-tools')) {
         commands.push(
           { command: 'report', description: 'Report a message to admins' },
+          { command: 'random', description: 'Roll dice or use /random slot' },
           { command: 'adminlist', description: 'List group admins' },
           { command: 'rules', description: 'Show the rules' },
           { command: 'id', description: 'Show ids' },
@@ -507,11 +531,41 @@ export class BotPoolService implements OnApplicationBootstrap, OnApplicationShut
       if (enabled.has('file-search')) {
         commands.push({ command: 'ara', description: 'Search shared files' });
       }
-      if (commands.length === 0) return;
-
-      await bot.api.setMyCommands(commands, { scope: { type: 'all_group_chats' } });
+      if (enabled.has('rules') && !enabled.has('group-tools')) {
+        commands.push({ command: 'rules', description: 'Show the group rules' });
+      }
+      if (enabled.has('social-rating')) {
+        commands.push(
+          { command: 'rating', description: 'Show the social rating' },
+          { command: 'toprating', description: 'Show the 30-day leaderboard' },
+        );
+      }
+      if (enabled.has('achievements')) {
+        commands.push({ command: 'profile', description: 'Show your profile and achievements' });
+      }
+      if (allowedGroup) {
+        const scope = { type: 'chat' as const, chat_id: Number(allowedGroup) };
+        const adminScope = { type: 'chat_administrators' as const, chat_id: Number(allowedGroup) };
+        await bot.api.deleteMyCommands({ scope: { type: 'all_group_chats' } });
+        if (commands.length) await bot.api.setMyCommands(commands, { scope });
+        else await bot.api.deleteMyCommands({ scope });
+        if (enabled.has('social-rating')) {
+          await bot.api.setMyCommands(
+            [
+              ...commands,
+              { command: 'minus', description: 'Apply a rating penalty' },
+              { command: 'undo_minus', description: 'Reverse a rating penalty' },
+            ],
+            { scope: adminScope },
+          );
+        } else {
+          await bot.api.deleteMyCommands({ scope: adminScope });
+        }
+      } else if (commands.length) {
+        await bot.api.setMyCommands(commands, { scope: { type: 'all_group_chats' } });
+      }
     } catch {
-      // Command registration is cosmetic; poller errors surface elsewhere.
+      this.logger.warn(`Could not register group commands for bot ${botId}`);
     }
   }
 

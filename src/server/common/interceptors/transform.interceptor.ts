@@ -1,4 +1,10 @@
-import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
+import {
+  CallHandler,
+  ExecutionContext,
+  Injectable,
+  NestInterceptor,
+  StreamableFile,
+} from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -17,7 +23,9 @@ export class TransformInterceptor implements NestInterceptor {
   intercept(
     _context: ExecutionContext,
     next: CallHandler,
-  ): Observable<{ success: boolean; data: unknown }> {
-    return next.handle().pipe(map((data) => ({ success: true, data })));
+  ): Observable<StreamableFile | { success: boolean; data: unknown }> {
+    return next
+      .handle()
+      .pipe(map((data) => (data instanceof StreamableFile ? data : { success: true, data })));
   }
 }

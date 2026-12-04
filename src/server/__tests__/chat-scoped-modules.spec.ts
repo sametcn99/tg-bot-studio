@@ -64,8 +64,9 @@ describe('Chat-scoped vs global modules targeting behavior', () => {
   const chatScopedModules = MODULE_REGISTRY.filter((m) => m.chatScoped === true);
   const nonChatScopedModules = MODULE_REGISTRY.filter((m) => !m.chatScoped);
 
-  test('all 17 chatScoped modules are NOT targeted by default in an unconfigured chat', async () => {
-    expect(chatScopedModules.length).toBe(17);
+  test('all chatScoped modules are NOT targeted by default in an unconfigured chat', async () => {
+    expect(chatScopedModules.map((entry) => entry.key)).toContain('social-rating');
+    expect(chatScopedModules.map((entry) => entry.key)).toContain('achievements');
 
     for (const mod of chatScopedModules) {
       const isTargeted = await chatSettings.isTargeted(botId, arbitraryChatId, mod.key);

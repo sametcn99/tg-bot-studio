@@ -94,6 +94,8 @@ Backups are atomic (`VACUUM INTO`) and run **automatically once per UTC day** (d
 - **AI translation**: translate any studio text (welcome templates, rules, broadcasts) into a subset of the 14 supported bot languages in one provider call, then apply the result to the field.
 - **Mini App templates**: seven ready templates — e-commerce (Stars checkout), loyalty hub, forms, reward wheel, webview, points leaderboard, and a support desk that relays requests to the support module's admin chat.
 
+See the [Telegram community tools and operator guide](docs/telegram-community-and-operator.md) for social ratings, achievements, group AI, and separate operator and machine access.
+
 ## Docker & Coolify Deployment
 
 ### Standard Docker Compose

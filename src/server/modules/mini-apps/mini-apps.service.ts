@@ -23,6 +23,8 @@ const TEMPLATE_TYPES = [
   'forms',
   'spin',
   'webview',
+  'profile',
+  'achievements',
   'leaderboard',
   'support',
 ] as const;
@@ -79,6 +81,9 @@ export class MiniAppsService {
       throw new StudioException('SLUG_IN_USE', 'slug is already in use');
     }
 
+    if (templateType === 'profile' || templateType === 'achievements') {
+      await this.validateProfileChat(botId, data.config);
+    }
     const created = await this.miniAppModel.create({
       botId,
       name: String(data.name ?? 'Untitled app'),
@@ -111,6 +116,12 @@ export class MiniAppsService {
       throw new NotFoundException(`Mini app ${id} not found`);
     }
 
+    if (
+      data.config &&
+      (existing.templateType === 'profile' || existing.templateType === 'achievements')
+    ) {
+      await this.validateProfileChat(botId, data.config);
+    }
     const updated = await this.miniAppModel.update(botId, id, {
       name: data.name !== undefined ? String(data.name) : undefined,
       title: data.title !== undefined ? String(data.title) : undefined,
@@ -131,6 +142,18 @@ export class MiniAppsService {
   /**
    * Deletes a Mini App.
    */
+  private async validateProfileChat(botId: string, config: unknown): Promise<void> {
+    const chatId =
+      config && typeof config === 'object' && 'chatId' in config ? config.chatId : null;
+    if (typeof chatId !== 'string' || !/^-[1-9]\d*$/.test(chatId)) {
+      throw new BadRequestException('Select an active group for this profile');
+    }
+    const connection = await this.prisma.chatConnection.findFirst({
+      where: { botId, chatId, type: { in: ['group', 'supergroup'] }, isActive: 1 },
+    });
+    if (!connection) throw new BadRequestException('Select an active group for this profile');
+  }
+
   async remove(botId: string, id: string): Promise<void> {
     const existing = await this.miniAppModel.findById(id);
     if (!existing || existing.botId !== botId) {

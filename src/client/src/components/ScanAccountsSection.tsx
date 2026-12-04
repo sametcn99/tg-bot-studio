@@ -27,9 +27,12 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import PersonSearchIcon from '@mui/icons-material/PersonSearch';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../services/api';
+import { LiveTelegramProfile } from './TelegramProfileSummary';
+import ScanAccountChats from './ScanAccountChats';
 import ConfirmDialog from './ConfirmDialog';
 import ScanAccountWizardDialog from './ScanAccountWizardDialog';
 import { localizedErrorMessage } from '../utils/errors';
@@ -66,6 +69,7 @@ export default function ScanAccountsSection({ botId }: { botId: string }): React
   const [rows, setRows] = useState<ScanAccountRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [openChatsFor, setOpenChatsFor] = useState<string | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [renaming, setRenaming] = useState<ScanAccountRow | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -185,67 +189,94 @@ export default function ScanAccountsSection({ botId }: { botId: string }): React
                 </TableHead>
                 <TableBody>
                   {rows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>
-                        <Stack spacing={0.25}>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                            {displayName(row)}
+                    <React.Fragment key={row.id}>
+                      <TableRow>
+                        <TableCell>
+                          <LiveTelegramProfile
+                            key={`${botId}:${row.id}:${row.status}`}
+                            endpoint={`/api/bots/${botId}/scan-accounts/${row.id}/profile`}
+                            title={displayName(row)}
+                            username={row.username}
+                            kind="account"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                            {row.phone}
                           </Typography>
-                          {row.username && (
-                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                              @{row.username}
-                            </Typography>
+                        </TableCell>
+                        <TableCell>
+                          {row.label ? (
+                            <Chip size="small" variant="outlined" label={row.label} />
+                          ) : (
+                            '—'
                           )}
-                        </Stack>
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
-                          {row.phone}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        {row.label ? (
-                          <Chip size="small" variant="outlined" label={row.label} />
-                        ) : (
-                          '—'
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          size="small"
-                          color={row.status === 'active' ? 'success' : 'error'}
-                          label={
-                            row.status === 'active'
-                              ? t('scanAccounts.statusActive')
-                              : t('scanAccounts.statusExpired')
-                          }
-                        />
-                      </TableCell>
-                      <TableCell>{formatWhen(row.lastUsedAt)}</TableCell>
-                      <TableCell align="right">
-                        <Tooltip title={t('scanAccounts.rename')}>
-                          <IconButton
+                        </TableCell>
+                        <TableCell>
+                          <Chip
                             size="small"
-                            aria-label={`${t('scanAccounts.rename')} ${displayName(row)}`}
-                            onClick={() => {
-                              setRenaming(row);
-                              setRenameValue(row.label ?? '');
-                            }}
-                          >
-                            <EditIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title={t('actions.delete')}>
-                          <IconButton
-                            size="small"
-                            aria-label={`${t('actions.delete')} ${displayName(row)}`}
-                            onClick={() => setDeleting(row)}
-                          >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </TableCell>
-                    </TableRow>
+                            color={row.status === 'active' ? 'success' : 'error'}
+                            label={
+                              row.status === 'active'
+                                ? t('scanAccounts.statusActive')
+                                : t('scanAccounts.statusExpired')
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>{formatWhen(row.lastUsedAt)}</TableCell>
+                        <TableCell align="right">
+                          <Tooltip title={t('scanAccounts.tabChats')}>
+                            <IconButton
+                              size="small"
+                              color={openChatsFor === row.id ? 'primary' : 'default'}
+                              disabled={row.status !== 'active'}
+                              aria-label={t('scanAccounts.tabChats')}
+                              aria-expanded={openChatsFor === row.id}
+                              aria-controls={
+                                openChatsFor === row.id ? `scan-chats-${row.id}` : undefined
+                              }
+                              onClick={() =>
+                                setOpenChatsFor(openChatsFor === row.id ? null : row.id)
+                              }
+                            >
+                              <GroupsOutlinedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t('scanAccounts.rename')}>
+                            <IconButton
+                              size="small"
+                              aria-label={`${t('scanAccounts.rename')} ${displayName(row)}`}
+                              onClick={() => {
+                                setRenaming(row);
+                                setRenameValue(row.label ?? '');
+                              }}
+                            >
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t('actions.delete')}>
+                            <IconButton
+                              size="small"
+                              aria-label={`${t('actions.delete')} ${displayName(row)}`}
+                              onClick={() => setDeleting(row)}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                      {openChatsFor === row.id && (
+                        <TableRow>
+                          <TableCell colSpan={6}>
+                            <ScanAccountChats
+                              botId={botId}
+                              accountId={row.id}
+                              panelId={`scan-chats-${row.id}`}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </React.Fragment>
                   ))}
                 </TableBody>
               </Table>

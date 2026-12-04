@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Param, Patch, Post } from '@nestjs/common';
+import { ConnectionProfileService } from './connection-profile.service';
 import { ConnectionsService } from './connections.service';
 
 /**
@@ -10,7 +11,16 @@ export class ConnectionsController {
   /**
    * @param {ConnectionsService} service - Connections service.
    */
-  constructor(private readonly service: ConnectionsService) {}
+  constructor(
+    private readonly service: ConnectionsService,
+    private readonly profiles: ConnectionProfileService,
+  ) {}
+
+  @Get(':id/profile')
+  @Header('Cache-Control', 'private, no-store')
+  async profile(@Param('botId') botId: string, @Param('id') id: string) {
+    return { profile: await this.profiles.get(botId, id) };
+  }
 
   /**
    * Lists the bot's connected groups and channels.

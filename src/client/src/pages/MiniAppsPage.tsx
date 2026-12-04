@@ -1,3 +1,4 @@
+import { useConnections } from '../context/ConnectionsContext';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
@@ -72,6 +73,7 @@ const TEMPLATES = [
   { value: 'spin', labelKey: 'miniApps.templateSpin' },
   { value: 'webview', labelKey: 'miniApps.templateWebview' },
   { value: 'leaderboard', labelKey: 'miniApps.templateLeaderboard' },
+  { value: 'profile', labelKey: 'miniApps.templateProfile' },
   { value: 'support', labelKey: 'miniApps.templateSupport' },
 ];
 
@@ -495,6 +497,14 @@ function CreateMiniAppDialog({
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [templateType, setTemplateType] = useState('ecommerce');
+  const [profileChat, setProfileChat] = useState('');
+  const { connections } = useConnections();
+  const profileGroups = connections.filter(
+    (row) =>
+      String(row.bot_id ?? row.botId) === botId &&
+      (row.type === 'supergroup' || row.type === 'group') &&
+      (row.is_active ?? row.isActive),
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const theme = useTheme();
@@ -507,7 +517,8 @@ function CreateMiniAppDialog({
   function create(): void {
     setBusy(true);
     setError(null);
-    const sampleConfig = sampleConfigFor(templateType);
+    const sampleConfig =
+      templateType === 'profile' ? { chatId: profileChat } : sampleConfigFor(templateType);
     apiFetch(`/api/bots/${botId}/mini-apps`, {
       method: 'POST',
       body: JSON.stringify({ name, slug, templateType, title: name, config: sampleConfig }),
@@ -563,12 +574,31 @@ function CreateMiniAppDialog({
               </MenuItem>
             ))}
           </TextField>
+          {templateType === 'profile' && (
+            <TextField
+              select
+              required
+              value={profileChat}
+              label={t('miniApps.profileGroup')}
+              onChange={(event) => setProfileChat(event.target.value)}
+            >
+              {profileGroups.map((row) => (
+                <MenuItem value={row.chat_id ?? row.chatId} key={row.id}>
+                  {row.title}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           {error && <Alert severity="error">{error}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t('actions.cancel')}</Button>
-        <Button variant="contained" disabled={!name || !slug || busy} onClick={create}>
+        <Button
+          variant="contained"
+          disabled={!name || !slug || busy || (templateType === 'profile' && !profileChat)}
+          onClick={create}
+        >
           {t('actions.create')}
         </Button>
       </DialogActions>

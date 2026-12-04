@@ -1,3 +1,4 @@
+import { StudioAgentAccess } from '../common/decorators/agent-access.decorator';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { BotsService } from './bots.service';
@@ -19,6 +20,17 @@ export class BotsController {
     private readonly avatars: BotAvatarService,
   ) {}
 
+  @Get(':id/connections/:connectionId/avatar')
+  async chatAvatar(
+    @Param('id') id: string,
+    @Param('connectionId') connectionId: string,
+    @Res() response: Response,
+  ) {
+    const image = await this.avatars.get(id, connectionId);
+    if (!image) return response.status(404).end();
+    return response.type('jpeg').set('Cache-Control', 'private, max-age=300').send(image);
+  }
+
   @Get(':id/avatar')
   async avatar(@Param('id') id: string, @Res() response: Response) {
     const image = await this.avatars.get(id);
@@ -31,6 +43,7 @@ export class BotsController {
    * Lists all bots with runtime status and audience metrics.
    * @returns {object[]} Enriched bot records.
    */
+  @StudioAgentAccess('read')
   @Get()
   list() {
     return this.botsService.findAll();
@@ -68,6 +81,7 @@ export class BotsController {
    * @returns {object} Enriched bot record.
    * @throws {NotFoundException} When the bot does not exist.
    */
+  @StudioAgentAccess('read')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.botsService.findOne(id);
@@ -107,7 +121,10 @@ export class BotsController {
    * Updates bot-level operational settings (IANA time zone).
    */
   @Patch(':id/settings')
-  updateSettings(@Param('id') id: string, @Body() body: { timezone?: string }) {
+  updateSettings(
+    @Param('id') id: string,
+    @Body() body: { timezone?: string; allowedGroupId?: string | null },
+  ) {
     return this.botsService.updateBotSettings(id, body);
   }
 
@@ -116,6 +133,7 @@ export class BotsController {
    * @param {number} id - Studio bot identifier.
    * @returns {object[]} Module descriptors.
    */
+  @StudioAgentAccess('read')
   @Get(':id/modules')
   listModules(@Param('id') id: string) {
     return this.botsService.listModules(id);
@@ -128,6 +146,7 @@ export class BotsController {
    * @param {UpdateModuleStateDto} body - Enabled flag and config.
    * @returns {Promise<object>} Updated module descriptor.
    */
+  @StudioAgentAccess('write')
   @Put(':id/modules/:moduleKey')
   updateModule(
     @Param('id') id: string,

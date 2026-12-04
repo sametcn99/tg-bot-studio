@@ -204,17 +204,26 @@ export class MtprotoAuthService {
    * @param {string} sessionEnc - Sealed session envelope.
    * @returns {Promise<GramjsClient>} Connected client.
    */
-  async clientFromSession(sessionEnc: string): Promise<GramjsClient> {
+  async clientFromSession(
+    sessionEnc: string,
+    limits?: { timeout: number; requestRetries: number; floodSleepThreshold: number },
+  ): Promise<GramjsClient> {
     const { apiId, apiHash } = this.credentialsOrThrow();
     const gram = await loadGramjs();
     const session = openSecret(sessionEnc, this.boxKey());
     const client = new gram.TelegramClient(new gram.StringSession(session), apiId, apiHash, {
       connectionRetries: 2,
+      ...limits,
       useWSS: false,
       baseLogger: new gram.GramjsLogger(gram.LogLevel.NONE),
     });
-    await client.connect();
-    return client;
+    try {
+      await client.connect();
+      return client;
+    } catch (error) {
+      await client.destroy().catch(() => undefined);
+      throw error;
+    }
   }
 
   /**

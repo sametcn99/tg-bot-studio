@@ -22,6 +22,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { LiveTelegramProfile } from '../components/TelegramProfileSummary';
 import PageHeader from '../components/PageHeader';
 import { LoadingState } from '../components/Feedback';
 import { ChatModuleConfigsSection } from '../components/ChatModuleConfigsSection';
@@ -159,6 +160,19 @@ export default function ConnectionSettingsPage(): React.ReactElement {
           </Stack>
         }
       />
+
+      <Card variant="outlined" sx={{ mb: 2 }}>
+        <CardContent>
+          <LiveTelegramProfile
+            key={`${activeBotIdStr}:${connection.id}:${activeChatId}`}
+            endpoint={`/api/bots/${activeBotIdStr}/connections/${connection.id}/profile`}
+            title={connection.title}
+            username={connection.username}
+            kind={connection.type}
+            expanded
+          />
+        </CardContent>
+      </Card>
 
       {status && (
         <Alert severity="success" sx={{ mb: 2 }} onClose={() => setStatus(null)}>

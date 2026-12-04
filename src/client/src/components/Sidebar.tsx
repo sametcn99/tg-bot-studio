@@ -45,6 +45,11 @@ import {
 } from './sidebar/shared';
 import { BotSwitcherCard } from './sidebar/BotSwitcherCard';
 import { NavItem, SectionLabel, ModuleNavSections } from './sidebar/ModuleNav';
+import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
+import AddIcon from '@mui/icons-material/Add';
+import { useChatWorkspace } from '../context/ChatWorkspaceContext';
+import { useConnections } from '../context/ConnectionsContext';
+import ChatAvatar from './ChatAvatar';
 import { StudioUpdates } from './sidebar/StudioUpdates';
 
 /**
@@ -110,6 +115,20 @@ export default function Sidebar({
   const parts = pathname.split('/').filter(Boolean);
   const activeModuleKey = parts[0] === 'bots' && parts[2] === 'm' ? (parts[3] ?? null) : null;
   const botBase = activeBot ? `/bots/${activeBot.id}` : null;
+  const workspace = useChatWorkspace();
+  const { connections } = useConnections();
+  const chats = connections.filter(
+    (entry) => String(entry.botId ?? entry.bot_id) === activeBot?.id,
+  );
+  const chatBase =
+    workspace.connection && botBase ? `${botBase}/chats/${workspace.connection.id}` : null;
+  const chatModules = localizedModules.filter(
+    (entry) =>
+      workspace.modules?.some((module) => module.key === entry.key && module.active) &&
+      normalize(`${entry.name} ${entry.key} ${entry.description}`).includes(
+        normalize(query.trim()),
+      ),
+  );
   const showSearch = Boolean(activeBot) && !collapsed;
 
   // Global Ctrl/⌘+K focuses module search (expanding the rail first if needed).
@@ -157,11 +176,11 @@ export default function Sidebar({
     if (event.key === 'Enter' && botBase) {
       const needle = normalize(query.trim());
       if (!needle) return;
-      const match = localizedModules.find((module) =>
+      const match = (chatBase ? chatModules : localizedModules).find((module) =>
         normalize(`${module.key} ${module.name} ${module.description}`).includes(needle),
       );
       if (match) {
-        navigate(`${botBase}/m/${match.key}`);
+        navigate(chatBase ? `${chatBase}/${match.key}` : `${botBase}/m/${match.key}`);
         setQuery('');
         onNavigate?.();
       }
@@ -234,6 +253,38 @@ export default function Sidebar({
         <BotSwitcherCard collapsed={collapsed} onNavigate={onNavigate} />
       </Box>
 
+      {botBase && !collapsed && chats.length > 0 && (
+        <Box sx={{ px: 2, pb: 1.5 }}>
+          <Select
+            fullWidth
+            displayEmpty
+            size="small"
+            value={workspace.connection?.id ?? ''}
+            inputProps={{ 'aria-label': t('nav.chooseChat') }}
+            onChange={(event) => {
+              setQuery('');
+              navigate(
+                event.target.value
+                  ? `${botBase}/chats/${event.target.value}`
+                  : `${botBase}/m/connections`,
+              );
+              onNavigate?.();
+            }}
+          >
+            <MenuItem value="">{t('nav.chooseChat')}</MenuItem>
+            {chats.map((chat) => (
+              <MenuItem key={chat.id} value={chat.id}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+                  <ChatAvatar botId={activeBot!.id} id={chat.id} title={chat.title} size={24} />
+                  <Typography variant="body2" noWrap>
+                    {chat.title}
+                  </Typography>
+                </Stack>
+              </MenuItem>
+            ))}
+          </Select>
+        </Box>
+      )}
       {/* Module search */}
       {showSearch && (
         <Box sx={{ px: 2, pb: 1, flexShrink: 0 }}>
@@ -455,7 +506,41 @@ export default function Sidebar({
           </>
         )}
 
-        {activeBot && (
+        {chatBase && (
+          <>
+            <SectionLabel label={t('nav.chatOverview')} collapsed={collapsed} />
+            <List dense disablePadding>
+              <NavItem
+                to={chatBase}
+                icon={<ForumOutlinedIcon />}
+                label={t('nav.chatOverview')}
+                selected={pathname === chatBase}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+              />
+              {chatModules.map((module) => (
+                <NavItem
+                  key={module.key}
+                  to={`${chatBase}/${module.key}`}
+                  icon={<ExtensionOutlinedIcon />}
+                  label={module.name}
+                  selected={workspace.moduleKey === module.key}
+                  collapsed={collapsed}
+                  onNavigate={onNavigate}
+                />
+              ))}
+              <NavItem
+                to={`${chatBase}/add`}
+                icon={<AddIcon />}
+                label={t('nav.addChatModule')}
+                selected={workspace.moduleKey === 'add'}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+              />
+            </List>
+          </>
+        )}
+        {activeBot && !chatBase && (
           <ModuleNavSections
             botId={activeBot.id}
             activeModuleKey={activeModuleKey}
@@ -597,7 +682,12 @@ export default function Sidebar({
               }}
             >
               {/* Language select */}
-              <Tooltip title={t('nav.language')} arrow open={languageTipHover && !languageMenuOpen}>
+              <Tooltip
+                title={t('nav.language')}
+                arrow
+                disableInteractive
+                open={languageTipHover && !languageMenuOpen}
+              >
                 <span
                   onMouseEnter={() => setLanguageTipHover(true)}
                   onMouseLeave={() => setLanguageTipHover(false)}
@@ -607,9 +697,15 @@ export default function Sidebar({
                     size="small"
                     value={currentLanguageMeta.code}
                     onChange={(event) => selectLanguage(String(event.target.value))}
-                    onOpen={() => setLanguageMenuOpen(true)}
-                    onClose={() => setLanguageMenuOpen(false)}
-                    aria-label={t('nav.language')}
+                    onOpen={() => {
+                      setLanguageTipHover(false);
+                      setLanguageMenuOpen(true);
+                    }}
+                    onClose={() => {
+                      setLanguageTipHover(false);
+                      setLanguageMenuOpen(false);
+                    }}
+                    inputProps={{ 'aria-label': t('nav.language') }}
                     sx={(th) => ({
                       height: 34,
                       minWidth: 104,
