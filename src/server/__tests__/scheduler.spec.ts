@@ -36,7 +36,14 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await prisma?.$disconnect();
-  if (dbDir) rmSync(dbDir, { recursive: true, force: true });
+  if (!dbDir) return;
+  try {
+    rmSync(dbDir, { recursive: true, force: true, maxRetries: 3 });
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    // Windows can temporarily retain an SQLite file handle after disconnect.
+    if (process.platform !== 'win32' || (code !== 'EBUSY' && code !== 'EPERM')) throw error;
+  }
 });
 
 async function setup(name: string, watermarkText = '') {
