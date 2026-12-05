@@ -12,7 +12,7 @@ import {
   moduleTitle,
 } from './module-reference';
 import { ScreenshotButton, ScreenshotViewer, screenshotUrl } from './screenshot-viewer';
-import changelog from '../CHANGELOG.md?raw';
+import { Releases } from './releases';
 import './style.css';
 
 const repo = 'https://github.com/sametcn99/tg-bot-studio';
@@ -81,23 +81,6 @@ function Devices({ kind, ids }: { kind: string; ids: string[] }) {
     </div>
   );
 }
-function Releases() {
-  return (
-    <aside className="releases">
-      <strong>
-        <a href={repo + '/releases'}>Recent releases</a>
-      </strong>
-      {Array.from(changelog.matchAll(/^## (\d+\.\d+\.\d+)\s*\n+- ([^\n]+)/gm))
-        .slice(0, 3)
-        .map(([, version, title]) => (
-          <a key={version} href={repo + '/blob/master/CHANGELOG.md#' + version.replaceAll('.', '')}>
-            <b>Version {version}</b>
-            <span>{title.split('. ')[0]}</span>
-          </a>
-        ))}
-    </aside>
-  );
-}
 function Home() {
   return (
     <>
@@ -109,7 +92,7 @@ function Home() {
           <h1>Telegram Bot Studio</h1>
           <p>Self-hosted bot and Mini App management</p>
         </div>
-        <Releases />
+        <Releases repo={repo} />
       </section>
       <div className="platforms">
         <div>

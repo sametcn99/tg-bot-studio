@@ -4,7 +4,6 @@ on:
     branches: [master]
     paths:
       - 'website/**'
-      - 'CHANGELOG.md'
       - 'src/client/src/registry/**'
       - 'src/client/src/i18n/locales/modules.en.json'
       - 'vite.config.pages.mts'
