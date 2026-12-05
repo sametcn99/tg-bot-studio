@@ -38,3 +38,4 @@ coverage
 Thumbs.db
 .zcode/
 IMPROVEMENT_REPORT.md
+/website/public/releases.json

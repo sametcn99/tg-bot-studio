@@ -136,3 +136,9 @@ jobs:
           else
             gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --generate-notes
           fi
+
+      # Release events created with GITHUB_TOKEN do not start other workflows.
+      - name: Request a Pages refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=refresh-release-pages

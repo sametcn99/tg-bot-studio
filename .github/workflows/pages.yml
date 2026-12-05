@@ -4,12 +4,17 @@ on:
     branches: [master]
     paths:
       - 'website/**'
+      - 'scripts/sync-pages-releases.ts'
       - 'src/client/src/registry/**'
       - 'src/client/src/i18n/locales/modules.en.json'
       - 'vite.config.pages.mts'
       - 'package.json'
       - 'bun.lock'
       - '.github/workflows/pages.yml'
+  release:
+    types: [published, edited, unpublished, deleted]
+  repository_dispatch:
+    types: [refresh-release-pages]
   workflow_dispatch:
 
 permissions:
@@ -20,14 +25,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  refresh-after-release:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # The Pages environment only deploys from the default branch. Release runs use a tag ref.
+      - name: Request a Pages refresh on the default branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=refresh-release-pages
+
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Sync public release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bun run docs:releases
       - run: bun run docs:build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
