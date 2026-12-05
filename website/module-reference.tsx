@@ -12,6 +12,7 @@ import { communityGuides } from './module-community';
 import { operationGuides } from './module-operations';
 import { commerceGuides } from './module-commerce';
 import { guides } from './guides';
+import { ScreenshotButton } from './screenshot-viewer';
 
 type EnglishEntry = {
   name?: string;
@@ -226,6 +227,7 @@ export function ModulePage({ moduleKey }: { moduleKey: string }) {
     );
   }
   const mainScreen = entry.key === 'mini-apps' ? 'mini-studio' : entry.key;
+  const preview = screens.find((screen) => screen.id === mainScreen);
   const reference = references[moduleKey];
   const gallery = [mainScreen, ...(article.extraScreens ?? [])];
   return (
@@ -277,17 +279,7 @@ export function ModulePage({ moduleKey }: { moduleKey: string }) {
           </section>
           <section className="step">
             <h2>Screenshots</h2>
-            <a
-              className="module-preview"
-              href={'#screen/' + mainScreen}
-              aria-label={'View ' + entry.name + ' screenshot'}
-            >
-              <img
-                src={import.meta.env.BASE_URL + 'screens/preview/' + mainScreen + '.webp'}
-                alt={entry.name + ' in the sample Studio workspace'}
-                loading="lazy"
-              />
-            </a>
+            {preview && <ScreenshotButton image={preview} className="module-preview" preview />}
             <ul className="module-links">
               {gallery.map((id) => (
                 <li key={id}>

@@ -172,14 +172,14 @@ main {
   gap: 68px;
   margin: 58px auto 0;
 }
-.platforms > a,
+.platforms > div,
 .desktop-link {
   display: block;
   text-align: center;
   font-size: 15px;
 }
-.platforms > a > span,
-.desktop-link > span {
+.platforms > div > a,
+.desktop-link > a {
   display: block;
   margin-top: 17px;
 }
@@ -391,12 +391,6 @@ main {
 .card {
   min-width: 0;
 }
-.card:hover {
-  text-decoration: none;
-}
-.card:hover .card-title {
-  text-decoration: underline;
-}
 .thumb {
   aspect-ratio: 1.7;
   overflow: hidden;
@@ -418,9 +412,6 @@ main {
   font-size: 16px;
   line-height: 1.35;
   font-weight: bold;
-}
-.card-title span {
-  display: none;
 }
 .columns {
   display: grid;
@@ -638,7 +629,7 @@ footer p {
     align-items: center;
     gap: 40px;
   }
-  .platforms > a > span {
+  .platforms > div > a {
     margin-top: 14px;
   }
   .desktop-link {

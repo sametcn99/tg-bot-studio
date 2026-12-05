@@ -11,11 +11,11 @@ import {
   moduleHref,
   moduleTitle,
 } from './module-reference';
+import { ScreenshotButton, ScreenshotViewer, screenshotUrl } from './screenshot-viewer';
 import changelog from '../CHANGELOG.md?raw';
 import './style.css';
 
 const repo = 'https://github.com/sametcn99/tg-bot-studio';
-const img = (id: string) => import.meta.env.BASE_URL + 'screens/' + id + '.jpg';
 const screenLink = (id: string) => '#screen/' + id;
 const getRoute = () => location.hash.slice(1) || 'home';
 
@@ -69,12 +69,11 @@ function Header({ route }: { route: string }) {
 }
 function Devices({ kind, ids }: { kind: string; ids: string[] }) {
   return (
-    <div className={'devices ' + kind} aria-hidden="true">
-      {ids.map((id) => (
-        <div className="device" key={id}>
-          <img alt="" src={img(id)} />
-        </div>
-      ))}
+    <div className={'devices ' + kind}>
+      {ids.map((id) => {
+        const screen = screens.find((item) => item.id === id);
+        return screen && <ScreenshotButton image={screen} className="device" key={id} />;
+      })}
     </div>
   );
 }
@@ -107,27 +106,27 @@ function Home() {
         </div>
       </section>
       <div className="platforms">
-        <a href={screenLink('app-profile')}>
+        <div>
           <Devices kind="phones" ids={['app-spin', 'app-profile']} />
-          <span>
+          <a href={screenLink('app-profile')}>
             <i className="mobile-icon" aria-hidden="true" />
             Member <b>Mini Apps</b>
-          </span>
-        </a>
-        <a href={screenLink('operator')}>
+          </a>
+        </div>
+        <div>
           <Devices kind="tablet" ids={['flow-canvas', 'operator']} />
-          <span>
+          <a href={screenLink('operator')}>
             <i className="mobile-icon" aria-hidden="true" />
             Studio for <b>operators</b>
-          </span>
+          </a>
+        </div>
+      </div>
+      <div className="desktop-link">
+        <Devices kind="desktops" ids={['dashboard', 'flows']} />
+        <a href={screenLink('dashboard')}>
+          Studio for <b>desktop browsers</b>
         </a>
       </div>
-      <a className="desktop-link" href={screenLink('dashboard')}>
-        <Devices kind="desktops" ids={['dashboard', 'flows']} />
-        <span>
-          Studio for <b>desktop browsers</b>
-        </span>
-      </a>
       <section className="home-docs">
         <h2>
           <a href="#guide/start">Documentation</a>
@@ -163,20 +162,13 @@ function Home() {
 }
 function Card({ screen }: { screen: Screen }) {
   return (
-    <a className={'card ' + (screen.mobile ? 'phone' : '')} href={screenLink(screen.id)}>
-      <div className="thumb">
-        <img
-          src={import.meta.env.BASE_URL + 'screens/preview/' + screen.id + '.webp'}
-          alt=""
-          loading="lazy"
-        />
-      </div>
+    <div className={'card ' + (screen.mobile ? 'phone' : '')}>
+      <ScreenshotButton image={screen} className="thumb" preview />
       <div className="card-meta">{groups[screen.group]}</div>
-      <div className="card-title">
+      <a className="card-title" href={screenLink(screen.id)}>
         {screen.title}
-        <span>↗</span>
-      </div>
-    </a>
+      </a>
+    </div>
   );
 }
 function Index() {
@@ -295,17 +287,10 @@ function Detail({ s }: { s: Screen }) {
       <h1>{s.title}</h1>
       <p className="lede">{s.description}</p>
       <figure className={'capture ' + (s.mobile ? 'portrait' : '')}>
-        <a
-          href={img(s.id)}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={'Open full-size image of ' + s.title}
-        >
-          <img src={img(s.id)} alt={s.title + ' with fictional Atlas Workshop data'} />
-        </a>
+        <ScreenshotButton image={s} />
         <figcaption>
           English interface · Sample workspace
-          <a href={img(s.id)} target="_blank" rel="noreferrer">
+          <a href={screenshotUrl(s.id)} target="_blank" rel="noreferrer">
             Full resolution ↗
           </a>
         </figcaption>
@@ -365,23 +350,25 @@ function App() {
       </a>
       <Header route={route} />
       <main id="content" tabIndex={-1}>
-        {kind === 'home' ? (
-          <Home />
-        ) : kind === 'screens' ? (
-          <Index />
-        ) : kind === 'guide' ? (
-          <Guide id={id} />
-        ) : kind === 'modules' ? (
-          id ? (
-            <ModulePage moduleKey={id} />
+        <ScreenshotViewer key={route}>
+          {kind === 'home' ? (
+            <Home />
+          ) : kind === 'screens' ? (
+            <Index />
+          ) : kind === 'guide' ? (
+            <Guide id={id} />
+          ) : kind === 'modules' ? (
+            id ? (
+              <ModulePage moduleKey={id} />
+            ) : (
+              <ModuleIndex />
+            )
+          ) : kind === 'screen' && screen ? (
+            <Detail s={screen} />
           ) : (
-            <ModuleIndex />
-          )
-        ) : kind === 'screen' && screen ? (
-          <Detail s={screen} />
-        ) : (
-          <Missing />
-        )}
+            <Missing />
+          )}
+        </ScreenshotViewer>
       </main>
       <footer>
         <div>
