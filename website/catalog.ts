@@ -18,7 +18,6 @@ export interface Screen {
   group: string;
   path: string;
   mobile?: boolean;
-  docs?: { overview: string[]; setup: string[]; troubleshooting: string[] };
 }
 const bot = '/bots/atlas';
 function workspace(
@@ -272,14 +271,11 @@ export const screens: Screen[] = [
     path: bot + '/m/' + key + (id.startsWith('scan-') ? '?tab=scan-accounts' : ''),
   })),
   ...MODULES.map((module) => {
-    const en = (
-      labels as Record<string, { name?: string; description?: string; docs?: Screen['docs'] }>
-    )[module.key];
+    const en = (labels as Record<string, { name?: string; description?: string }>)[module.key];
     return {
       id: module.key,
       title: en?.name || module.name,
       description: en?.description || module.description,
-      docs: en?.docs || module.docs,
       group: sectionFor(module.key),
       path: bot + '/m/' + module.key,
     };

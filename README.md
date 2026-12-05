@@ -145,6 +145,8 @@ tg-bot-studio/
 
 ## Module Catalog
 
+The [module reference](https://sametcn99.github.io/tg-bot-studio/#modules) has a dedicated guide for each module, Mini App Studio and the AI member profiles editor. Each guide covers requirements, setup, operation, troubleshooting and the corresponding screenshots.
+
 The runtime has 38 toggleable modules. The Studio also provides an AI member profile editor. The catalog below groups them by function:
 
 | Category                  | Modules                                                                                                                                                                                                                                                                                                    |

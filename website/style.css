@@ -431,9 +431,11 @@ main {
   height: fit-content;
   border-left: 2px solid var(--blue);
   padding-left: 15px;
+  font-size: 14px;
+}
+.docs-nav {
   display: grid;
   gap: 12px;
-  font-size: 14px;
 }
 .columns aside [aria-current] {
   font-weight: bold;
@@ -626,7 +628,7 @@ footer p {
   .columns {
     grid-template-columns: 1fr;
   }
-  .columns aside {
+  .docs-nav {
     display: flex;
     flex-wrap: wrap;
     gap: 8px 15px;
@@ -648,4 +650,73 @@ footer p {
   .home-docs h2 {
     font-size: 22px;
   }
+}
+
+.module-reference {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.module-search {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: bold;
+}
+.module-search input {
+  max-width: 32rem;
+  padding: 10px;
+  color: var(--ink);
+  background: var(--background);
+  border: 1px solid #aabac6;
+  border-radius: 4px;
+}
+.step .module-index,
+.step .module-links {
+  padding: 0;
+  list-style: none;
+}
+.module-index li + li {
+  margin-top: 15px;
+}
+.module-index a {
+  font-weight: bold;
+}
+.step .module-index p,
+.module-reference .count,
+.field-options {
+  color: var(--muted);
+  font-size: 14px;
+}
+.step .module-index p {
+  margin: 1px 0 0;
+}
+.module-fields {
+  display: grid;
+  gap: 13px;
+}
+.module-fields dt {
+  font-weight: bold;
+}
+.module-fields dd {
+  margin: 4px 0 0;
+}
+.module-fields code {
+  font-size: 13px;
+}
+.module-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.module-preview {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+.module-preview img {
+  display: block;
+  width: 100%;
+  max-width: 540px;
+  height: auto;
+  border: 1px solid var(--border);
 }

@@ -1,0 +1,275 @@
+import { useEffect, useState } from 'react';
+import {
+  MODULES,
+  MINI_APPS_DOCS_ENTRY,
+  type ModuleEntry,
+} from '../src/client/src/registry/modules';
+import { groupFeatures, matchesFeature } from '../src/client/src/registry/featureNavigation';
+import english from '../src/client/src/i18n/locales/modules.en.json';
+import { groups, screens } from './catalog';
+import { moduleGuides, type ModuleGuide } from './module-guides';
+import { communityGuides } from './module-community';
+import { operationGuides } from './module-operations';
+import { commerceGuides } from './module-commerce';
+import { guides } from './guides';
+
+type EnglishEntry = {
+  name?: string;
+  description?: string;
+  searchTerms?: string;
+  fields?: Record<string, { label?: string; help?: string }>;
+};
+
+const labels: Record<string, EnglishEntry> = english;
+const articles: Record<string, ModuleGuide> = {
+  ...moduleGuides,
+  ...communityGuides,
+  ...operationGuides,
+  ...commerceGuides,
+};
+
+const entries = [...MODULES, MINI_APPS_DOCS_ENTRY].map((entry) => {
+  const text = labels[entry.key];
+  return {
+    ...entry,
+    name: text?.name ?? entry.name,
+    description: text?.description ?? entry.description,
+    searchTerms: text?.searchTerms ?? entry.name,
+  };
+});
+
+export const moduleTitle = (key: string) => entries.find((entry) => entry.key === key)?.name;
+export const moduleHref = (key: string) => '#modules/' + key;
+export const hasModuleGuide = (key: string) => Object.hasOwn(articles, key);
+
+export function DocsNav({ current }: { current: string }) {
+  return (
+    <aside>
+      <nav className="docs-nav" aria-label="Documentation">
+        <strong>Documentation</strong>
+        {guides.map((guide) => (
+          <a
+            href={'#guide/' + guide.id}
+            key={guide.id}
+            aria-current={guide.id === current ? 'page' : undefined}
+          >
+            {guide.title}
+          </a>
+        ))}
+        <a href="#modules" aria-current={current === 'modules' ? 'page' : undefined}>
+          Module reference
+        </a>
+      </nav>
+    </aside>
+  );
+}
+
+export function ModuleIndex() {
+  const [query, setQuery] = useState<string>(() => history.state?.moduleQuery ?? '');
+  useEffect(() => {
+    history.replaceState({ ...history.state, moduleQuery: query }, '');
+  }, [query]);
+  const filtered = entries.filter((entry) => matchesFeature(entry, query));
+  return (
+    <section className="inside">
+      <a className="back" href="#guide/start">
+        ← Documentation
+      </a>
+      <div className="columns">
+        <DocsNav current="modules" />
+        <article className="module-reference">
+          <h1>Module reference</h1>
+          <p className="lede">
+            Setup, settings and examples for each Studio module, Mini App Studio and the AI member
+            profiles editor.
+          </p>
+          <label className="module-search">
+            Find a module
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+          </label>
+          <p className="count" role="status">
+            {filtered.length} of {entries.length} guides
+          </p>
+          {groupFeatures(filtered).map(([group, modules]) => (
+            <section className="step" key={group}>
+              <h2>{groups[group]}</h2>
+              <ul className="module-index">
+                {modules.map((entry) => (
+                  <li key={entry.key}>
+                    <a href={moduleHref(entry.key)}>{entry.name}</a>
+                    <p>{entry.description}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {filtered.length === 0 && (
+            <button type="button" onClick={() => setQuery('')}>
+              Clear search
+            </button>
+          )}
+        </article>
+      </div>
+    </section>
+  );
+}
+
+type Field =
+  | NonNullable<ModuleEntry['configFields']>[number]
+  | NonNullable<ModuleEntry['crud']>['formFields'][number];
+
+function Fields({
+  title,
+  moduleKey,
+  fields,
+}: {
+  title: string;
+  moduleKey: string;
+  fields?: Field[];
+}) {
+  if (!fields?.length) return null;
+  return (
+    <section className="step">
+      <h2>{title}</h2>
+      <dl className="module-fields">
+        {fields.map((field) => {
+          const text = labels[moduleKey]?.fields?.[field.key];
+          const help = text?.help ?? field.help;
+          return (
+            <div key={field.key}>
+              <dt>{text?.label ?? field.label}</dt>
+              <dd>
+                {help && <p>{help}</p>}
+                <code>{field.key}</code>
+                {field.options?.length ? (
+                  <span className="field-options"> {field.options.join(' · ')}</span>
+                ) : null}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </section>
+  );
+}
+
+const references: Record<string, { href: string; title: string }> = {
+  bot2bot: {
+    href: 'https://core.telegram.org/bots/api#setmysettings',
+    title: 'Telegram’s bot communication settings',
+  },
+  'vip-subs': {
+    href: 'https://core.telegram.org/bots/api#createchatsubscriptioninvitelink',
+    title: 'Telegram’s subscription invite link requirements',
+  },
+  'paid-media': {
+    href: 'https://core.telegram.org/bots/api#sendpaidmedia',
+    title: 'Telegram’s paid media requirements',
+  },
+  'mini-apps': {
+    href: 'https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app',
+    title: 'Telegram’s Mini App launch validation',
+  },
+  'group-moderation': {
+    href: 'https://core.telegram.org/bots/api#deletemessage',
+    title: 'Telegram’s message deletion limits',
+  },
+};
+
+export function ModulePage({ moduleKey }: { moduleKey: string }) {
+  const entry = entries.find((item) => item.key === moduleKey);
+  const article = articles[moduleKey];
+  if (!entry || !hasModuleGuide(moduleKey)) {
+    return (
+      <section className="inside">
+        <h1>Module guide not found</h1>
+        <a href="#modules">Browse the module reference</a>
+      </section>
+    );
+  }
+  const mainScreen = entry.key === 'mini-apps' ? 'mini-studio' : entry.key;
+  const reference = references[moduleKey];
+  const gallery = [mainScreen, ...(article.extraScreens ?? [])];
+  return (
+    <section className="inside">
+      <a className="back" href="#modules">
+        ← Module reference
+      </a>
+      <div className="columns">
+        <DocsNav current="modules" />
+        <article className="module-reference">
+          <h1>{entry.name}</h1>
+          <p className="lede">{entry.description}</p>
+          <section className="step">
+            <h2>Before you start</h2>
+            <p>{article.prerequisites}</p>
+          </section>
+          <section className="step">
+            <h2>Setup</h2>
+            <ol>
+              {article.setup.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </section>
+          <section className="step">
+            <h2>How it works</h2>
+            {article.operation.map((note) => (
+              <p key={note}>{note}</p>
+            ))}
+          </section>
+          <Fields title="Module settings" moduleKey={entry.key} fields={entry.configFields} />
+          <Fields title="Editor fields" moduleKey={entry.key} fields={entry.crud?.formFields} />
+          <section className="step">
+            <h2>Example</h2>
+            <p>{article.example}</p>
+          </section>
+          <section className="step">
+            <h2>Troubleshooting</h2>
+            <ul>
+              {article.troubleshooting.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+            {reference && (
+              <p>
+                <a href={reference.href}>{reference.title} ↗</a>
+              </p>
+            )}
+          </section>
+          <section className="step">
+            <h2>Screenshots</h2>
+            <a
+              className="module-preview"
+              href={'#screen/' + mainScreen}
+              aria-label={'View ' + entry.name + ' screenshot'}
+            >
+              <img
+                src={import.meta.env.BASE_URL + 'screens/preview/' + mainScreen + '.webp'}
+                alt={entry.name + ' in the sample Studio workspace'}
+                loading="lazy"
+              />
+            </a>
+            <ul className="module-links">
+              {gallery.map((id) => (
+                <li key={id}>
+                  <a href={'#screen/' + id}>{screens.find((screen) => screen.id === id)?.title}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="step">
+            <h2>Related modules</h2>
+            <ul className="module-links">
+              {article.related.map((key) => (
+                <li key={key}>
+                  <a href={moduleHref(key)}>{moduleTitle(key)}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </article>
+      </div>
+    </section>
+  );
+}

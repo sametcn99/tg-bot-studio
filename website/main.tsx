@@ -3,6 +3,14 @@ import { createRoot } from 'react-dom/client';
 
 import { groups, screens, type Screen } from './catalog';
 import { guides } from './guides';
+import {
+  DocsNav,
+  ModuleIndex,
+  ModulePage,
+  hasModuleGuide,
+  moduleHref,
+  moduleTitle,
+} from './module-reference';
 import changelog from '../CHANGELOG.md?raw';
 import './style.css';
 
@@ -30,7 +38,9 @@ function Header({ route }: { route: string }) {
             aria-current={
               (
                 to === 'guide/start'
-                  ? route.startsWith('guide/')
+                  ? route.startsWith('guide/') ||
+                    route === 'modules' ||
+                    route.startsWith('modules/')
                   : to === 'screens'
                     ? route === 'screens' || route.startsWith('screen/')
                     : route === to
@@ -129,6 +139,10 @@ function Home() {
               <p>{g.intro}</p>
             </a>
           ))}
+          <a href="#modules">
+            <strong>Module reference</strong>
+            <p>Browse all module guides, settings and examples.</p>
+          </a>
         </div>
       </section>
       <section className="home-docs">
@@ -243,14 +257,7 @@ function Guide({ id }: { id: string }) {
         ← Overview
       </a>
       <div className="columns">
-        <aside>
-          <strong>Documentation</strong>
-          {guides.map((g) => (
-            <a href={'#guide/' + g.id} key={g.id} aria-current={id === g.id ? 'page' : undefined}>
-              {g.title}
-            </a>
-          ))}
-        </aside>
+        <DocsNav current={id} />
         <article>
           <h1>{guide.title}</h1>
           <p className="lede">{guide.intro}</p>
@@ -303,21 +310,12 @@ function Detail({ s }: { s: Screen }) {
           </a>
         </figcaption>
       </figure>
-      {s.docs && (
-        <div className="notes">
-          {(['overview', 'setup', 'troubleshooting'] as const).map((key, i) =>
-            s.docs?.[key]?.length ? (
-              <section className="step" key={key}>
-                <h2>{['Overview', 'Set it up', 'Troubleshooting'][i]}</h2>
-                <ul>
-                  {s.docs?.[key]?.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
-              </section>
-            ) : null,
-          )}
-        </div>
+      {hasModuleGuide(s.id === 'mini-studio' ? 'mini-apps' : s.id) && (
+        <p>
+          <a href={moduleHref(s.id === 'mini-studio' ? 'mini-apps' : s.id)}>
+            Read the module guide →
+          </a>
+        </p>
       )}
       <a className="text-link" href={screenLink(next.id)}>
         Next in {groups[s.group]} · {next.title} →
@@ -343,14 +341,14 @@ function App() {
   const [kind, id] = route.split('/');
   const screen = screens.find((s) => s.id === id);
   useEffect(() => {
-    document.title =
-      (kind === 'screen'
-        ? screen?.title
-        : kind === 'guide'
-          ? guides.find((g) => g.id === id)?.title
-          : kind === 'screens'
-            ? 'Screen index'
-            : 'Home') + ' · Telegram Bot Studio';
+    const titles: Record<string, string | undefined> = {
+      home: 'Home',
+      screens: 'Screen gallery',
+      screen: screen?.title,
+      guide: guides.find((guide) => guide.id === id)?.title,
+      modules: id ? moduleTitle(id) : 'Module reference',
+    };
+    document.title = (titles[kind] ?? 'Page not found') + ' · Telegram Bot Studio';
     window.scrollTo(0, 0);
   }, [route, kind, id, screen]);
   return (
@@ -373,6 +371,12 @@ function App() {
           <Index />
         ) : kind === 'guide' ? (
           <Guide id={id} />
+        ) : kind === 'modules' ? (
+          id ? (
+            <ModulePage moduleKey={id} />
+          ) : (
+            <ModuleIndex />
+          )
         ) : kind === 'screen' && screen ? (
           <Detail s={screen} />
         ) : (
@@ -388,6 +392,7 @@ function App() {
           <strong>Documentation</strong>
           <a href="#guide/start">Getting started</a>
           <a href="#guide/deploy">Deployment</a>
+          <a href="#modules">Module reference</a>
         </div>
         <div>
           <strong>Application</strong>
