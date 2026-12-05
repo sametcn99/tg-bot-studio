@@ -418,15 +418,29 @@ main {
   grid-template-columns: 175px minmax(0, 1fr);
   gap: 48px;
 }
-.columns aside {
-  height: fit-content;
-  border-left: 2px solid var(--blue);
-  padding-left: 15px;
+.docs-sidebar {
+  min-width: 0;
   font-size: 14px;
+}
+.docs-sidebar-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  position: sticky;
+  top: 18px;
+  max-height: min(100%, calc(100dvh - 36px));
+  border-inline-start: 2px solid var(--blue);
+  padding-inline-start: 12px;
 }
 .docs-nav {
   display: grid;
+  align-content: start;
   gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 4px;
 }
 .docs-module-tree {
   min-width: 0;
@@ -459,16 +473,94 @@ main {
 .docs-module-tree li a[aria-current] {
   background: var(--soft);
 }
-.columns aside [aria-current] {
+.docs-nav [aria-current] {
   font-weight: bold;
 }
-@media (min-width: 571px) {
-  .columns aside {
+.docs-mobile-bar,
+.docs-drawer {
+  display: none;
+}
+@media (min-width: 741px) {
+  .docs-sidebar {
+    /* Let the article set the row height even when every category is open. */
+    contain: size;
+  }
+}
+@media (max-width: 740px) {
+  .docs-sidebar-panel {
+    display: none;
+  }
+  .columns .docs-sidebar {
     position: sticky;
-    top: 18px;
-    max-height: calc(100dvh - 36px);
-    overflow-y: auto;
-    scrollbar-width: thin;
+    top: 0;
+    z-index: 2;
+    background: var(--background);
+  }
+  .docs-mobile-bar {
+    display: block;
+    padding-block: 6px;
+  }
+  .docs-menu-trigger,
+  .docs-drawer-header button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px;
+    color: var(--ink);
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .docs-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  html:has(.docs-drawer[open]) {
+    overflow: hidden;
+  }
+  .docs-drawer[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(350px, calc(100% - 36px));
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    color: var(--ink);
+    background: var(--background);
+  }
+  .docs-drawer::backdrop {
+    background: rgb(10 20 32 / 60%);
+  }
+  .docs-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .docs-drawer-header button {
+    font-size: 23px;
+    line-height: 1;
+  }
+  .docs-drawer .docs-nav {
+    gap: 0;
+    padding: 8px 14px;
+  }
+  .docs-drawer .docs-nav a,
+  .docs-drawer .docs-nav summary {
+    display: block;
+    min-height: 44px;
+    padding: 12px 8px;
+  }
+  .docs-drawer .docs-nav summary {
+    display: list-item;
   }
 }
 .step {
@@ -592,7 +684,7 @@ footer p {
   }
   .columns {
     gap: 22px;
-    grid-template-columns: 145px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
   footer {
     gap: 20px;
@@ -655,25 +747,8 @@ footer p {
   .card-meta {
     font-size: 11px;
   }
-  .filters,
-  .columns {
+  .filters {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .docs-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 15px;
-  }
-  .docs-module-tree {
-    width: 100%;
-  }
-  .docs-module-tree details ul {
-    max-height: 12rem;
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-  .columns aside strong {
-    width: 100%;
   }
   .inside {
     margin: 20px auto 36px;

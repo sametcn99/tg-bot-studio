@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type Ref } from 'react';
 import {
   MODULES,
   MINI_APPS_DOCS_ENTRY,
@@ -44,61 +44,138 @@ export const moduleTitle = (key: string) => entries.find((entry) => entry.key ==
 export const moduleHref = (key: string) => '#modules/' + key;
 export const hasModuleGuide = (key: string) => Object.hasOwn(articles, key);
 
-export function DocsNav({ current, moduleKey }: { current: string; moduleKey?: string }) {
-  const activeCategory = useRef<HTMLDetailsElement>(null);
+interface DocsLocation {
+  current: string;
+  moduleKey?: string;
+}
+
+function DocsLinks({
+  current,
+  moduleKey,
+  navRef,
+  onNavigate,
+}: DocsLocation & { navRef: Ref<HTMLElement>; onNavigate?: () => void }) {
+  return (
+    <nav className="docs-nav" aria-label="Documentation" ref={navRef}>
+      {guides.map((guide) => (
+        <a
+          href={'#guide/' + guide.id}
+          key={guide.id}
+          aria-current={guide.id === current ? 'page' : undefined}
+          onClick={onNavigate}
+        >
+          {guide.title}
+        </a>
+      ))}
+      <div className="docs-module-tree">
+        <a
+          href="#modules"
+          aria-current={current === 'modules' && !moduleKey ? 'page' : undefined}
+          onClick={onNavigate}
+        >
+          Module reference
+        </a>
+        {moduleGroups.map(([group, modules]) => {
+          const active = modules.some((module) => module.key === moduleKey);
+          return (
+            <details key={group} open={active}>
+              <summary>{groups[group]}</summary>
+              <ul>
+                {modules.map(({ key, name }) => (
+                  <li key={key}>
+                    <a
+                      href={moduleHref(key)}
+                      aria-current={key === moduleKey ? 'page' : undefined}
+                      onClick={onNavigate}
+                    >
+                      {name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+function revealCurrent(nav: HTMLElement | null) {
+  const active = nav?.querySelector('[aria-current="page"]');
+  if (!nav || !active || !nav.clientHeight) return;
+  const panel = nav.getBoundingClientRect();
+  const link = active.getBoundingClientRect();
+  const inset = 8;
+  if (link.top < panel.top + inset) {
+    nav.scrollTop += link.top - panel.top - inset;
+  } else if (link.bottom > panel.bottom - inset) {
+    nav.scrollTop += link.bottom - panel.bottom + inset;
+  }
+}
+
+export function DocsNav(location: DocsLocation) {
+  const desktopNav = useRef<HTMLElement>(null);
+  const mobileNav = useRef<HTMLElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const drawerId = useId();
+  const closeDrawer = () => drawer.current?.close();
+
   useEffect(() => {
-    const category = activeCategory.current;
-    if (!category) return;
-    category.open = true;
-    const list = category.querySelector('ul');
-    const link = list?.querySelector<HTMLAnchorElement>('[aria-current="page"]');
-    if (list && link && list.scrollHeight > list.clientHeight) {
-      list.scrollTop = Math.max(0, link.offsetTop + link.offsetHeight - list.clientHeight);
+    revealCurrent(desktopNav.current);
+    const compact = window.matchMedia('(max-width: 740px)');
+    function onResize() {
+      if (compact.matches) return;
+      drawer.current?.close();
+      revealCurrent(desktopNav.current);
     }
-  }, [moduleKey]);
+    compact.addEventListener('change', onResize);
+    return () => compact.removeEventListener('change', onResize);
+  }, []);
 
   return (
-    <aside>
-      <nav className="docs-nav" aria-label="Documentation">
+    <aside className="docs-sidebar">
+      <div className="docs-sidebar-panel">
         <strong>Documentation</strong>
-        {guides.map((guide) => (
-          <a
-            href={'#guide/' + guide.id}
-            key={guide.id}
-            aria-current={guide.id === current ? 'page' : undefined}
+        <DocsLinks {...location} navRef={desktopNav} />
+      </div>
+      <div className="docs-mobile-bar">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls={drawerId}
+          className="docs-menu-trigger"
+          onClick={() => {
+            drawer.current?.showModal();
+            revealCurrent(mobileNav.current);
+          }}
+        >
+          <span aria-hidden="true">☰</span> Browse documentation
+        </button>
+      </div>
+      <dialog
+        ref={drawer}
+        id={drawerId}
+        aria-labelledby={titleId}
+        className="docs-drawer"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeDrawer();
+        }}
+      >
+        <div className="docs-drawer-header">
+          <strong id={titleId}>Documentation</strong>
+          <button
+            type="button"
+            aria-label="Close documentation menu"
+            autoFocus
+            onClick={closeDrawer}
           >
-            {guide.title}
-          </a>
-        ))}
-        <div className="docs-module-tree">
-          <a
-            href="#modules"
-            aria-current={current === 'modules' && !moduleKey ? 'page' : undefined}
-          >
-            Module reference
-          </a>
-          {moduleGroups.map(([group, modules]) => {
-            const active = modules.some((module) => module.key === moduleKey);
-            return (
-              <details key={group} ref={active ? activeCategory : undefined} open={active}>
-                <summary>{groups[group]}</summary>
-                <ul>
-                  {modules.map(({ key, name }) => (
-                    <li key={key}>
-                      <a
-                        href={moduleHref(key)}
-                        aria-current={key === moduleKey ? 'page' : undefined}
-                      >
-                        {name}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            );
-          })}
+            ×
+          </button>
         </div>
-      </nav>
+        <DocsLinks {...location} navRef={mobileNav} onNavigate={closeDrawer} />
+      </dialog>
     </aside>
   );
 }
