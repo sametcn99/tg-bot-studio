@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { groups, screens, type Screen } from './catalog';
 import { guides } from './guides';
+import { deploymentGroups, deploymentHref, deploymentTopic } from './deployment';
 import {
   DocsNav,
   ModuleIndex,
@@ -14,6 +15,8 @@ import {
 import { ScreenshotButton, ScreenshotViewer, screenshotUrl } from './screenshot-viewer';
 import { ReleaseArchive, ReleaseArticle, Releases } from './releases';
 import './style.css';
+
+const DeploymentArticle = lazy(() => import('./deployment-article'));
 
 const repo = 'https://github.com/sametcn99/tg-bot-studio';
 const screenLink = (id: string) => '#screen/' + id;
@@ -229,16 +232,57 @@ function Index() {
     </section>
   );
 }
-function Guide({ id }: { id: string }) {
+function Guide({ id, topic }: { id: string; topic?: string }) {
   const guide = guides.find((g) => g.id === id);
-  if (!guide) return <Missing />;
+  const deployment = id === 'deploy' ? deploymentTopic(topic) : undefined;
+  if (!guide || (topic && !deployment)) return <Missing />;
   return (
     <section className="inside">
       <div className="columns">
-        <DocsNav current={id} back={{ href: '#home', label: 'Home' }} />
+        <DocsNav
+          current={deployment ? id + '/' + deployment[0] : id}
+          back={
+            deployment
+              ? { href: '#guide/deploy', label: guide.title }
+              : { href: '#home', label: 'Home' }
+          }
+        />
         <article>
-          <h1>{guide.title}</h1>
-          <p className="doc-intro">{guide.intro}</p>
+          {deployment && (
+            <a className="deployment-parent" href="#guide/deploy">
+              ‹ Deploy &amp; maintain
+            </a>
+          )}
+          <h1>{deployment?.[1] ?? guide.title}</h1>
+          <p className="doc-intro">{deployment?.[2] ?? guide.intro}</p>
+          {deployment ? (
+            <Suspense fallback={<p role="status">Loading guide…</p>}>
+              <DeploymentArticle topic={deployment[0]} />
+            </Suspense>
+          ) : (
+            id === 'deploy' && (
+              <>
+                <p>
+                  Production serves the dashboard, API and Mini Apps from one process. Use one
+                  instance, persistent storage for SQLite and its companion files, and a public
+                  HTTPS origin for features opened through Telegram.
+                </p>
+                {deploymentGroups.map(({ title, topics }) => (
+                  <section className="step" key={title}>
+                    <h2>{title}</h2>
+                    <ul className="module-index">
+                      {topics.map(([slug, name, description]) => (
+                        <li key={slug}>
+                          <a href={deploymentHref(slug)}>{name}</a>
+                          <p>{description}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </>
+            )
+          )}
           {guide.sections.map((s) => (
             <section className="step" key={s.title}>
               <h2>{s.title}</h2>
@@ -317,7 +361,7 @@ function App() {
     return () => window.removeEventListener('hashchange', update);
   }, []);
   const [pathname, search] = route.split('?');
-  const [kind, id] = pathname.split('/');
+  const [kind, id, topic] = pathname.split('/');
   const releaseTag = kind === 'releases' && id ? decodeReleaseTag(id) : undefined;
   const page = Number(new URLSearchParams(search).get('page'));
   const archivePage = Number.isSafeInteger(page) && page >= 1 ? page : 1;
@@ -327,13 +371,17 @@ function App() {
       home: 'Home',
       screens: 'Screen gallery',
       screen: screen?.title,
-      guide: guides.find((guide) => guide.id === id)?.title,
+      guide: topic
+        ? id === 'deploy'
+          ? deploymentTopic(topic)?.[1]
+          : undefined
+        : guides.find((guide) => guide.id === id)?.title,
       modules: id ? moduleTitle(id) : 'Module reference',
       releases: releaseTag ?? 'Studio releases',
     };
     document.title = (titles[kind] ?? 'Page not found') + ' · Telegram Bot Studio';
     window.scrollTo(0, 0);
-  }, [route, kind, id, screen, releaseTag]);
+  }, [route, kind, id, topic, screen, releaseTag]);
   return (
     <>
       <a
@@ -354,7 +402,7 @@ function App() {
           ) : kind === 'screens' ? (
             <Index />
           ) : kind === 'guide' ? (
-            <Guide id={id} />
+            <Guide id={id} topic={topic} />
           ) : kind === 'releases' ? (
             releaseTag ? (
               <ReleaseArticle repo={repo} tag={releaseTag} />

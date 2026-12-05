@@ -51,28 +51,9 @@ export const guides = [
   {
     id: 'deploy',
     title: 'Deploy & maintain',
-    intro: 'Host the dashboard, Telegram webviews and API together with persistent storage.',
-    sections: [
-      {
-        title: 'Prepare production',
-        text: 'Set ADMIN_MASTER_KEY and JWT_SECRET to strong unique values. Set APP_URL to the public HTTPS origin. The Compose service exposes port 3000 to the container network. Point your reverse proxy there or enable the documented host port mapping. Keep the named data volume and run one replica.',
-        code: 'docker compose up -d --build',
-      },
-      {
-        title: 'Check the installation',
-        text: 'Check /api/health and open the dashboard through the public domain. In Coolify, set the service domain for port 3000, supply the environment values and keep the persistent volume. Review active sessions from Security.',
-        screen: 'security',
-      },
-      {
-        title: 'Upgrade and restore',
-        text: 'Before upgrading, back up the SQLite database and data volume. Deploy the new release with the same volume and secrets. Startup applies pending migrations. To roll back, stop Studio and restore the previous image together with its matching database and data volume.',
-      },
-      {
-        title: 'Monitor activity',
-        text: 'Use the bot dashboard to inspect audience activity and runtime health. Configure an alert chat for connection failures and recoveries. The metrics endpoint accepts the configured bearer token or an authenticated operator session.',
-        screen: 'dashboard',
-      },
-    ],
+    intro:
+      'Deploy Studio on your own server or a managed platform, then configure, update and back it up.',
+    sections: [],
   },
   {
     id: 'access',

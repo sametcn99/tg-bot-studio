@@ -1053,3 +1053,32 @@ footer p {
   height: auto;
   border: 1px solid var(--border);
 }
+
+.deployment-parent {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.deployment-prose {
+  overflow-wrap: anywhere;
+}
+
+.deployment-prose > h2:not(:first-child) {
+  margin-top: 28px;
+}
+
+.deployment-prose h3 {
+  margin: 19px 0 6px;
+}
+
+.deployment-prose pre {
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+@media (max-width: 740px) {
+  .deployment-parent {
+    display: none;
+  }
+}

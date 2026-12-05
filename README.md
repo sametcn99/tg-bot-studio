@@ -14,7 +14,7 @@ A self-hosted web application for managing multiple Telegram bots and Telegram M
 | Database  | SQLite via Prisma 7 (WAL mode) at `data/studio.sqlite`, versioned `prisma/migrations` |
 | Dashboard | React 19, Vite, Material UI v9, React Router v7, i18next (English, Turkish, German & Russian) |
 | Mini Apps | React + Vite shell with the official Telegram WebApp SDK                |
-| Runtime   | Bun (`oven/bun:1-alpine` in Docker)                                     |
+| Runtime   | Bun (`oven/bun:1.4.2` on Debian in Docker)                                     |
 
 ## Quick Start (Local Development)
 
@@ -102,24 +102,22 @@ Backups are atomic (`VACUUM INTO`) and run **automatically once per UTC day** (d
 
 See the [Telegram community tools and operator guide](docs/telegram-community-and-operator.md) for social ratings, achievements, group AI, and separate operator and machine access.
 
-## Docker & Coolify Deployment
+## Deployment & Maintenance
 
-### Standard Docker Compose
+For a new Compose install, check out a stable release, copy `.env.example` to `.env`, and set independent `ADMIN_MASTER_KEY` and `JWT_SECRET` values. Set `APP_URL` and `CORS_ORIGINS` to your public HTTPS origin. Then build and start the stack.
 
 ```bash
 docker compose up -d --build
+docker compose ps
 ```
 
-The container exposes port `3000`, persists SQLite data in the named volume `tg_bot_studio_data`, and reports health via `GET /api/health`. `docker-compose.yml` supports environment variables from `.env` or your orchestrator: set strong values for `ADMIN_MASTER_KEY` and `JWT_SECRET` before deploying publicly — in `production` the server refuses to boot on fallback defaults. Run exactly **one instance** (SQLite single-writer + per-token long polling).
+The stack exposes port `3000` on the Compose network. Add a reverse proxy or a loopback port mapping to reach it from the host. Run one instance and keep the `tg_bot_studio_data` volume across redeployments. Check `GET /api/health` and verify a real Telegram bot reply.
 
-### Deploying to Coolify
-
-This project is pre-configured for **Coolify (v4+)**:
-- **Automatic Domain & SSL**: `SERVICE_FQDN_STUDIO_3000` automatically exposes the domain input field in Coolify and generates Let's Encrypt certificates through Traefik/Caddy.
-- **Environment Management**: Environment variables can be configured directly inside the Coolify UI.
-- **Database Persistence**: SQLite data is stored in the Docker named volume `tg_bot_studio_data` to survive rebuilds and redeployments.
-
-See the [deployment guide](https://sametcn99.github.io/tg-bot-studio/#guide/deploy) for hosting and maintenance.
+- [Installation guides](https://sametcn99.github.io/tg-bot-studio/#guide/deploy) for Docker, Coolify, Dokploy, Portainer, Railway, Render and Bun with systemd
+- [HTTPS and proxies](https://sametcn99.github.io/tg-bot-studio/#guide/deploy/proxy) with Caddy and Nginx examples
+- [Runtime variables and defaults](https://sametcn99.github.io/tg-bot-studio/#guide/deploy/configuration)
+- [Updates and rollback](https://sametcn99.github.io/tg-bot-studio/#guide/deploy/updates) and [backup, restore and host migration](https://sametcn99.github.io/tg-bot-studio/#guide/deploy/backups)
+- [Telegram connectivity](https://sametcn99.github.io/tg-bot-studio/#guide/deploy/telegram) and [monitoring and troubleshooting](https://sametcn99.github.io/tg-bot-studio/#guide/deploy/monitoring)
 
 ## Project Structure
 

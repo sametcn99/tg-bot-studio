@@ -1,0 +1,57 @@
+## Before changing versions
+
+1. Record the running release or commit, the server, data mount and proxy hostname. The dashboard sidebar shows the installed version. Read the target [release notes](#releases), including any releases you skip.
+2. Export a current database backup and take a stopped-service copy of the full data directory. Store them and the current runtime secrets off-host. Keep the old tag or image and the pre-upgrade bytes together. [Backup procedure](#guide/deploy/backups)
+3. Check available disk and memory. A failed backup, image build or migration can leave temporary files. Keep the upgrade window free of large uploads and check any active broadcasts before stopping.
+4. If validating on staging, use a separate volume, separate bot tokens and isolated outgoing integrations. A copy of production data can contain active bot tokens, scheduled jobs, payment-related settings and webhook destinations.
+
+## Update Docker Compose
+
+The example uses the Compose files from the VPS guide. Omit the override file if you deploy only with `docker-compose.yml`. Replace the example tag with your chosen release.
+
+```bash
+git status --short
+git fetch --tags origin
+git switch --detach v1.0.5
+
+compose=(docker compose -f docker-compose.yml -f compose.override.yml)
+"${compose[@]}" config --quiet
+"${compose[@]}" build studio
+"${compose[@]}" up -d --no-deps studio
+"${compose[@]}" ps
+"${compose[@]}" logs --tail=150 studio
+```
+
+Build before replacing the running container when possible. Take the final pre-migration backup while the old version is still running or during a controlled stop. Use the existing volume, Compose project and credentials. The base repository builds from source. If you use your own registry, point the stack at a new immutable image tag and pull that image before starting it.
+
+## Update Coolify, Dokploy and Portainer
+
+- **Coolify / Dokploy** — after the backup, move the selected Git revision or deployment branch to the chosen release. Redeploy the existing resource on its original host. Keep the mounted volume and runtime values.
+- **Portainer** — build the next tag, update the stack's `image:` reference, and redeploy with the same `/app/data` volume. Use the matching registry image name if the build was done on another host.
+- **Railway / Render** — back up the attached disk at application level and trigger a deploy from the pinned revision. Keep the existing service and disk. Check build and runtime logs separately. A platform code rollback cannot restore a previous SQLite schema by itself.
+- **Bun + systemd** — stop `tg-bot-studio` before an in-place rebuild, make the cold copy, check out the target tag, run `bun install --frozen-lockfile` and `bun run build` as the service user, then start and inspect the journal. [Native install](#guide/deploy/systemd)
+
+## Keep migration state consistent
+
+The container entrypoint and `bun run start` apply versioned Prisma migrations before the application starts. They use the same `DB_PATH` as the live server. If you need to examine migration status in a running Compose container:
+
+```bash
+docker compose exec studio bun node_modules/prisma/build/index.js migrate status
+```
+
+If startup is blocked, collect the migration error first. Check that the intended database is mounted, writable and has free disk. Back up and diagnose failed migrations on a copy before changing migration state. Use `migrate deploy` for releases. `migrate dev`, `db push` and `migrate reset` are development commands. A legacy database from before versioned migrations may need the `0_init` baseline. Apply it only after confirming that schema already matches the baseline, ideally on a copy first. [Prisma production troubleshooting](https://www.prisma.io/docs/orm/prisma-migrate/workflows/patching-and-hotfixing)
+
+## Verify the deployment
+
+- Check `/api/health` externally and review logs for migration or polling errors.
+- Sign in and confirm the expected bots and records are present. Verify the installed version in the sidebar.
+- Send a test command in Telegram and launch an existing Mini App from Telegram. Check a real operation used by that app.
+- Review health alerts and metric scraping. Try an upload or outbound webhook if it is part of your deployment.
+- Check interrupted broadcasts before resuming any delivery. Background jobs and outgoing operations may have already performed actions in Telegram before the restart.
+
+## Roll back safely
+
+1. Stop the affected service. Save a separate copy of its current data and logs so you can recover records created after the upgrade.
+2. Select the prior image or source tag. If migrations ran, restore the pre-upgrade database and companion files from the same backup point. Restore to a new volume where possible, leaving both existing and recovered data available for inspection.
+3. Start the previous release with its matching environment and restored data. Confirm only that process polls the production tokens. Verify sign-in, bot delivery and Mini Apps.
+4. Reconcile changes made after the backup, including orders, form submissions and deliveries. Restoring SQLite does not undo actions already completed in Telegram. [Restore to a clean volume](#guide/deploy/backups)

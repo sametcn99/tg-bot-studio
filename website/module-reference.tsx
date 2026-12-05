@@ -12,6 +12,7 @@ import { communityGuides } from './module-community';
 import { operationGuides } from './module-operations';
 import { commerceGuides } from './module-commerce';
 import { guides } from './guides';
+import { deploymentGroups, deploymentHref } from './deployment';
 import { ScreenshotButton } from './screenshot-viewer';
 
 type EnglishEntry = {
@@ -58,14 +59,37 @@ function DocsLinks({
   return (
     <nav className="docs-nav" aria-label="Documentation" ref={navRef}>
       {guides.map((guide) => (
-        <a
-          href={'#guide/' + guide.id}
-          key={guide.id}
-          aria-current={guide.id === current ? 'page' : undefined}
-          onClick={onNavigate}
-        >
-          {guide.title}
-        </a>
+        <div key={guide.id} className={guide.id === 'deploy' ? 'docs-module-tree' : undefined}>
+          <a
+            href={'#guide/' + guide.id}
+            aria-current={guide.id === current ? 'page' : undefined}
+            onClick={onNavigate}
+          >
+            {guide.title}
+          </a>
+          {guide.id === 'deploy' &&
+            deploymentGroups.map(({ title, topics }) => (
+              <details
+                key={title}
+                open={current === 'deploy' || topics.some(([slug]) => current === 'deploy/' + slug)}
+              >
+                <summary>{title}</summary>
+                <ul>
+                  {topics.map(([slug, name]) => (
+                    <li key={slug}>
+                      <a
+                        href={deploymentHref(slug)}
+                        aria-current={current === 'deploy/' + slug ? 'page' : undefined}
+                        onClick={onNavigate}
+                      >
+                        {name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+        </div>
       ))}
       <div className="docs-module-tree">
         <a
