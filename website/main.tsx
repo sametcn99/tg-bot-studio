@@ -12,7 +12,7 @@ import {
   moduleTitle,
 } from './module-reference';
 import { ScreenshotButton, ScreenshotViewer, screenshotUrl } from './screenshot-viewer';
-import { Releases } from './releases';
+import { ReleaseArchive, ReleaseArticle, Releases } from './releases';
 import './style.css';
 
 const repo = 'https://github.com/sametcn99/tg-bot-studio';
@@ -301,6 +301,14 @@ function Missing() {
     </section>
   );
 }
+function decodeReleaseTag(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 function App() {
   const [route, setRoute] = useState(getRoute);
   useEffect(() => {
@@ -308,7 +316,11 @@ function App() {
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
   }, []);
-  const [kind, id] = route.split('/');
+  const [pathname, search] = route.split('?');
+  const [kind, id] = pathname.split('/');
+  const releaseTag = kind === 'releases' && id ? decodeReleaseTag(id) : undefined;
+  const page = Number(new URLSearchParams(search).get('page'));
+  const archivePage = Number.isSafeInteger(page) && page >= 1 ? page : 1;
   const screen = screens.find((s) => s.id === id);
   useEffect(() => {
     const titles: Record<string, string | undefined> = {
@@ -317,10 +329,11 @@ function App() {
       screen: screen?.title,
       guide: guides.find((guide) => guide.id === id)?.title,
       modules: id ? moduleTitle(id) : 'Module reference',
+      releases: releaseTag ?? 'Studio releases',
     };
     document.title = (titles[kind] ?? 'Page not found') + ' · Telegram Bot Studio';
     window.scrollTo(0, 0);
-  }, [route, kind, id, screen]);
+  }, [route, kind, id, screen, releaseTag]);
   return (
     <>
       <a
@@ -342,6 +355,12 @@ function App() {
             <Index />
           ) : kind === 'guide' ? (
             <Guide id={id} />
+          ) : kind === 'releases' ? (
+            releaseTag ? (
+              <ReleaseArticle repo={repo} tag={releaseTag} />
+            ) : (
+              <ReleaseArchive repo={repo} page={archivePage} />
+            )
           ) : kind === 'modules' ? (
             id ? (
               <ModulePage moduleKey={id} />
@@ -376,7 +395,7 @@ function App() {
         <div>
           <strong>Project</strong>
           <a href={repo}>GitHub</a>
-          <a href={repo + '/releases'}>Releases</a>
+          <a href="#releases">Releases</a>
         </div>
       </footer>
     </>
