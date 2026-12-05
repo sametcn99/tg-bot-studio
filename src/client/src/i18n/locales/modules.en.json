@@ -1535,32 +1535,32 @@
     "name": "AI member profiles",
     "description": "Review information remembered by the group AI assistant.",
     "docs": {
-      "overview": ["Просмотр, правка и удаление памяти AI-ассистента об участниках группы."],
+      "overview": ["Review, edit and remove facts the AI assistant remembers about group members."],
       "setup": [
-        "Включите «Помнить участников» в настройках AI-ассистента для автоматического сбора фактов."
+        "Enable member memory in AI Assistant settings to collect member facts automatically."
       ],
       "troubleshooting": [
-        "В группе участник может посмотреть свой профиль командой /me и стереть его командой /forget."
+        "Members can inspect their stored profile with /me and erase it with /forget in private."
       ]
     },
     "fields": {
       "address_as": {
-        "label": "Обращение",
-        "help": "До 40 символов."
+        "label": "Preferred name",
+        "help": "Up to 40 characters."
       },
       "facts_lines": {
-        "label": "Факты",
-        "help": "По одному факту на строку, до 12 фактов по 120 символов."
+        "label": "Facts",
+        "help": "One fact per line, up to 12 facts of 120 characters each."
       }
     },
     "columns": {
-      "chat_id": "ID чата",
-      "user_id": "ID участника",
-      "display_name": "Имя",
+      "chat_id": "Chat ID",
+      "user_id": "Member ID",
+      "display_name": "Display name",
       "username": "Username",
-      "address_as": "Обращение",
-      "facts": "Факты",
-      "updated_at": "Обновлён"
+      "address_as": "Preferred name",
+      "facts": "Facts",
+      "updated_at": "Updated"
     },
     "searchTerms": "AI member profiles"
   },

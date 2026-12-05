@@ -6,6 +6,9 @@
   "type": "commonjs",
   "scripts": {
     "dev": "bun run prisma:generate && tsc -p tsconfig.json && concurrently -n server,runner,client,tma -c blue,cyan,green,magenta \"tsc -p tsconfig.json --watch --preserveWatchOutput\" \"bun --watch dist/server/main.js\" \"vite\" \"vite -c vite.config.tma.ts\"",
+    "docs:dev": "vite -c vite.config.pages.mts",
+    "docs:build": "tsc -p website/tsconfig.json && vite build -c vite.config.pages.mts",
+    "docs:capture": "vite build && vite build -c vite.config.tma.ts && bun scripts/gallery/capture.ts",
     "dev:client": "vite",
     "dev:tma": "vite -c vite.config.tma.ts",
     "build": "bun run prisma:generate && tsc -p tsconfig.json && vite build && vite build -c vite.config.tma.ts",
@@ -65,6 +68,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.13.0",
     "i18next": "^26.4.7",
+    "playwright": "1.65.2",
     "prettier": "^3.9.10",
     "prisma": "^7.10.1",
     "react": "^19.3.1",
