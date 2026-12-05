@@ -114,7 +114,10 @@ function revealCurrent(nav: HTMLElement | null) {
   }
 }
 
-export function DocsNav(location: DocsLocation) {
+export function DocsNav({
+  back,
+  ...location
+}: DocsLocation & { back: { href: string; label: string } }) {
   const desktopNav = useRef<HTMLElement>(null);
   const mobileNav = useRef<HTMLElement>(null);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -135,48 +138,58 @@ export function DocsNav(location: DocsLocation) {
   }, []);
 
   return (
-    <aside className="docs-sidebar">
-      <div className="docs-sidebar-panel">
-        <strong>Documentation</strong>
-        <DocsLinks {...location} navRef={desktopNav} />
-      </div>
-      <div className="docs-mobile-bar">
+    <>
+      <div className="docs-toolbar">
+        <a className="docs-parent" href={back.href}>
+          <span aria-hidden="true">‹</span> {back.label}
+        </a>
         <button
           type="button"
+          aria-label="Browse documentation"
           aria-haspopup="dialog"
           aria-controls={drawerId}
           className="docs-menu-trigger"
-          onClick={() => {
-            drawer.current?.showModal();
+          onClick={(event) => {
+            const menu = drawer.current;
+            if (!menu) return;
+            const button = event.currentTarget.getBoundingClientRect();
+            menu.style.setProperty('--docs-menu-top', button.bottom + 4 + 'px');
+            menu.showModal();
             revealCurrent(mobileNav.current);
           }}
         >
-          <span aria-hidden="true">☰</span> Browse documentation
+          Contents <span className="docs-caret" aria-hidden="true" />
         </button>
+        <dialog
+          ref={drawer}
+          id={drawerId}
+          aria-labelledby={titleId}
+          className="docs-drawer"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeDrawer();
+          }}
+        >
+          <div className="docs-drawer-header">
+            <strong id={titleId}>Documentation</strong>
+            <button
+              type="button"
+              aria-label="Close documentation menu"
+              autoFocus
+              onClick={closeDrawer}
+            >
+              ×
+            </button>
+          </div>
+          <DocsLinks {...location} navRef={mobileNav} onNavigate={closeDrawer} />
+        </dialog>
       </div>
-      <dialog
-        ref={drawer}
-        id={drawerId}
-        aria-labelledby={titleId}
-        className="docs-drawer"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) closeDrawer();
-        }}
-      >
-        <div className="docs-drawer-header">
-          <strong id={titleId}>Documentation</strong>
-          <button
-            type="button"
-            aria-label="Close documentation menu"
-            autoFocus
-            onClick={closeDrawer}
-          >
-            ×
-          </button>
+      <aside className="docs-sidebar">
+        <div className="docs-sidebar-panel">
+          <strong>Documentation</strong>
+          <DocsLinks {...location} navRef={desktopNav} />
         </div>
-        <DocsLinks {...location} navRef={mobileNav} onNavigate={closeDrawer} />
-      </dialog>
-    </aside>
+      </aside>
+    </>
   );
 }
 
@@ -188,14 +201,11 @@ export function ModuleIndex() {
   const filtered = entries.filter((entry) => matchesFeature(entry, query));
   return (
     <section className="inside">
-      <a className="back" href="#guide/start">
-        ← Documentation
-      </a>
       <div className="columns">
-        <DocsNav current="modules" />
+        <DocsNav current="modules" back={{ href: '#guide/start', label: 'Documentation' }} />
         <article className="module-reference">
           <h1>Module reference</h1>
-          <p className="lede">
+          <p className="doc-intro">
             Setup, settings and examples for each Studio module, Mini App Studio and the AI member
             profiles editor.
           </p>
@@ -309,14 +319,15 @@ export function ModulePage({ moduleKey }: { moduleKey: string }) {
   const gallery = [mainScreen, ...(article.extraScreens ?? [])];
   return (
     <section className="inside">
-      <a className="back" href="#modules">
-        ← Module reference
-      </a>
       <div className="columns">
-        <DocsNav current="modules" moduleKey={moduleKey} />
+        <DocsNav
+          current="modules"
+          moduleKey={moduleKey}
+          back={{ href: '#modules', label: 'Module reference' }}
+        />
         <article className="module-reference">
           <h1>{entry.name}</h1>
-          <p className="lede">{entry.description}</p>
+          <p className="doc-intro">{entry.description}</p>
           <section className="step">
             <h2>Before you start</h2>
             <p>{article.prerequisites}</p>

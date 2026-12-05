@@ -222,7 +222,7 @@ Open a section to view the running interfaces with fictional English-language re
 
 To rebuild the captures, install dependencies, run `bunx playwright install chromium`, then run `bun run docs:capture`. Set `CHROMIUM_PATH` to use an existing Chromium executable. The capture uses the built clients with local fixtures. It needs no database, bot token or Telegram account. Run `bun run docs:dev` to preview the documentation site or `bun run docs:build` to build it in `dist/pages`.
 
-The documentation layout follows [Telegram’s website](https://telegram.org/). The [Telegram logo](https://telegram.org/img/t_logo_2x.png) identifies the supported platform. Telegram Bot Studio is an independent project.
+The documentation takes visual cues from Telegram’s public website and developer guides. Telegram Bot Studio is an independent project. [Telegram website](https://telegram.org/) · [Telegram developer guides](https://core.telegram.org/bots)
 
 <!-- studio-gallery:start -->
 <details>

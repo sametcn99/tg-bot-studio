@@ -58,7 +58,9 @@ html:has(.image-viewer[open]) {
 }
 .image-viewer-header h2 {
   margin: 0;
-  font-size: 17px;
+  color: var(--heading);
+  font-size: 16px;
+  font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -74,12 +76,15 @@ html:has(.image-viewer[open]) {
   min-width: 36px;
   min-height: 36px;
   padding: 4px 8px;
-  color: var(--ink);
-  background: var(--soft);
-  border: 1px solid var(--border);
+  color: var(--blue);
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: 5px;
   cursor: pointer;
   touch-action: manipulation;
+}
+.image-viewer button:hover:enabled {
+  background: var(--accent-surface);
 }
 .image-viewer-header button {
   font-size: 24px;

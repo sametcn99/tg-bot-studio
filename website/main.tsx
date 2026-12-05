@@ -72,7 +72,11 @@ function Devices({ kind, ids }: { kind: string; ids: string[] }) {
     <div className={'devices ' + kind}>
       {ids.map((id) => {
         const screen = screens.find((item) => item.id === id);
-        return screen && <ScreenshotButton image={screen} className="device" key={id} />;
+        return (
+          screen && (
+            <ScreenshotButton image={screen} className="device" key={id} preview={!screen.mobile} />
+          )
+        );
       })}
     </div>
   );
@@ -98,12 +102,14 @@ function Home() {
   return (
     <>
       <section className="intro">
-        <Releases />
         <div className="identity">
-          <img src={import.meta.env.BASE_URL + 'telegram.png'} alt="" width="128" height="128" />
+          <span className="studio-mark" aria-hidden="true">
+            TS
+          </span>
           <h1>Telegram Bot Studio</h1>
           <p>Self-hosted bot and Mini App management</p>
         </div>
+        <Releases />
       </section>
       <div className="platforms">
         <div>
@@ -164,10 +170,10 @@ function Card({ screen }: { screen: Screen }) {
   return (
     <div className={'card ' + (screen.mobile ? 'phone' : '')}>
       <ScreenshotButton image={screen} className="thumb" preview />
-      <div className="card-meta">{groups[screen.group]}</div>
       <a className="card-title" href={screenLink(screen.id)}>
         {screen.title}
       </a>
+      <div className="card-meta">{groups[screen.group]}</div>
     </div>
   );
 }
@@ -185,7 +191,7 @@ function Index() {
         .includes(query.trim().toLowerCase()),
   );
   return (
-    <section className="inside">
+    <section className="inside screen-index">
       <a className="back" href="#home">
         ← Overview
       </a>
@@ -245,17 +251,13 @@ function Guide({ id }: { id: string }) {
   if (!guide) return <Missing />;
   return (
     <section className="inside">
-      <a className="back" href="#home">
-        ← Overview
-      </a>
       <div className="columns">
-        <DocsNav current={id} />
+        <DocsNav current={id} back={{ href: '#home', label: 'Home' }} />
         <article>
           <h1>{guide.title}</h1>
-          <p className="lede">{guide.intro}</p>
-          {guide.sections.map((s, i) => (
+          <p className="doc-intro">{guide.intro}</p>
+          {guide.sections.map((s) => (
             <section className="step" key={s.title}>
-              <small>Step {i + 1}</small>
               <h2>{s.title}</h2>
               <p>{s.text}</p>
               {'code' in s && (
