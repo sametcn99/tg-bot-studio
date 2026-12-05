@@ -1,0 +1,23 @@
+name: Documentation feedback
+description: Report an incorrect, unclear or missing instruction.
+labels: [documentation]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page URL or section
+      placeholder: https://sametcn99.github.io/tg-bot-studio/#guide/deploy
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What needs to change?
+      description: Identify the instruction and explain what went wrong or what was missing.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested wording or verified steps
+      description: Include the Studio version and deployment method if they affect the answer.

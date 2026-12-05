@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose an improvement to Studio or its deployment workflow.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the workflow, who uses it and where the current behavior gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe what you would expect to be able to do.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Alternatives or additional context
+      description: Include workarounds you tried or constraints the proposal should account for.

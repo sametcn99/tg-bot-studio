@@ -1,0 +1,48 @@
+name: Bug report
+description: Report something in Studio that is not working as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues before submitting. This issue will be public. Remove credentials, Telegram identifiers and personal data from anything you attach. [Report vulnerabilities privately](https://github.com/sametcn99/tg-bot-studio/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Studio version or commit
+      description: The installed version is shown in the dashboard sidebar.
+      placeholder: v1.0.5 or a commit SHA
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment and affected area
+      placeholder: Docker Compose on Debian, Mini App checkout in Telegram for Android
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include setup or module options that affect the result. Use sample values.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the error message if you saw one.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted logs or screenshots
+      description: Include the smallest excerpt or capture that shows the problem.

@@ -1,0 +1,29 @@
+name: Setup or usage question
+description: Ask for help installing, configuring or using Studio.
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [deployment guides](https://sametcn99.github.io/tg-bot-studio/#guide/deploy) and [module reference](https://sametcn99.github.io/tg-bot-studio/#modules). Share only redacted logs and example data in this public issue.
+  - type: input
+    id: environment
+    attributes:
+      label: Studio version and deployment method
+      placeholder: v1.0.5, Coolify
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: What do you need help with?
+      description: Include the screen or module and the result you want.
+    validations:
+      required: true
+  - type: textarea
+    id: attempted
+    attributes:
+      label: What have you tried?
+      description: Link the guide you followed and include any redacted error messages.
+    validations:
+      required: true

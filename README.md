@@ -6,6 +6,8 @@ A self-hosted web application for managing multiple Telegram bots and Telegram M
 
 [![Studio bot dashboard with sample activity and health metrics](website/public/screens/preview/dashboard.webp)](https://sametcn99.github.io/tg-bot-studio/#screen/dashboard)
 
+[Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Security policy](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+
 ## Tech Stack
 
 | Layer     | Technology                                                              |
