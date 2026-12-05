@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   MODULES,
   MINI_APPS_DOCS_ENTRY,
@@ -37,12 +37,25 @@ const entries = [...MODULES, MINI_APPS_DOCS_ENTRY].map((entry) => {
     searchTerms: text?.searchTerms ?? entry.name,
   };
 });
+const moduleGroups = groupFeatures(entries);
 
 export const moduleTitle = (key: string) => entries.find((entry) => entry.key === key)?.name;
 export const moduleHref = (key: string) => '#modules/' + key;
 export const hasModuleGuide = (key: string) => Object.hasOwn(articles, key);
 
-export function DocsNav({ current }: { current: string }) {
+export function DocsNav({ current, moduleKey }: { current: string; moduleKey?: string }) {
+  const activeCategory = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const category = activeCategory.current;
+    if (!category) return;
+    category.open = true;
+    const list = category.querySelector('ul');
+    const link = list?.querySelector<HTMLAnchorElement>('[aria-current="page"]');
+    if (list && link && list.scrollHeight > list.clientHeight) {
+      list.scrollTop = Math.max(0, link.offsetTop + link.offsetHeight - list.clientHeight);
+    }
+  }, [moduleKey]);
+
   return (
     <aside>
       <nav className="docs-nav" aria-label="Documentation">
@@ -56,9 +69,34 @@ export function DocsNav({ current }: { current: string }) {
             {guide.title}
           </a>
         ))}
-        <a href="#modules" aria-current={current === 'modules' ? 'page' : undefined}>
-          Module reference
-        </a>
+        <div className="docs-module-tree">
+          <a
+            href="#modules"
+            aria-current={current === 'modules' && !moduleKey ? 'page' : undefined}
+          >
+            Module reference
+          </a>
+          {moduleGroups.map(([group, modules]) => {
+            const active = modules.some((module) => module.key === moduleKey);
+            return (
+              <details key={group} ref={active ? activeCategory : undefined} open={active}>
+                <summary>{groups[group]}</summary>
+                <ul>
+                  {modules.map(({ key, name }) => (
+                    <li key={key}>
+                      <a
+                        href={moduleHref(key)}
+                        aria-current={key === moduleKey ? 'page' : undefined}
+                      >
+                        {name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            );
+          })}
+        </div>
       </nav>
     </aside>
   );
@@ -196,7 +234,7 @@ export function ModulePage({ moduleKey }: { moduleKey: string }) {
         ← Module reference
       </a>
       <div className="columns">
-        <DocsNav current="modules" />
+        <DocsNav current="modules" moduleKey={moduleKey} />
         <article className="module-reference">
           <h1>{entry.name}</h1>
           <p className="lede">{entry.description}</p>

@@ -437,8 +437,48 @@ main {
   display: grid;
   gap: 12px;
 }
+.docs-module-tree {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.docs-module-tree > a {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+.docs-module-tree details {
+  margin-inline-start: 8px;
+}
+.docs-module-tree summary {
+  cursor: pointer;
+  padding-block: 6px;
+  line-height: 1.35;
+}
+.docs-module-tree ul {
+  position: relative;
+  margin: 0 0 6px 7px;
+  padding: 0 0 0 9px;
+  border-inline-start: 1px solid var(--border);
+  list-style: none;
+}
+.docs-module-tree li a {
+  display: block;
+  padding: 5px 6px;
+  line-height: 1.35;
+}
+.docs-module-tree li a[aria-current] {
+  background: var(--soft);
+}
 .columns aside [aria-current] {
   font-weight: bold;
+}
+@media (min-width: 571px) {
+  .columns aside {
+    position: sticky;
+    top: 18px;
+    max-height: calc(100dvh - 36px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
 }
 .step {
   padding: 17px 0;
@@ -626,12 +666,20 @@ footer p {
   }
   .filters,
   .columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .docs-nav {
     display: flex;
     flex-wrap: wrap;
     gap: 8px 15px;
+  }
+  .docs-module-tree {
+    width: 100%;
+  }
+  .docs-module-tree details ul {
+    max-height: 12rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
   .columns aside strong {
     width: 100%;

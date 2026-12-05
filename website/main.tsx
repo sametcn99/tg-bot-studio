@@ -386,7 +386,9 @@ function App() {
       <footer>
         <div>
           <strong>Telegram Bot Studio</strong>
-          <p>An independent open-source project for managing Telegram bots and Mini Apps.</p>
+          <p>
+            An unofficial, independent open-source project for managing Telegram bots and Mini Apps.
+          </p>
         </div>
         <div>
           <strong>Documentation</strong>
