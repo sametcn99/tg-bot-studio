@@ -230,6 +230,14 @@ try {
   await page.locator('main input[type=datetime-local]').fill('2099-01-01T18:00');
   await page.getByRole('button', { name: en.guide.review, exact: true }).click();
   await dialog.getByText(en.support.kind.animation + ' · workshop.gif', { exact: true }).waitFor();
+  await dialog
+    .getByRole('button', { name: en.support.openImage.replace('{{name}}', 'workshop.gif') })
+    .click();
+  const preview = page.getByRole('dialog', { name: 'workshop.gif', exact: true });
+  await preview.getByRole('button', { name: en.flows.zoomIn }).click();
+  await preview.getByText('150%').waitFor();
+  await page.keyboard.press('Escape');
+  await preview.waitFor({ state: 'hidden' });
   const creating = page.waitForResponse(
     (r) => r.url() === origin + root + '/broadcasts' && r.request().method() === 'POST',
   );

@@ -443,6 +443,7 @@ export const MODULES: ModuleEntry[] = [
         'Search by name, ID or last message. Choose a date, name or count and reverse the order with the arrow. The team shares the last read time. Initials replace unavailable Telegram photos.',
         'Use the row menu or checkboxes to mark up to 1,000 chats read or unread, or delete them. Select all applies to filtered results. Deleting removes Studio history and old staff card reply links. Telegram messages remain.',
         'Choose Advanced sending in the reply area for formatting, scheduling and Telegram actions. Review them inline. Use quick reply to mirror a message to the staff topic.',
+        'Open a message image or reply thumbnail to zoom. Use the controls, scroll wheel or pinch gesture. Drag to pan, press 0 to fit and Esc to close. Reveal hidden media first.',
       ],
       troubleshooting: [
         'Topic creation requires the bot to be an administrator with can_manage_topics.',

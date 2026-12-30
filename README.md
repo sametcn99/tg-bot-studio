@@ -271,6 +271,8 @@ Manage and reply to customer tickets directly from the web dashboard. Features c
 
 Filter unread and unanswered conversations independently. Search by sender, Telegram ID or last message. Sort both ways by activity, incoming message, read time, staff reply, first message, counts, name, ID or read status. Opening an unread thread marks it read for the team. Use the row menu or select up to 1,000 matching conversations to change read status or delete Studio history. Deletion also removes old staff card reply links. Telegram messages and scheduled deliveries remain.
 
+Open a photo or image attachment in **All Messages**, a conversation or a reply draft to zoom in place. Reveal hidden media first. Use the wheel, pinch or press `+` and `-` to zoom. Drag or use the arrow keys to pan. Press `0` to fit the image and `Esc` to return to the conversation. The file link still downloads the original.
+
 Use **Advanced sending** in the reply area to format, schedule and review Telegram operations inline. Quick replies and advanced messages have separate drafts. Only quick replies mirror to the staff topic.
 
 When a bot is restricted to one supergroup, private support is off by default. In Support Desk, select an approved staff group, enable group replies and turn on **Allow support with a single-group restriction** to permit private support and the enabled Start Menu. Other modules stay restricted. Incoming group-mode requests are saved before forwarding. If the staff copy fails, reply from the inbox and check the connection and posting rights.

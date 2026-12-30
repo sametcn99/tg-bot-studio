@@ -197,6 +197,11 @@ async function verifyReplies(page: Page, url: string) {
       },
     }),
   );
+  let photoRequests = 0;
+  await page.route(scope + 'messages/first-incoming/file', (route) => {
+    photoRequests++;
+    return route.fulfill({ path: 'website/public/screens/support.webp' });
+  });
   await page.route(scope + 'threads/*/messages', (route) =>
     route.fulfill({
       json: {
@@ -208,7 +213,8 @@ async function verifyReplies(page: Page, url: string) {
             id: 'first-incoming',
             direction: 'in',
             message_text: 'Original question',
-            media_type: 'text',
+            media_type: 'photo',
+            telegram: { hasFile: true, mime: 'image/webp', name: 'question.webp', spoiler: true },
             created_at: '2026-01-01T00:00:00Z',
           },
         ],
@@ -240,6 +246,44 @@ async function verifyReplies(page: Page, url: string) {
   await page.getByRole('button', { name: en.support.read, exact: true }).waitFor();
   await search.fill('');
   await page.locator('#thread-71').click();
+  const reveal = page.getByRole('button', { name: en.support.reveal });
+  await reveal.waitFor();
+  assert.equal(photoRequests, 0);
+  await reveal.click();
+  const thumbnail = (name: string) =>
+    page.getByRole('button', {
+      name: en.support.openImage.replace('{{name}}', name),
+      exact: true,
+    });
+  const photo = thumbnail('question.webp');
+  await photo.click();
+  const viewer = page.getByRole('dialog', { name: 'question.webp' });
+  const image = viewer.getByRole('img');
+  await image.evaluate((img: HTMLImageElement) => img.decode());
+  const width = async () => (await image.boundingBox())!.width;
+  const initial = await width();
+  assert.ok(initial > 0 && initial <= 360);
+  assert.equal(
+    await viewer.getByRole('link', { name: en.files.download }).getAttribute('href'),
+    '/api/bots/smoke/support/messages/first-incoming/file?download=1',
+  );
+  await viewer.getByRole('button', { name: en.flows.zoomIn }).click();
+  await viewer.getByText('150%').waitFor();
+  await page.waitForFunction(
+    (width) =>
+      (document.querySelector('[role=dialog] img')?.getBoundingClientRect().width ?? 0) > width,
+    initial,
+  );
+  await page.keyboard.press('0');
+  await viewer.getByText('100%').waitFor();
+  await image.dblclick();
+  await viewer.getByText('200%').waitFor();
+  await page.keyboard.press('Escape');
+  await viewer.waitFor({ state: 'hidden' });
+  assert.ok(await photo.evaluate((el) => el === document.activeElement));
+  await photo.press('Enter');
+  await viewer.getByText('100%').waitFor();
+  await viewer.getByRole('button', { name: en.actions.close }).click();
   await page.route('**/api/bots/smoke/telegram/71', (route) =>
     route.fulfill({
       json: {
@@ -280,6 +324,11 @@ async function verifyReplies(page: Page, url: string) {
 
   const editor = page.getByPlaceholder(en.support.replyPlaceholder);
   await editor.fill('first');
+  await thumbnail('support.gif').click();
+  const draft = page.getByRole('dialog', { name: 'support.gif' });
+  await draft.getByRole('img').evaluate((img: HTMLImageElement) => img.decode());
+  await draft.getByRole('button', { name: en.actions.close }).click();
+  assert.equal(await editor.inputValue(), 'first');
   await page.getByText(en.support.clearFilter, { exact: true }).first().click();
   await page.locator('#thread-72').click();
   await editor.waitFor();

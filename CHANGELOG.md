@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.18
+
+### Zoom in on message images
+
+- Click or tap an image in All Messages or a Support Desk conversation to open it in a dialog. Hidden attachments stay concealed until you reveal them. You can still download the original.
+- Zoom up to 8× with the controls, mouse wheel or a two-finger pinch. Drag to pan or use the arrow keys. Double-click to toggle between 2× and fit. Press `+` or `-` to zoom, `0` to fit and `Esc` to close.
+- Inspect image thumbnails in reply drafts, broadcast previews and simulator messages with the same controls. Closing the viewer preserves the draft.
+- This dashboard update requires no new database migration or configuration.
+
 ## 1.0.17
 
 ### Web Push and private Telegram notifications

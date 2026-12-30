@@ -672,6 +672,7 @@
     "question": "Soru",
     "options": "Her satıra bir seçenek",
     "emoji": "Emoji",
+    "openImage": "Görseli aç · {{name}}",
     "previewFailed": "Önizleme kullanılamıyor",
     "edited": "düzenlendi",
     "copyError": "Kopyalanamadı.",

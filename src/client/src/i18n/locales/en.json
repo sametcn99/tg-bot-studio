@@ -672,6 +672,7 @@
     "question": "Question",
     "options": "One option per line",
     "emoji": "Emoji",
+    "openImage": "Open image · {{name}}",
     "previewFailed": "Preview unavailable",
     "edited": "edited",
     "copyError": "Copy failed.",

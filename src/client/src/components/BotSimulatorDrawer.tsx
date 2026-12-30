@@ -1,3 +1,4 @@
+import { MessageImage } from './media/MessageImage';
 import { useStudioForm, useFormField, z } from '../hooks/useStudioForm';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -431,18 +432,13 @@ function SimulatorSession({
                     }}
                   />
                 ) : (
-                  <Box
-                    component="img"
-                    src={msg.mediaUrl}
-                    alt={t('simulator.mediaAlt')}
-                    sx={{
-                      width: '100%',
-                      borderRadius: 1,
-                      mb: 1,
-                      maxHeight: 180,
-                      objectFit: 'cover',
-                    }}
-                  />
+                  <Box sx={{ mb: 1 }}>
+                    <MessageImage
+                      src={msg.mediaUrl}
+                      alt={t('simulator.mediaAlt')}
+                      thumbnail={{ width: '100%', maxHeight: 180 }}
+                    />
+                  </Box>
                 ))}
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                 {msg.text}

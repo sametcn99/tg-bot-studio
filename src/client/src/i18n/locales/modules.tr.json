@@ -236,7 +236,8 @@
         "Alıntı için mesajdaki yanıt okunu kullan. Dosya veya GIF ekleyip türünü seç. Uyumlu en fazla 10 eki albüm olarak gönderebilirsin. Sessiz gönderim, gizli medya, bağlantı düğmesi, konum ve anket için Seçenekler’i aç. Botun medya kütüphanesinden kayıtlı bir içerik de seçebilirsin.",
         "Ada, kimliğe veya son mesaja göre ara. Tarih, ad veya sayı seçip okla sıralamayı tersine çevir. Son okunma saati ekip için ortaktır. Telegram fotoğrafı yoksa baş harfler görünür.",
         "Satır menüsünü veya kutuları kullanarak tek seferde en fazla 1.000 sohbeti okundu ya da okunmadı işaretle veya sil. Tümünü seç yalnızca filtredeki sonuçları kapsar. Silme, Studio geçmişini ve eski grup kartlarının yanıt bağlantılarını kaldırır. Telegram mesajları kalır.",
-        "Yanıt alanında Gelişmiş gönderim ile biçim, zamanlama ve Telegram işlemlerine ulaş. Göndermeden önce aynı yerde kontrol et. Ekip konusuna kopya için hızlı yanıtı kullan."
+        "Yanıt alanında Gelişmiş gönderim ile biçim, zamanlama ve Telegram işlemlerine ulaş. Göndermeden önce aynı yerde kontrol et. Ekip konusuna kopya için hızlı yanıtı kullan.",
+        "Yakınlaştırmak için mesajdaki görseli veya yanıttaki küçük resmi aç. Düğmeleri, fare tekerleğini veya iki parmağını kullan. Görseli sürükleyerek kaydır. Ekrana sığdırmak için 0, kapatmak için Esc tuşuna bas. Gizli medyayı önce görünür hale getir."
       ],
       "troubleshooting": [
         "Konu oluşturmak, botun can_manage_topics yetkili yönetici olmasını gerektirir.",

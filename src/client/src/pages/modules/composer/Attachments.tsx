@@ -1,3 +1,4 @@
+import { MessageImage } from '../../../components/media/MessageImage';
 import { useState, useRef, useEffect } from 'react';
 import { Box, IconButton, MenuItem, Stack, TextField, Typography, Alert } from '@mui/material';
 
@@ -94,12 +95,10 @@ export function Attachments({
         <Stack key={file.id} direction="row" sx={{ alignItems: 'center', gap: 1, py: 0.5 }}>
           {['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mime) &&
             file.size <= 10_000_000 && (
-              <Box
-                component="img"
-                loading="lazy"
+              <MessageImage
                 src={uploadFileUrl(file.id)}
-                alt=""
-                sx={{ width: 36, height: 36, borderRadius: 1, objectFit: 'cover' }}
+                alt={file.name}
+                thumbnail={{ width: 36, height: 36 }}
               />
             )}
           <Box sx={{ minWidth: 0, flex: 1 }}>

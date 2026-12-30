@@ -1,3 +1,4 @@
+import { MessageImage } from '../../../components/media/MessageImage';
 import { useState } from 'react';
 import {
   Box,
@@ -70,7 +71,12 @@ function Media({ message, url, label }: { message: SupportMessage; url: string; 
       {failed ? (
         <Typography variant="caption">{t('support.previewFailed')}</Typography>
       ) : /^image\/(jpeg|webp|png|gif)$/.test(mime) ? (
-        <img {...props} loading="lazy" alt={meta.name || label} />
+        <MessageImage
+          src={url}
+          alt={meta.name || label}
+          download={url + '?download=1'}
+          onError={props.onError}
+        />
       ) : /^video\/(webm|mp4|quicktime)$/.test(mime) ? (
         <video
           {...props}

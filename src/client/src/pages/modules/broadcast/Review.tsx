@@ -1,4 +1,5 @@
-import { Stack, Typography, Chip, Box, Alert } from '@mui/material';
+import { MessageImage } from '../../../components/media/MessageImage';
+import { Stack, Typography, Chip, Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { type Variant, prepare } from './draft';
 import { keyboardRows } from '../../../../../server/modules/broadcast/announcement';
@@ -60,11 +61,10 @@ export function Review({ variant: v, label }: { variant: Variant; label?: string
             !v.spoiler &&
             ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(f.mime) &&
             f.size <= 10000000 && (
-              <Box
-                component="img"
-                alt=""
+              <MessageImage
                 src={uploadFileUrl(f.id)}
-                sx={{ width: 60, height: 48, objectFit: 'cover', borderRadius: 1 }}
+                alt={f.name}
+                thumbnail={{ width: 60, height: 48 }}
               />
             )}
           <Typography variant="body2">
